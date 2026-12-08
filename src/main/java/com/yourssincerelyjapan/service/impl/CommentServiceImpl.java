@@ -10,9 +10,11 @@ import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.CommentRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.CommentService;
+import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -89,11 +91,15 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public Long editComment(Long id, String commentContent) {
+    public Long editComment(Long id, String commentContent, UserDetails principal) {
 
         final Comment comment = this.commentRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(USER_WITH_ID_NOT_FOUND, id)));
+                .orElseThrow(() -> new IllegalArgumentException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
+
+        if (!SecurityUtils.isOwnerOrAdmin(comment.getUser(), principal)) {
+            throw new AccessDeniedException(COMMENT_EDIT_NOT_ALLOWED);
+        }
 
         final Long articleId = comment.getArticle().getId();
 
@@ -111,11 +117,15 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional
-    public Long deleteComment(Long id) throws IllegalArgumentException {
+    public Long deleteComment(Long id, UserDetails principal) throws IllegalArgumentException {
 
         final Comment comment = this.commentRepository
                 .findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
+
+        if (!SecurityUtils.isOwnerOrAdmin(comment.getUser(), principal)) {
+            throw new AccessDeniedException(COMMENT_DELETE_NOT_ALLOWED);
+        }
 
         final Long articleId = comment.getArticle().getId();
 

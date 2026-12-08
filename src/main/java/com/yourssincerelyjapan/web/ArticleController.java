@@ -201,9 +201,10 @@ public class ArticleController {
 
     @DeleteMapping("/delete/{id}")
     public ModelAndView deleteArticle(ModelAndView modelAndView,
-                                      @PathVariable("id") Long id) {
+                                      @PathVariable("id") Long id,
+                                      @AuthenticationPrincipal UserDetails principal) {
 
-        boolean isDeleted = this.articleService.deleteArticle(id);
+        boolean isDeleted = this.articleService.deleteArticle(id, principal);
 
         if (isDeleted) {
 

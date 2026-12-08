@@ -18,6 +18,8 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
@@ -120,9 +122,10 @@ class CommentServiceImplTest {
         String commentContent = "Updated Comment";
         Comment comment = new Comment();
         comment.setArticle(createTestArticle());
+        comment.setUser(createTestUser());
         when(commentRepository.findById(commentId)).thenReturn(Optional.of(comment));
 
-        Long result = commentService.editComment(commentId, commentContent);
+        Long result = commentService.editComment(commentId, commentContent, createUserDetails("test@example.com", "ROLE_USER"));
 
         assertEquals(comment.getArticle().getId(), result);
         assertEquals(commentContent, comment.getCommentContent());
@@ -131,18 +134,78 @@ class CommentServiceImplTest {
     }
 
     @Test
+    void editCommentByAnotherUserIsDenied() {
+
+        Long commentId = 1L;
+        Comment comment = new Comment();
+        comment.setArticle(createTestArticle());
+        comment.setUser(createTestUser());
+        comment.setCommentContent("Original Comment");
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(comment));
+
+        UserDetails otherUser = createUserDetails("other@example.com", "ROLE_USER");
+
+        assertThrows(AccessDeniedException.class,
+                () -> commentService.editComment(commentId, "Hacked", otherUser));
+
+        assertEquals("Original Comment", comment.getCommentContent());
+        verify(commentRepository, never()).save(any());
+    }
+
+    @Test
     void deleteComment() {
 
         Long commentId = 1L;
         Comment comment = new Comment();
         comment.setArticle(createTestArticle());
+        comment.setUser(createTestUser());
         when(commentRepository.findById(commentId)).thenReturn(Optional.of(comment));
 
-        commentService.deleteComment(commentId);
+        commentService.deleteComment(commentId, createUserDetails("test@example.com", "ROLE_USER"));
 
         assertNull(comment.getUser());
         assertNull(comment.getArticle());
         verify(commentRepository, times(1)).delete(comment);
+    }
+
+    @Test
+    void deleteCommentByAdminWhoIsNotTheAuthor() {
+
+        Long commentId = 1L;
+        Comment comment = new Comment();
+        comment.setArticle(createTestArticle());
+        comment.setUser(createTestUser());
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(comment));
+
+        commentService.deleteComment(commentId, createUserDetails("admin@example.com", "ROLE_USER", "ROLE_ADMIN"));
+
+        verify(commentRepository, times(1)).delete(comment);
+    }
+
+    @Test
+    void deleteCommentByAnotherUserIsDenied() {
+
+        Long commentId = 1L;
+        Comment comment = new Comment();
+        comment.setArticle(createTestArticle());
+        comment.setUser(createTestUser());
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(comment));
+
+        UserDetails otherUser = createUserDetails("other@example.com", "ROLE_USER");
+
+        assertThrows(AccessDeniedException.class, () -> commentService.deleteComment(commentId, otherUser));
+
+        assertNotNull(comment.getUser());
+        assertNotNull(comment.getArticle());
+        verify(commentRepository, never()).delete(any());
+    }
+
+    private UserDetails createUserDetails(String email, String... roles) {
+
+        return new org.springframework.security.core.userdetails.User(
+                email,
+                "password",
+                java.util.Arrays.stream(roles).map(SimpleGrantedAuthority::new).toList());
     }
 
     private Article createTestArticle() {

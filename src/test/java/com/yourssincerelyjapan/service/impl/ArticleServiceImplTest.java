@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -163,13 +164,50 @@ class ArticleServiceImplTest {
         when(articleRepository.findById(articleId)).thenReturn(Optional.of(article));
         when(articleRepository.findById(anyLong())).thenReturn(Optional.of(article));
 
-        boolean result = articleService.deleteArticle(articleId);
+        boolean result = articleService.deleteArticle(articleId, createUserDetails());
 
         assertTrue(result);
         verify(eventPublisher, times(1)).publishEvent(any(OnArticleDeletionEvent.class));
         verify(articlePictureService, times(1)).deleteArticlePictures(article);
         verify(articleRepository, times(1)).delete(article);
         verify(articleRepository, times(1)).findById(article.getId());
+    }
+
+    @Test
+    void deleteArticleByAdminWhoIsNotTheAuthor() {
+
+        long articleId = 1L;
+        Article article = createTestArticleWithComments();
+        when(articleRepository.findById(articleId)).thenReturn(Optional.of(article));
+
+        boolean result = articleService.deleteArticle(articleId, createUserDetails("admin@example.com", "ROLE_ADMIN"));
+
+        assertTrue(result);
+        verify(articleRepository, times(1)).delete(article);
+    }
+
+    @Test
+    void deleteArticleByAnotherUserIsDenied() {
+
+        long articleId = 1L;
+        Article article = createTestArticleWithComments();
+        when(articleRepository.findById(articleId)).thenReturn(Optional.of(article));
+
+        UserDetails otherUser = createUserDetails("other@example.com", "ROLE_USER");
+
+        assertThrows(AccessDeniedException.class, () -> articleService.deleteArticle(articleId, otherUser));
+
+        verify(eventPublisher, never()).publishEvent(any(OnArticleDeletionEvent.class));
+        verify(articlePictureService, never()).deleteArticlePictures(any());
+        verify(articleRepository, never()).delete(any());
+    }
+
+    private UserDetails createUserDetails(String email, String... roles) {
+
+        return new org.springframework.security.core.userdetails.User(
+                email,
+                "password",
+                java.util.Arrays.stream(roles).map(SimpleGrantedAuthority::new).toList());
     }
 
     private Collection<? extends GrantedAuthority> getAuthorities() {

@@ -68,10 +68,10 @@ public class CommentController {
     public ModelAndView editComment(ModelAndView modelAndView,
                                     @PathVariable("id") Long id,
                                     @RequestParam("commentContent") String commentContent,
+                                    @AuthenticationPrincipal UserDetails principal,
                                     HttpSession session) {
 
-
-        final Long articleId = this.commentService.editComment(id, commentContent);
+        final Long articleId = this.commentService.editComment(id, commentContent, principal);
 
         if (commentContent.isEmpty()) {
 
@@ -87,9 +87,10 @@ public class CommentController {
     @DeleteMapping("/comment/delete/{id}")
     public ModelAndView deleteComment(ModelAndView modelAndView,
                                       @PathVariable("id") Long id,
+                                      @AuthenticationPrincipal UserDetails principal,
                                       HttpSession session) {
 
-        final Long articleId = this.commentService.deleteComment(id);
+        final Long articleId = this.commentService.deleteComment(id, principal);
 
         if (articleId != null) {
 
