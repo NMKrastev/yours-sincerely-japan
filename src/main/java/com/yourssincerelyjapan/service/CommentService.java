@@ -17,7 +17,7 @@ public interface CommentService {
 
     void deleteCommentsFromDeletedArticle(List<Comment> comments);
 
-    Long editComment(Long id, String commentContent);
+    Long editComment(Long id, String commentContent, UserDetails principal);
 
-    Long deleteComment(Long id);
+    Long deleteComment(Long id, UserDetails principal);
 }

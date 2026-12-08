@@ -19,6 +19,6 @@ public interface ArticleService {
 
     boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal);
 
-    boolean deleteArticle(Long id);
+    boolean deleteArticle(Long id, UserDetails principal);
 
 }

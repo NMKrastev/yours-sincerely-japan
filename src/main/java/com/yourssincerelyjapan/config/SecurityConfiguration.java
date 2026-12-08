@@ -15,7 +15,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
@@ -27,8 +26,13 @@ public class SecurityConfiguration {
         return httpSecurity
                 .sessionManagement(session -> {
                     session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS);
-                    session.sessionAuthenticationStrategy(new RegisterSessionAuthenticationStrategy(sessionRegistry()));
-                    session.sessionConcurrency(s -> s.maximumSessions(1));
+                    // Keep Spring's default session-fixation protection (new session ID on login).
+                    // Concurrency control registers sessions with the SessionRegistry bean below,
+                    // so no custom SessionAuthenticationStrategy is needed.
+                    session.sessionFixation(fixation -> fixation.changeSessionId());
+                    session.sessionConcurrency(s -> s
+                            .maximumSessions(1)
+                            .sessionRegistry(sessionRegistry()));
                 })
                 .authorizeHttpRequests(
                         // Define which urls are visible by which users
@@ -56,9 +60,8 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/password").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/users/articles").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/pictures/delete/{id}").hasRole(UserRoleEnum.USER.name())
-                                .requestMatchers("/admin/users/all").hasRole(UserRoleEnum.ADMIN.name())
-                                .requestMatchers(HttpMethod.PATCH, "/admin/users/edit/{id}").hasRole(UserRoleEnum.ADMIN.name())
-                                .requestMatchers(HttpMethod.DELETE, "/admin/users/delete/{id}").hasRole(UserRoleEnum.ADMIN.name())
+                                // Every admin page and action, for every HTTP method, requires the ADMIN role
+                                .requestMatchers("/admin/**").hasRole(UserRoleEnum.ADMIN.name())
                                 // all other requests are authenticated.
                                 .anyRequest()
                                 .authenticated()

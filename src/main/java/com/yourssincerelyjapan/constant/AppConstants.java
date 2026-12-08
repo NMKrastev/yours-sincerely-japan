@@ -13,6 +13,9 @@ public enum AppConstants {
     public static final String COMMENT_WITH_ID_NOT_FOUND = "Comment with id %d not found!";
     public static final String CATEGORIES_CANNOT_BE_NULL_EMPTY = "Categories cannot be empty or null!";
     public static final String DATABASE_INITIALIZATION_COMPLETED = "Database initialization complete!!!";
+    public static final String ARTICLE_DELETE_NOT_ALLOWED = "Only the author or an admin can delete this article!";
+    public static final String COMMENT_EDIT_NOT_ALLOWED = "Only the author or an admin can edit this comment!";
+    public static final String COMMENT_DELETE_NOT_ALLOWED = "Only the author or an admin can delete this comment!";
 
 
 

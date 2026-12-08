@@ -15,10 +15,12 @@ import com.yourssincerelyjapan.service.ArticlePictureService;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CategoryService;
 import com.yourssincerelyjapan.service.UserService;
+import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -131,10 +133,8 @@ public class ArticleServiceImpl implements ArticleService {
                 .findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
-        if (!article.getUser().getEmail().equals(principal.getUsername())) {
-            if (!principal.getAuthorities().stream().toList().get(0).toString().equals(ROLE_ADMIN)) {
-                return false;
-            }
+        if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
+            return false;
         }
 
         final Article editedArticle = mapToEditedArticle(article, articleDTO);
@@ -146,9 +146,15 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     @Transactional
-    public boolean deleteArticle(Long id) {
+    public boolean deleteArticle(Long id, UserDetails principal) {
 
-        final Article article = this.articleRepository.findById(id).get();
+        final Article article = this.articleRepository
+                .findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+
+        if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
+            throw new AccessDeniedException(ARTICLE_DELETE_NOT_ALLOWED);
+        }
 
         this.eventPublisher.publishEvent(new OnArticleDeletionEvent(article.getComments()));
 
