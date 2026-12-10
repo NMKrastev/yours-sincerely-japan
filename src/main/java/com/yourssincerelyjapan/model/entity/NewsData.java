@@ -24,13 +24,13 @@ public class NewsData extends BaseEntity {
     @Column
     private String title;
 
-    @Column(name = "news_url")
+    @Column(name = "news_url", length = 2048)
     private String newsUrl;
 
     @Column(columnDefinition = "LONGTEXT")
     private String description;
 
-    @Column(name = "image_url")
+    @Column(name = "image_url", length = 2048)
     private String imageUrl;
 
     @Column(name = "created_on")
