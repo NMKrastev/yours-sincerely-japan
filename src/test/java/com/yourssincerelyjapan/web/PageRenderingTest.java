@@ -276,6 +276,14 @@ class PageRenderingTest {
     }
 
     @Test
+    void articlePageHasAShareButtonWithItsOwnUrl() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-share-url=\"/articles/single-article/" + this.travelArticle.getId() + "\"")))
+                .andExpect(content().string(containsString("/js/shareArticle.js")));
+    }
+
+    @Test
     void commentPaginationLinksKeepTheArticleId() throws Exception {
         for (int i = 0; i < 6; i++) {
             this.commentRepository.save(Comment.builder()
