@@ -115,7 +115,7 @@ class PageRenderingTest {
 
     @Test
     void articlePageShowsArticlePicturesAndComments() throws Exception {
-        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", this.travelArticle.getId()))
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(this.travelTitle)))
                 .andExpect(content().string(containsString("/media/articles/" + this.travelArticlePictureId)))
@@ -242,6 +242,46 @@ class PageRenderingTest {
 
         assertTrue(this.userRepository.findById(this.author.getId()).isEmpty());
         assertTrue(this.articleRepository.findById(articleId).isEmpty());
+    }
+
+    @Test
+    void articleUrlsShowTheirOwnArticleWithoutASession() throws Exception {
+        final Article other = saveArticle("Osaka food " + UUID.randomUUID(), CategoryEnum.FOOD);
+
+        this.mockMvc.perform(get("/articles/single-article/" + other.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(other.getTitle())));
+
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void commentPaginationLinksKeepTheArticleId() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            this.commentRepository.save(Comment.builder()
+                    .commentContent("Comment " + i)
+                    .createdOn(LocalDateTime.now())
+                    .user(this.author)
+                    .article(this.travelArticle)
+                    .build());
+        }
+
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1")));
+    }
+
+    @Test
+    void oldSessionBasedArticleAddressRedirects() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", this.travelArticle.getId()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+
+        this.mockMvc.perform(get("/articles/single-article"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
     }
 
     private Article saveArticle(String title, CategoryEnum... categories) {

@@ -45,21 +45,12 @@ public class ArticleController {
         model.addAttribute("newArticleDTO", new ArticleDTO());
     }
 
+    /**
+     * The article page. Its URL holds the article id, so it can be shared, bookmarked and opened in several tabs.
+     */
     @GetMapping("/single-article/{id}")
     public ModelAndView getArticle(ModelAndView modelAndView,
-                                   @PathVariable("id") Long id,
-                                   HttpSession session) {
-
-        session.setAttribute("articleId", id);
-
-        modelAndView.setViewName("redirect:/articles/single-article");
-
-        return modelAndView;
-    }
-
-    @GetMapping("/single-article")
-    public ModelAndView getUserArticle(ModelAndView modelAndView,
-                                       @SessionAttribute("articleId") Long id,
+                                       @PathVariable("id") Long id,
                                        @SessionAttribute(value = "badCommentContent", required = false) boolean badCommentContent,
                                        @SessionAttribute(value = "badCommentEditContent", required = false) boolean badCommentEditContent,
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
@@ -97,6 +88,18 @@ public class ArticleController {
         modelAndView.addObject("comments", comments);
 
         modelAndView.setViewName("article");
+
+        return modelAndView;
+    }
+
+    /**
+     * The old article address, which read the article id from the session. Kept so earlier links still land somewhere.
+     */
+    @GetMapping("/single-article")
+    public ModelAndView getArticleFromSession(ModelAndView modelAndView,
+                                              @SessionAttribute(value = "articleId", required = false) Long id) {
+
+        modelAndView.setViewName(id == null ? "redirect:/" : String.format("redirect:/articles/single-article/%d", id));
 
         return modelAndView;
     }
