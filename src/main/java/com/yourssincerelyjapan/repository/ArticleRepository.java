@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ArticleRepository extends JpaRepository<Article, Long> {
@@ -20,4 +21,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     void deleteByUserId(Long id);
 
     List<Article> findAllByUser(User user);
+
+    List<Article> findTop5ByCategoriesOrderByCreatedOnDesc(Category category);
+
+    List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(Category category);
+
+    Optional<Article> findFirstByCategoriesOrderByCreatedOnDesc(Category category);
 }

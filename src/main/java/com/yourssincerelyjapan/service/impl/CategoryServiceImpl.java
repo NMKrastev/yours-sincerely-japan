@@ -16,9 +16,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.yourssincerelyjapan.constant.AppConstants.CATEGORIES_CANNOT_BE_NULL_EMPTY;
 
@@ -53,26 +56,15 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<GetCategoryDTO> findFiveLatestCategoriesWithArticles() {
 
         return this.categoryRepository
                 .findFiveLatestCategories()
                 .stream()
-                .peek(category -> {
-
-                    final List<Article> articles = category
-                            .getArticles()
-                            .stream()
-                            .sorted(Comparator.comparing(Article::getCreatedOn).reversed())
-                            .limit(5)
-                            .toList();
-
-                    category.setArticles(articles);
-
-                })
-                .map(this.categoryMapper::categoryToGetCategoryDto)
+                .map(category -> this.toCategoryDto(category,
+                        this.articleRepository.findTop5ByCategoriesOrderByCreatedOnDesc(category)))
                 .toList();
-
     }
 
     @Cacheable("categories")
@@ -87,6 +79,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<GetArticleDTO> getSingleCategoryWithAllArticles(Pageable pageable, String categoryName) {
 
         final Category category = this.findCategoryByName(categoryName);
@@ -104,26 +97,16 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<GetCategoryDTO> getAllCategories(Pageable pageable) {
 
         final Page<Category> categories = this.categoryRepository
                 .findAllByOrderByName(pageable);
 
-        categories
-                .forEach(c -> {
-
-                    List<Article> articles = c.getArticles()
-                            .stream()
-                            .sorted(Comparator.comparing(Article::getCreatedOn).reversed())
-                            .limit(10)
-                            .toList();
-
-                    c.setArticles(articles);
-                });
-
         final List<GetCategoryDTO> allCategories = categories
                 .stream()
-                .map(this.categoryMapper::categoryToGetCategoryDto)
+                .map(category -> this.toCategoryDto(category,
+                        this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(category)))
                 .toList();
 
         return new PageImpl<>(allCategories, pageable, categories.getTotalElements());
@@ -134,42 +117,49 @@ public class CategoryServiceImpl implements CategoryService {
 
         if (!selected.isEmpty()) {
 
+            // Mutable on purpose: Hibernate updates an article's category list in place when saving.
             return selected
                         .stream()
                         .map(this::findCategoryByName)
-                        .toList();
+                        .collect(Collectors.toCollection(ArrayList::new));
         } else {
 
             throw new IllegalArgumentException(CATEGORIES_CANNOT_BE_NULL_EMPTY);
         }
     }
 
+    /**
+     * Recalculates each category's "latest article" date from the database: the newest article's date,
+     * or null when the category has no articles left.
+     */
     @Override
+    @Transactional
     public void checkForCategoriesWithoutArticles() {
 
         final List<Category> categories = this.categoryRepository.findAll();
 
         for (Category category : categories) {
 
-            if (category.getArticles().isEmpty()) {
+            final LocalDateTime latest = this.articleRepository
+                    .findFirstByCategoriesOrderByCreatedOnDesc(category)
+                    .map(Article::getCreatedOn)
+                    .orElse(null);
 
-                category.setLatestCreatedArticle(null);
-
-            } else {
-
-                final Article article = category.getArticles()
-                        .stream()
-                        .sorted(Comparator.comparing(Article::getCreatedOn).reversed())
-                        .toList()
-                        .get(0);
-
-                if (!article.getCreatedOn().toString().equals(category.getLatestCreatedArticle().toString())) {
-
-                    category.setLatestCreatedArticle(article.getCreatedOn());
-                }
-            }
+            category.setLatestCreatedArticle(latest);
         }
 
         this.categoryRepository.saveAll(categories);
+    }
+
+    private GetCategoryDTO toCategoryDto(Category category, List<Article> latestArticles) {
+
+        final GetCategoryDTO categoryDto = this.categoryMapper.categoryToGetCategoryDto(category);
+
+        categoryDto.setArticles(latestArticles
+                .stream()
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList());
+
+        return categoryDto;
     }
 }

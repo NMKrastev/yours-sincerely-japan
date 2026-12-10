@@ -42,7 +42,7 @@ public class User extends BaseEntity {
     @OneToOne(fetch = FetchType.EAGER)
     private UserProfilePicture profilePicture;
 
-    @OneToMany(mappedBy = "user", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "user")
     private List<Article> articles = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")

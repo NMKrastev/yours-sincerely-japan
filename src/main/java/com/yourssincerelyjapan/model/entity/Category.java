@@ -25,7 +25,7 @@ public class Category extends BaseEntity {
     @Column(name = "latest_created_article")
     private LocalDateTime latestCreatedArticle;
 
-    @ManyToMany(fetch = FetchType.EAGER, mappedBy = "categories")
+    @ManyToMany(mappedBy = "categories")
     private List<Article> articles;
 
 }

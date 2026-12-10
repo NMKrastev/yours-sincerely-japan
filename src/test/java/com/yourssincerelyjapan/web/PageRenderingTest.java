@@ -1,0 +1,231 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.*;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Renders every page that shows articles, users or comments against a real (in-memory) database.
+ * With spring.jpa.open-in-view=false, any page that reads data the service didn't load fails here
+ * with a LazyInitializationException, instead of on the live site.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PageRenderingTest {
+
+    private static final String ADMIN_EMAIL = "secret@test.bg";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private ProfilePictureRepository profilePictureRepository;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private ArticlePictureRepository articlePictureRepository;
+    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private CommentRepository commentRepository;
+    @Autowired private TransactionTemplate transactionTemplate;
+
+    private User author;
+    private Article travelArticle;
+    private String travelTitle;
+    private String commentText;
+
+    @BeforeEach
+    void seed() {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        final UserProfilePicture avatar = this.profilePictureRepository.save(UserProfilePicture.builder()
+                .name("avatar.png").type("image/png").imageDataBase64("QUJD").build());
+
+        this.author = this.userRepository.save(User.builder()
+                .fullName("Author " + suffix)
+                .email("author-" + suffix + "@test.bg")
+                .password("x")
+                .createdOn(LocalDateTime.now())
+                .enabled(true)
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER)))
+                .profilePicture(avatar)
+                .articles(new ArrayList<>())
+                .comments(new ArrayList<>())
+                .build());
+
+        this.travelTitle = "Kyoto trip " + suffix;
+        this.travelArticle = saveArticle(this.travelTitle, CategoryEnum.TRAVEL, CategoryEnum.FOOD);
+
+        this.commentText = "Great read " + suffix;
+        this.commentRepository.save(Comment.builder()
+                .commentContent(this.commentText)
+                .createdOn(LocalDateTime.now())
+                .user(this.author)
+                .article(this.travelArticle)
+                .build());
+    }
+
+    @Test
+    void homePageShowsLatestArticles() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void allCategoriesPageShowsArticles() throws Exception {
+        this.mockMvc.perform(get("/categories/all"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void singleCategoryPageShowsArticles() throws Exception {
+        this.mockMvc.perform(get("/categories/food"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void articlePageShowsArticlePicturesAndComments() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)))
+                .andExpect(content().string(containsString("data:image/png;base64,QUJD")))
+                .andExpect(content().string(containsString(this.commentText)));
+    }
+
+    @Test
+    void userArticlesPageShowsOwnArticles() throws Exception {
+        this.mockMvc.perform(get("/users/articles").with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void editArticlePageRenders() throws Exception {
+        this.mockMvc.perform(get("/articles/edit/" + this.travelArticle.getId())
+                        .with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.travelTitle)));
+    }
+
+    @Test
+    void editingArticleKeepsPicturesAndUpdatesCategories() throws Exception {
+        final String newTitle = this.travelTitle + " v2";
+
+        this.mockMvc.perform(multipart("/articles/edit/" + this.travelArticle.getId())
+                        .file(new MockMultipartFile("uploadImages", "", "application/octet-stream", new byte[0]))
+                        .param("title", newTitle)
+                        .param("content", "Updated content that is long enough.")
+                        .param("selected", "travel")
+                        .with(request -> {
+                            request.setMethod("PATCH");
+                            return request;
+                        })
+                        .with(user(this.author.getEmail()).roles("USER"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+
+        this.transactionTemplate.executeWithoutResult(s -> {
+            final Article edited = this.articleRepository.findById(this.travelArticle.getId()).orElseThrow();
+            assertEquals(newTitle, edited.getTitle());
+            assertEquals(1, edited.getPictures().size());
+            assertEquals(List.of(CategoryEnum.TRAVEL), edited.getCategories().stream().map(Category::getName).toList());
+        });
+    }
+
+    @Test
+    void deletingTheOnlyArticleInACategoryClearsItsLatestDate() throws Exception {
+        final Article workArticle = saveArticle("Office life " + UUID.randomUUID(), CategoryEnum.WORK);
+        assertNotNull(category(CategoryEnum.WORK).getLatestCreatedArticle());
+
+        this.mockMvc.perform(delete("/articles/delete/" + workArticle.getId())
+                        .with(user(this.author.getEmail()).roles("USER"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+
+        assertTrue(this.articleRepository.findById(workArticle.getId()).isEmpty());
+        assertNull(category(CategoryEnum.WORK).getLatestCreatedArticle());
+    }
+
+    @Test
+    void adminUserPagesRender() throws Exception {
+        this.mockMvc.perform(get("/admin/users/all").with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.author.getEmail())));
+
+        this.mockMvc.perform(get("/admin/users/edit/" + this.author.getId()).with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.author.getEmail())));
+    }
+
+    @Test
+    void adminDeletingUserRemovesTheirArticlesAndComments() throws Exception {
+        final Long articleId = this.travelArticle.getId();
+
+        this.mockMvc.perform(delete("/admin/users/delete/" + this.author.getId())
+                        .with(user(ADMIN_EMAIL).roles("ADMIN", "USER"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/users/all"));
+
+        assertTrue(this.userRepository.findById(this.author.getId()).isEmpty());
+        assertTrue(this.articleRepository.findById(articleId).isEmpty());
+    }
+
+    private Article saveArticle(String title, CategoryEnum... categories) {
+        final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("photo.png").type("image/png").imageData("QUJD").build());
+
+        final List<Category> articleCategories = new ArrayList<>();
+        for (CategoryEnum name : categories) {
+            articleCategories.add(category(name));
+        }
+
+        final Article article = this.articleRepository.save(Article.builder()
+                .title(title)
+                .content("Some article content that is long enough.")
+                .createdOn(LocalDateTime.now())
+                .categories(articleCategories)
+                .pictures(new ArrayList<>(List.of(picture)))
+                .user(this.author)
+                .comments(new ArrayList<>())
+                .build());
+
+        articleCategories.forEach(c -> c.setLatestCreatedArticle(article.getCreatedOn()));
+        this.categoryRepository.saveAll(articleCategories);
+
+        return article;
+    }
+
+    /** The test database's data.sql doesn't load on HSQLDB, so create the category when it's missing. */
+    private Category category(CategoryEnum name) {
+        final Category existing = this.categoryRepository.findByName(name);
+        if (existing != null) {
+            return existing;
+        }
+        final Category category = new Category();
+        category.setName(name);
+        return this.categoryRepository.save(category);
+    }
+}

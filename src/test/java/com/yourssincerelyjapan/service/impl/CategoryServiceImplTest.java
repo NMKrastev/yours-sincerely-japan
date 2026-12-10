@@ -24,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -167,12 +168,26 @@ class CategoryServiceImplTest {
                 LocalDateTime.now(),
                 List.of(createTestArticle()));
         List<Category> categories = Collections.singletonList(category);
+        Article newest = createTestArticle();
         when(categoryRepository.findAll()).thenReturn(categories);
+        when(articleRepository.findFirstByCategoriesOrderByCreatedOnDesc(category)).thenReturn(Optional.of(newest));
 
         categoryService.checkForCategoriesWithoutArticles();
 
-        assertNotNull(category.getLatestCreatedArticle());
+        assertEquals(newest.getCreatedOn(), category.getLatestCreatedArticle());
         verify(categoryRepository, times(1)).saveAll(categories);
+    }
+
+    @Test
+    void checkForCategoriesWithoutArticlesClearsDateOfEmptyCategory() {
+
+        Category category = new Category(CategoryEnum.FOOD, LocalDateTime.now(), List.of());
+        when(categoryRepository.findAll()).thenReturn(List.of(category));
+        when(articleRepository.findFirstByCategoriesOrderByCreatedOnDesc(category)).thenReturn(Optional.empty());
+
+        categoryService.checkForCategoriesWithoutArticles();
+
+        assertNull(category.getLatestCreatedArticle());
     }
 
     private List<Category> getCategory() {
