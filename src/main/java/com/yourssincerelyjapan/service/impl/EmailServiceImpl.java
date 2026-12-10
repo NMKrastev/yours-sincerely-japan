@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.config.EmailConfiguration;
+import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
@@ -34,14 +35,17 @@ public class EmailServiceImpl implements EmailService {
     private final EmailConfiguration emailConfiguration;
     private final JavaMailSender javaMailSender;
     private final TemplateEngine templateEngine;
+    private final SiteConfiguration siteConfiguration;
 
     public EmailServiceImpl(EmailRepository emailRepository, EmailConfiguration emailConfiguration,
-                            JavaMailSender javaMailSender, TemplateEngine templateEngine) {
+                            JavaMailSender javaMailSender, TemplateEngine templateEngine,
+                            SiteConfiguration siteConfiguration) {
 
         this.emailRepository = emailRepository;
         this.emailConfiguration = emailConfiguration;
         this.javaMailSender = javaMailSender;
         this.templateEngine = templateEngine;
+        this.siteConfiguration = siteConfiguration;
     }
 
     @Override
@@ -86,7 +90,7 @@ public class EmailServiceImpl implements EmailService {
 
             final Context context = new Context();
             context.setVariable(NAME, name);
-            context.setVariable(URL, EmailUtils.getVerificationUrl(token));
+            context.setVariable(URL, EmailUtils.getVerificationUrl(this.siteConfiguration.getBaseUrl(), token));
 
             final String text = this.templateEngine.process(VERIFY_EMAIL_TEMPLATE, context);
 
@@ -105,7 +109,7 @@ public class EmailServiceImpl implements EmailService {
                     .emailFrom(this.emailConfiguration.getUsername())
                     .emailTo(emailTo)
                     .emailSubject(SUBJECT_WELCOME)
-                    .emailContent(EmailUtils.getEmailMessage(name, token))
+                    .emailContent(EmailUtils.getEmailMessage(this.siteConfiguration.getBaseUrl(), name, token))
                     .createdOn(LocalDateTime.now())
                     .sent(true)
                     .build();

@@ -22,4 +22,6 @@ public class NewsDataConfiguration {
     private String image;
     private String timeframe;
     private boolean enabled;
+    /** News older than this many days (by publication date) is not saved, and is deleted after each fetch. */
+    private int keepDays = 30;
 }

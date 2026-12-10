@@ -11,8 +11,12 @@ import com.yourssincerelyjapan.service.NewsDataService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 import static com.yourssincerelyjapan.constant.NewsDataConstant.*;
 
@@ -75,14 +79,15 @@ public class NewsDataServiceImpl implements NewsDataService {
     @Override
     public List<NewsDataDTO> getLatestNews() {
 
-        return this.newsDataRepository.findAllByOrderByIdDesc()
+        return this.newsDataRepository.findTop10ByOrderByIdDesc()
                 .stream()
-                .limit(10)
                 .map(this.newsDataMapper::newsDataToNewsDataDto)
                 .toList();
     }
 
     private void saveNewsData(List<FetchNewsDataDTO> newsDataDTOS) {
+
+        final LocalDateTime cutoff = LocalDateTime.now().minusDays(this.newsDataConfiguration.getKeepDays());
 
         final List<FetchNewsDataDTO> noDuplicatesNewsDataDTOS =
                 this.checkForDuplicates(newsDataDTOS);
@@ -98,20 +103,36 @@ public class NewsDataServiceImpl implements NewsDataService {
             final List<NewsData> newsData = noDuplicatesNewsDataDTOS
                     .stream()
                     .map(this.newsDataMapper::newsDataDtoToNewsData)
+                    .filter(n -> n.getCreatedOn() == null || !n.getCreatedOn().isBefore(cutoff))
                     .toList();
 
-            this.newsDataRepository.saveAll(newsData);
+            if (!newsData.isEmpty()) {
+                this.newsDataRepository.saveAll(newsData);
+            }
         }
+
+        // Keep the table from growing forever: about 10 articles arrive every 15 minutes.
+        this.newsDataRepository.deleteByCreatedOnBefore(cutoff);
     }
 
+    /**
+     * Drops articles that are already saved (one query for the whole batch) or repeated within the batch.
+     */
     private List<FetchNewsDataDTO> checkForDuplicates(List<FetchNewsDataDTO> fetchNewsDataDTO) {
+
+        final List<String> ids = fetchNewsDataDTO
+                .stream()
+                .map(FetchNewsDataDTO::getArticle_id)
+                .filter(Objects::nonNull)
+                .toList();
+
+        final Set<String> seen = ids.isEmpty()
+                ? new HashSet<>()
+                : new HashSet<>(this.newsDataRepository.findExistingFetchArticleIds(ids));
 
         return fetchNewsDataDTO
                 .stream()
-                .filter(e ->
-                        this.newsDataRepository
-                                .findNewsByFetchArticleId(e.getArticle_id())
-                                .isEmpty())
+                .filter(e -> e.getArticle_id() != null && seen.add(e.getArticle_id()))
                 .toList();
     }
 }
