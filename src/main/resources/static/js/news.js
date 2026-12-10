@@ -1,10 +1,20 @@
+// Links come from an outside news API: only web addresses are allowed, never javascript: or data: links.
+function safeLink(url) {
+    try {
+        const parsed = new URL(url, window.location.href);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '#';
+    } catch (e) {
+        return '#';
+    }
+}
+
 function loadNews() {
 
     let articleContainer = document.getElementById('news-article-container');
 
     articleContainer.innerHTML = '';
 
-    fetch('http://localhost:8080/japan/api/news')
+    fetch('/japan/api/news')
         .then(response => response.json())
         .then(json => json.forEach(news => {
 
@@ -16,8 +26,9 @@ function loadNews() {
             h4.style.fontSize = '18px';
 
             let a = document.createElement('a');
-            a.setAttribute('href', news.newsUrl);
+            a.setAttribute('href', safeLink(news.newsUrl));
             a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener noreferrer');
 
             /*let pPublished = document.createElement('p');
             pPublished.classList.add('posted-by', 'pt-2');
@@ -32,8 +43,9 @@ function loadNews() {
             let pText = document.createElement('p');
 
             let aReadMore = document.createElement('a');
-            aReadMore.setAttribute('href', news.newsUrl);
+            aReadMore.setAttribute('href', safeLink(news.newsUrl));
             aReadMore.setAttribute('target', '_blank');
+            aReadMore.setAttribute('rel', 'noopener noreferrer');
             aReadMore.textContent = 'Read More.';
             aReadMore.style.fontSize = '12px';
 
@@ -44,9 +56,11 @@ function loadNews() {
 
             a.textContent = news.title;
             //pPublished.textContent = 'Published on: ' + news.createdOn.replace('T', " at ");
-            pText.textContent = news.description
-                .trim()
-                .concat(news.description.charAt(news.description.length - 1) === '.' ? '..' : '...');
+            // Some news has no description (saved since the null-description fix): show just the link then.
+            const description = (news.description || '').trim();
+            pText.textContent = description === ''
+                ? ''
+                : description.concat(description.charAt(description.length - 1) === '.' ? '..' : '...');
             pText.appendChild(aReadMore);
             divText.appendChild(pText);
             if (news.imageUrl !== null) {
