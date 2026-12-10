@@ -7,6 +7,11 @@ import java.util.Map;
 
 public interface UserRoleService {
 
+    /**
+     * Creates every role from UserRoleEnum that is missing from the database.
+     */
+    void initRoles();
+
     List<UserRoleDTO> getAllRoles();
 
     Map<Long, UserRoleDTO> getAllRolesMap();

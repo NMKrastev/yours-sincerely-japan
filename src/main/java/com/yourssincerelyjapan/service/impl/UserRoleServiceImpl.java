@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.model.dto.UserRoleDTO;
 import com.yourssincerelyjapan.model.entity.UserRole;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.model.mapper.UserRoleMapper;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.service.UserRoleService;
@@ -21,6 +22,18 @@ public class UserRoleServiceImpl implements UserRoleService {
 
         this.userRoleRepository = userRoleRepository;
         this.userRoleMapper = userRoleMapper;
+    }
+
+    @Override
+    public void initRoles() {
+
+        // Roles must exist before any user is created; don't rely on data.sql having run.
+        for (UserRoleEnum roleName : UserRoleEnum.values()) {
+
+            if (this.userRoleRepository.findByName(roleName).isEmpty()) {
+                this.userRoleRepository.save(new UserRole(roleName));
+            }
+        }
     }
 
     @Override

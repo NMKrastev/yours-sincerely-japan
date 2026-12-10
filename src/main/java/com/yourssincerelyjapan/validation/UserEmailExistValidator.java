@@ -17,7 +17,7 @@ public class UserEmailExistValidator implements ConstraintValidator<UserEmailExi
     public boolean isValid(String value, ConstraintValidatorContext context) {
 
         return this.userRepository
-                .findByEmail(value)
+                .findByEmailIgnoreCase(value)
                 .isPresent();
     }
 }

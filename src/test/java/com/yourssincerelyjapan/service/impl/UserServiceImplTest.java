@@ -92,6 +92,51 @@ class UserServiceImplTest {
     }
 
     @Test
+    void administratorInit_ExistingAdminWithoutRoles_GetsAllRoles() {
+
+        User admin = createTestUser();
+        admin.setRoles(new ArrayList<>());
+
+        List<UserRole> allRoles = List.of(new UserRole(UserRoleEnum.ADMIN), new UserRole(UserRoleEnum.USER));
+
+        when(adminConfiguration.getEmail()).thenReturn("admin@example.com");
+        when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(admin));
+        when(userRoleRepository.findAll()).thenReturn(allRoles);
+
+        userService.administratorInit();
+
+        assertEquals(2, admin.getRoles().size());
+        verify(userRepository, times(1)).save(admin);
+    }
+
+    @Test
+    void administratorInit_ExistingAdminWithAllRoles_NotSaved() {
+
+        User admin = createTestUser();
+        admin.setRoles(new ArrayList<>(List.of(new UserRole(UserRoleEnum.ADMIN), new UserRole(UserRoleEnum.USER))));
+
+        when(adminConfiguration.getEmail()).thenReturn("admin@example.com");
+        when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(admin));
+        when(userRoleRepository.findAll())
+                .thenReturn(List.of(new UserRole(UserRoleEnum.ADMIN), new UserRole(UserRoleEnum.USER)));
+
+        userService.administratorInit();
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void registerUser_EmailTakenInOtherCase_Rejected() throws IOException {
+
+        UserRegistrationDTO userDTO = createUserRegistrationDTO();
+
+        when(userRepository.findByEmailIgnoreCase(userDTO.getEmail())).thenReturn(Optional.of(new User()));
+
+        assertFalse(userService.registerUser(userDTO));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     void registerUser() throws IOException {
 
         UserRegistrationDTO userDTO = createUserRegistrationDTO();

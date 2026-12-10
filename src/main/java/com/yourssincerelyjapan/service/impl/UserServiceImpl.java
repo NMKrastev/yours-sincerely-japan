@@ -23,8 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,9 +62,19 @@ public class UserServiceImpl implements UserService {
     @Override
     public void administratorInit() {
 
-        if (this.userRepository.count() == 0) {
+        final List<UserRole> roles = this.userRoleRepository.findAll();
 
-            final List<UserRole> roles = this.userRoleRepository.findAll();
+        final Optional<User> existingAdmin =
+                this.userRepository.findByEmailIgnoreCase(this.adminConfiguration.getEmail());
+
+        if (existingAdmin.isPresent()) {
+            // The configured admin must always have every role. An admin created before
+            // the roles existed (e.g. data.sql not run yet) would otherwise get 403 everywhere.
+            this.grantMissingRoles(existingAdmin.get(), roles);
+            return;
+        }
+
+        if (this.userRepository.count() == 0) {
 
             final User admin = User
                     .builder()
@@ -77,10 +90,37 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    private void grantMissingRoles(User user, List<UserRole> roles) {
+
+        final List<UserRole> userRoles = user.getRoles() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(user.getRoles());
+
+        final Set<UserRoleEnum> current = userRoles
+                .stream()
+                .map(UserRole::getName)
+                .collect(Collectors.toSet());
+
+        final List<UserRole> missing = roles
+                .stream()
+                .filter(role -> !current.contains(role.getName()))
+                .toList();
+
+        if (missing.isEmpty()) {
+            return;
+        }
+
+        userRoles.addAll(missing);
+        user.setRoles(userRoles);
+        user.setModifiedOn(LocalDateTime.now());
+
+        this.userRepository.save(user);
+    }
+
     @Override
     public boolean registerUser(UserRegistrationDTO userDTO) {
 
-        if (this.userRepository.findByEmail(userDTO.getEmail()).isPresent()
+        if (this.userRepository.findByEmailIgnoreCase(userDTO.getEmail()).isPresent()
                 || !userDTO.getPassword().equals(userDTO.getConfirmPassword())) {
             return false;
         }
@@ -175,7 +215,7 @@ public class UserServiceImpl implements UserService {
             return false;
         }
 
-        if (this.userRepository.findByEmail(email).isPresent()) {
+        if (this.userRepository.findByEmailIgnoreCase(email).isPresent()) {
             return false;
         }
 
@@ -185,7 +225,8 @@ public class UserServiceImpl implements UserService {
                 .findByEmail(principal.getUsername())
                 .get();
 
-        user.setEmail(email);
+        // Stored lowercase, the same as at registration.
+        user.setEmail(email.toLowerCase());
 
         final User saved = this.userRepository.save(user);
 

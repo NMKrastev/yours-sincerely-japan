@@ -17,7 +17,7 @@ public class UniqueUserEmailValidator implements ConstraintValidator<UniqueUserE
     public boolean isValid(String value, ConstraintValidatorContext context) {
 
         return this.userRepository
-                .findByEmail(value)
+                .findByEmailIgnoreCase(value)
                 .isEmpty();
     }
 }

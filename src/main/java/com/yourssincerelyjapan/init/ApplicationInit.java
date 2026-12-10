@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.init;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.NewsDataRepository;
+import com.yourssincerelyjapan.service.UserRoleService;
 import com.yourssincerelyjapan.service.UserService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
@@ -20,15 +21,17 @@ import static com.yourssincerelyjapan.constant.SQLScripts.*;
 public class ApplicationInit implements CommandLineRunner {
 
     private final UserService userService;
+    private final UserRoleService userRoleService;
     private final JdbcTemplate jdbcTemplate;
     private final ArticleRepository articleRepository;
     private final ArticlePictureRepository pictureRepository;
     private final NewsDataRepository newsDataRepository;
 
-    public ApplicationInit(UserService userService, JdbcTemplate jdbcTemplate,
+    public ApplicationInit(UserService userService, UserRoleService userRoleService, JdbcTemplate jdbcTemplate,
                            ArticleRepository articleRepository, ArticlePictureRepository pictureRepository,
                            NewsDataRepository newsDataRepository) {
         this.userService = userService;
+        this.userRoleService = userRoleService;
         this.jdbcTemplate = jdbcTemplate;
         this.articleRepository = articleRepository;
         this.pictureRepository = pictureRepository;
@@ -38,6 +41,8 @@ public class ApplicationInit implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
 
+        // Roles first: the admin account and new registrations depend on them.
+        this.userRoleService.initRoles();
         this.userService.administratorInit();
 
         /*if (this.articleRepository.count() == 0) {
