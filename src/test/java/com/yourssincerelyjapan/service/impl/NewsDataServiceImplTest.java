@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
@@ -31,7 +31,16 @@ class NewsDataServiceImplTest {
     private NewsDataConfiguration newsDataConfiguration;
 
     @Mock
-    private RestTemplate restTemplate;
+    private RestClient restClient;
+
+    @Mock
+    private RestClient.RequestHeadersUriSpec<?> uriSpec;
+
+    @Mock
+    private RestClient.RequestHeadersSpec<?> headersSpec;
+
+    @Mock
+    private RestClient.ResponseSpec responseSpec;
 
     @Mock
     private NewsDataMapper newsDataMapper;
@@ -46,7 +55,7 @@ class NewsDataServiceImplTest {
         newsDataService =
                 new NewsDataServiceImpl(newsDataRepository,
                         newsDataConfiguration,
-                        restTemplate,
+                        restClient,
                         newsDataMapper);
     }
 
@@ -60,8 +69,10 @@ class NewsDataServiceImplTest {
         when(newsDataConfiguration.getApikey()).thenReturn("api-key");
         when(newsDataConfiguration.getCountry()).thenReturn("us");
         when(newsDataConfiguration.getLanguage()).thenReturn("en");
-        when(restTemplate.getForObject(any(String.class), eq(FetchNewsDataWrapperDTO.class), any(Map.class)))
-                .thenReturn(new FetchNewsDataWrapperDTO());
+        doReturn(uriSpec).when(restClient).get();
+        doReturn(headersSpec).when(uriSpec).uri(any(String.class), any(Map.class));
+        doReturn(responseSpec).when(headersSpec).retrieve();
+        when(responseSpec.body(FetchNewsDataWrapperDTO.class)).thenReturn(new FetchNewsDataWrapperDTO());
         when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
         when(newsDataMapper.newsDataToNewsDataDto(any(NewsData.class))).thenReturn(new NewsDataDTO());
         when(newsDataRepository.findNewsByFetchArticleId(anyString())).thenReturn(any());
@@ -69,8 +80,7 @@ class NewsDataServiceImplTest {
 
         newsDataService.fetchNews();
 
-        verify(restTemplate, times(1))
-                .getForObject(any(String.class), eq(FetchNewsDataWrapperDTO.class), any(Map.class));
+        verify(responseSpec, times(1)).body(FetchNewsDataWrapperDTO.class);
 
     }
 

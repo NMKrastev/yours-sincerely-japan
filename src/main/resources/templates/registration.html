@@ -111,7 +111,7 @@
                         Sign up
                     </button>-->
                     <button class="g-recaptcha btn btn-lg btn-primary mt-3 mb-2 border"
-                            th:attr="data-sitekey=${@reCaptchaConfig.getSiteKey()}"
+                            th:attr="data-sitekey=${reCaptchaSiteKey}"
                             data-callback ='validateRegistrationForm'
                             data-action='submit'>Sign up</button>
                 </div>
