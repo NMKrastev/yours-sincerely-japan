@@ -6,8 +6,11 @@ import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.BodyInserters;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriBuilder;
 
 import java.net.URI;
@@ -20,28 +23,33 @@ public class ReCaptchaServiceImpl implements ReCaptchaService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReCaptchaServiceImpl.class);
 
-    private final WebClient webClient;
+    private final RestClient restClient;
     private final ReCaptchaConfig reCaptchaConfig;
 
-    public ReCaptchaServiceImpl(WebClient webClient, ReCaptchaConfig reCaptchaConfig) {
-        this.webClient = webClient;
+    public ReCaptchaServiceImpl(RestClient restClient, ReCaptchaConfig reCaptchaConfig) {
+        this.restClient = restClient;
         this.reCaptchaConfig = reCaptchaConfig;
     }
 
     @Override
     public Optional<ReCaptchaResponseDTO> verify(String token) {
 
-        return Optional.ofNullable(this.webClient
-                .post()
-                .uri(this::buildReCaptchaURI)
-                .body(BodyInserters
-                        .fromFormData(SECRET, this.reCaptchaConfig.getSecretKey())
-                        .with(RESPONSE, token))
-                .retrieve()
-                .bodyToMono(ReCaptchaResponseDTO.class)
-                .doOnError(t -> LOGGER.error(ON_ERROR_MESSAGE, t))
-                .onErrorComplete()
-                .block());
+        final MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add(SECRET, this.reCaptchaConfig.getSecretKey());
+        form.add(RESPONSE, token);
+
+        try {
+            return Optional.ofNullable(this.restClient
+                    .post()
+                    .uri(this::buildReCaptchaURI)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(ReCaptchaResponseDTO.class));
+        } catch (RestClientException e) {
+            LOGGER.error(ON_ERROR_MESSAGE, e);
+            return Optional.empty();
+        }
     }
 
     private URI buildReCaptchaURI(UriBuilder uriBuilder) {
@@ -51,6 +59,5 @@ public class ReCaptchaServiceImpl implements ReCaptchaService {
                 .host(HOST)
                 .path(PATH)
                 .build();
-
     }
 }

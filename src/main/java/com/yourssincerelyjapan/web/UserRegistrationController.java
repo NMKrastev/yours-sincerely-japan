@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.model.dto.ReCaptchaResponseDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.service.ReCaptchaService;
@@ -22,13 +23,22 @@ public class UserRegistrationController {
     private final UserService userService;
     private final UserAccountConfirmationService confirmationService;
     private final ReCaptchaService reCaptchaService;
+    private final ReCaptchaConfig reCaptchaConfig;
 
     public UserRegistrationController(UserService userService, UserAccountConfirmationService confirmationService,
-                                      ReCaptchaService reCaptchaService) {
+                                      ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig) {
 
         this.userService = userService;
         this.confirmationService = confirmationService;
         this.reCaptchaService = reCaptchaService;
+        this.reCaptchaConfig = reCaptchaConfig;
+    }
+
+    // Thymeleaf no longer lets templates call Spring beans in attributes, so the page gets the key from the model.
+    @ModelAttribute("reCaptchaSiteKey")
+    public String reCaptchaSiteKey() {
+
+        return this.reCaptchaConfig.getSiteKey();
     }
 
     @ModelAttribute("userRegistrationDTO")
