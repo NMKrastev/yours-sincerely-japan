@@ -9,7 +9,7 @@ import com.yourssincerelyjapan.model.mapper.NewsDataMapper;
 import com.yourssincerelyjapan.repository.NewsDataRepository;
 import com.yourssincerelyjapan.service.NewsDataService;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
@@ -21,15 +21,15 @@ public class NewsDataServiceImpl implements NewsDataService {
 
     private final NewsDataRepository newsDataRepository;
     private final NewsDataConfiguration newsDataConfiguration;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final NewsDataMapper newsDataMapper;
 
     public NewsDataServiceImpl(NewsDataRepository newsDataRepository, NewsDataConfiguration newsDataConfiguration,
-                               RestTemplate restTemplate, NewsDataMapper newsDataMapper) {
+                               RestClient restClient, NewsDataMapper newsDataMapper) {
 
         this.newsDataRepository = newsDataRepository;
         this.newsDataConfiguration = newsDataConfiguration;
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.newsDataMapper = newsDataMapper;
     }
 
@@ -57,10 +57,11 @@ public class NewsDataServiceImpl implements NewsDataService {
                     /*"timeframe", this.newsDataConfiguration.getTimeframe()*/
             );
 
-            final FetchNewsDataWrapperDTO newsDataWrapperDTO = this.restTemplate
-                    .getForObject(newsDataUrlTemplate.toString(),
-                            FetchNewsDataWrapperDTO.class,
-                            requestParams);
+            final FetchNewsDataWrapperDTO newsDataWrapperDTO = this.restClient
+                    .get()
+                    .uri(newsDataUrlTemplate.toString(), requestParams)
+                    .retrieve()
+                    .body(FetchNewsDataWrapperDTO.class);
 
             this.saveNewsData(newsDataWrapperDTO.getResults());
         }
