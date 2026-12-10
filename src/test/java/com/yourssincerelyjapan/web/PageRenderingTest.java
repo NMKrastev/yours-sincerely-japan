@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import org.springframework.test.web.servlet.MvcResult;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -285,6 +287,34 @@ class PageRenderingTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-share-url=\"/articles/single-article/" + this.travelArticle.getId() + "\"")))
                 .andExpect(content().string(containsString("/js/shareArticle.js")));
+    }
+
+    @Test
+    void articleEditAndDeleteFormsAreOnlyForTheAuthorOrAnAdmin() throws Exception {
+        final String url = "/articles/single-article/" + this.travelArticle.getId();
+        final String deleteForm = "action=\"/articles/delete/" + this.travelArticle.getId() + "\"";
+
+        final MvcResult anonymous = this.mockMvc.perform(get(url)).andExpect(status().isOk()).andReturn();
+        assertThat(anonymous.getResponse().getContentAsString()).doesNotContain(deleteForm);
+        assertThat(anonymous.getRequest().getSession(false)).isNull();
+
+        this.mockMvc.perform(get(url).with(user("someone-else@test.bg").roles("USER")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(deleteForm))));
+
+        this.mockMvc.perform(get(url).with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString(deleteForm)));
+
+        this.mockMvc.perform(get(url).with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(content().string(containsString(deleteForm)));
+    }
+
+    @Test
+    void newArticleFormIsOnlyForSignedInUsers() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"new-post-form\""))));
+
+        this.mockMvc.perform(get("/").with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString("id=\"new-post-form\"")));
     }
 
     @Test

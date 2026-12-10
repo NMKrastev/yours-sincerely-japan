@@ -82,7 +82,10 @@
 
 </div>
 
-<div th:replace="~{fragments/modal-new-article.html :: modal-new-article}"></div>
+<!-- Only signed-in users can post; rendering it for visitors would also give them a session for its CSRF token -->
+<th:block sec:authorize="hasRole('USER')">
+    <div th:replace="~{fragments/modal-new-article.html :: modal-new-article}"></div>
+</th:block>
 
 </body>
 </html>
