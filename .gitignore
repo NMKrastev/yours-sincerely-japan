@@ -224,3 +224,4 @@ e2e/*.map
 # System Files
 .DS_Store/
 
+run-local.sh

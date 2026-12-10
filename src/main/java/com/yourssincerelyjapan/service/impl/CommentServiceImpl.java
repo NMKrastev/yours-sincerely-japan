@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.CommentDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
 import com.yourssincerelyjapan.model.entity.Article;
@@ -54,7 +55,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Article article = this.articleRepository
                 .findById(articleId)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(ARTICLE_WITH_ID_NOT_FOUND, articleId)));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, articleId)));
 
         comment.setUser(user);
         comment.setArticle(article);
@@ -95,7 +96,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Comment comment = this.commentRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
 
         if (!SecurityUtils.isOwnerOrAdmin(comment.getUser(), principal)) {
             throw new AccessDeniedException(COMMENT_EDIT_NOT_ALLOWED);
@@ -121,7 +122,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Comment comment = this.commentRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(COMMENT_WITH_ID_NOT_FOUND, id)));
 
         if (!SecurityUtils.isOwnerOrAdmin(comment.getUser(), principal)) {
             throw new AccessDeniedException(COMMENT_DELETE_NOT_ALLOWED);

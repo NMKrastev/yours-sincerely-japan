@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
@@ -70,7 +71,8 @@ public class AdminServiceImpl implements AdminService {
             roles.add(userRole.get());
         }
 
-        final User user = this.userRepository.findById(userDTO.getId()).get();
+        final User user = this.userRepository.findById(userDTO.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " + userDTO.getId() + " not found"));
 
         final String originalEmail = user.getEmail();
 
@@ -116,7 +118,8 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     public boolean deleteUser(Long id) {
 
-        final User user = this.userRepository.findById(id).get();
+        final User user = this.userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
 
         final Optional<UserAccountConfirmation> confirmation = this.confirmationRepository.findByUser(user);
 
