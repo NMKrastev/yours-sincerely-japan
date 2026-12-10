@@ -1,6 +1,5 @@
 package com.yourssincerelyjapan.web;
 
-import com.yourssincerelyjapan.event.OnArticleChangeEvent;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
@@ -8,7 +7,6 @@ import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CommentService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -29,14 +27,11 @@ public class ArticleController {
 
     private final ArticleService articleService;
     private final CommentService commentService;
-    private final ApplicationEventPublisher eventPublisher;
 
-    public ArticleController(ArticleService articleService, CommentService commentService,
-                             ApplicationEventPublisher eventPublisher) {
+    public ArticleController(ArticleService articleService, CommentService commentService) {
 
         this.articleService = articleService;
         this.commentService = commentService;
-        this.eventPublisher = eventPublisher;
     }
 
     @ModelAttribute("newArticleDTO")
@@ -210,12 +205,6 @@ public class ArticleController {
         boolean isDeleted = this.articleService.deleteArticle(id, principal);
 
         if (isDeleted) {
-
-            //TODO: Implement it in the service.
-            // Tried with @Aspect - didn't work; Tried with publishing the event in the service - didn't work;
-            // I think this is due to the @Transactional in the delete method;
-            //It works only from here (for now)
-            this.eventPublisher.publishEvent(new OnArticleChangeEvent(this));
 
             modelAndView.setViewName("redirect:/");
 

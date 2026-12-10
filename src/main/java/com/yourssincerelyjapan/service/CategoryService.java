@@ -25,5 +25,4 @@ public interface CategoryService {
 
     List<Category> getSelectedCategories(List<String> selected);
 
-    void checkForCategoriesWithoutArticles();
 }

@@ -14,7 +14,6 @@ import org.mockito.verification.VerificationMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -46,13 +45,11 @@ class AdminControllerTest {
     private AdminService adminService;
     @Mock
     private UserRoleService userRoleService;
-    @Mock
-    private ApplicationEventPublisher eventPublisher;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        mockMvc = MockMvcBuilders.standaloneSetup(new AdminController(adminService, userService, userRoleService, eventPublisher))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AdminController(adminService, userService, userRoleService))
                 .build();
     }
 

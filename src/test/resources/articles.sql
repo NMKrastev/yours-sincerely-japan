@@ -166,23 +166,3 @@ VALUES  (1, 1),
         (13, 7),
         (14, 7),
         (15, 7);
-
-UPDATE categories
-SET latest_created_article = '2023-11-16 19:52:52.807290'
-WHERE id = 1;
-
-UPDATE categories
-SET latest_created_article = '2023-11-16 19:45:52.807290'
-WHERE id = 2;
-
-UPDATE categories
-SET latest_created_article = '2023-11-16 19:59:52.807290'
-WHERE id = 5;
-
-UPDATE categories
-SET latest_created_article = '2023-11-16 19:57:52.807290'
-WHERE id = 6;
-
-UPDATE categories
-SET latest_created_article = '2023-11-16 19:55:58.807290'
-WHERE id = 7;

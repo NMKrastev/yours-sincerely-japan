@@ -81,7 +81,7 @@ class CategoryServiceImplTest {
     @Test
     void findFiveLatestCategoriesWithArticles() {
 
-        List<Category> categories = Collections.singletonList(new Category(CategoryEnum.FOOD, null, List.of()));
+        List<Category> categories = Collections.singletonList(new Category(CategoryEnum.FOOD, List.of()));
         when(categoryRepository.findFiveLatestCategories()).thenReturn(categories);
         when(categoryMapper.categoryToGetCategoryDto(any())).thenReturn(new GetCategoryDTO());
 
@@ -150,7 +150,6 @@ class CategoryServiceImplTest {
 
         List<String> selected = Collections.singletonList("FOOD");
         Category expectedCategory = new Category(CategoryEnum.FOOD,
-                                                LocalDateTime.now(),
                                                 List.of(createTestArticle()));
         when(categoryService.findCategoryByName("FOOD")).thenReturn(expectedCategory);
 
@@ -161,39 +160,9 @@ class CategoryServiceImplTest {
         assertEquals(expectedCategory, result.get(0));
     }
 
-    @Test
-    void checkForCategoriesWithoutArticles() {
-
-        Category category = new Category(CategoryEnum.FOOD,
-                LocalDateTime.now(),
-                List.of(createTestArticle()));
-        List<Category> categories = Collections.singletonList(category);
-        Article newest = createTestArticle();
-        when(categoryRepository.findAll()).thenReturn(categories);
-        when(articleRepository.findFirstByCategoriesOrderByCreatedOnDesc(category)).thenReturn(Optional.of(newest));
-
-        categoryService.checkForCategoriesWithoutArticles();
-
-        assertEquals(newest.getCreatedOn(), category.getLatestCreatedArticle());
-        verify(categoryRepository, times(1)).saveAll(categories);
-    }
-
-    @Test
-    void checkForCategoriesWithoutArticlesClearsDateOfEmptyCategory() {
-
-        Category category = new Category(CategoryEnum.FOOD, LocalDateTime.now(), List.of());
-        when(categoryRepository.findAll()).thenReturn(List.of(category));
-        when(articleRepository.findFirstByCategoriesOrderByCreatedOnDesc(category)).thenReturn(Optional.empty());
-
-        categoryService.checkForCategoriesWithoutArticles();
-
-        assertNull(category.getLatestCreatedArticle());
-    }
-
     private List<Category> getCategory() {
         return List.of(new Category(
                 CategoryEnum.FOOD,
-                LocalDateTime.now(),
                 List.of(createTestArticle())));
     }
 

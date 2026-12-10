@@ -15,12 +15,14 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     Category findByName(CategoryEnum name);
 
-    //List<Category> findAllByAndLatestCreatedArticleNotNullOrderByLatestCreatedArticleDesc();
-
+    /**
+     * The five categories with the newest articles, newest first. Worked out from the articles themselves,
+     * so it can't drift when articles are added, edited or deleted.
+     */
     @Query("""
             SELECT c FROM Category AS c
-            WHERE c.latestCreatedArticle IS NOT NULL
-            ORDER BY c.latestCreatedArticle DESC
+            WHERE EXISTS (SELECT 1 FROM Article a JOIN a.categories ac WHERE ac = c)
+            ORDER BY (SELECT MAX(a.createdOn) FROM Article a JOIN a.categories ac WHERE ac = c) DESC
             LIMIT 5
             """)
     List<Category> findFiveLatestCategories();

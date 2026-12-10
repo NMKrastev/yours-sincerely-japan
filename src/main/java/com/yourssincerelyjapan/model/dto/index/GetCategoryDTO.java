@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -16,7 +15,6 @@ public class GetCategoryDTO {
 
     private String name;
 
-    private LocalDateTime latestCreatedArticle;
 
     private List<GetArticleDTO> articles;
 }
