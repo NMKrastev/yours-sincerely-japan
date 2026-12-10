@@ -307,7 +307,6 @@ class ArticleServiceImplTest {
 
         return new Category(
                 CategoryEnum.FOOD,
-                LocalDateTime.now(),
                 List.of(createTestArticle()));
 
     }

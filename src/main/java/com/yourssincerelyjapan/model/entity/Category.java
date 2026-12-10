@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -21,9 +20,6 @@ public class Category extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, unique = true)
     private CategoryEnum name;
-
-    @Column(name = "latest_created_article")
-    private LocalDateTime latestCreatedArticle;
 
     @ManyToMany(mappedBy = "categories")
     private List<Article> articles;

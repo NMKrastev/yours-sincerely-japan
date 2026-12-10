@@ -137,29 +137,6 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
-    /**
-     * Recalculates each category's "latest article" date from the database: the newest article's date,
-     * or null when the category has no articles left.
-     */
-    @Override
-    @Transactional
-    public void checkForCategoriesWithoutArticles() {
-
-        final List<Category> categories = this.categoryRepository.findAll();
-
-        for (Category category : categories) {
-
-            final LocalDateTime latest = this.articleRepository
-                    .findFirstByCategoriesOrderByCreatedOnDesc(category)
-                    .map(Article::getCreatedOn)
-                    .orElse(null);
-
-            category.setLatestCreatedArticle(latest);
-        }
-
-        this.categoryRepository.saveAll(categories);
-    }
-
     private GetCategoryDTO toCategoryDto(Category category, List<Article> latestArticles) {
 
         final GetCategoryDTO categoryDto = this.categoryMapper.categoryToGetCategoryDto(category);

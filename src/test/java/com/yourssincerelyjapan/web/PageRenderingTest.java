@@ -223,9 +223,9 @@ class PageRenderingTest {
     }
 
     @Test
-    void deletingTheOnlyArticleInACategoryClearsItsLatestDate() throws Exception {
+    void homePageCategoriesFollowTheNewestArticleAndDropEmptyOnes() throws Exception {
         final Article workArticle = saveArticle("Office life " + UUID.randomUUID(), CategoryEnum.WORK);
-        assertNotNull(category(CategoryEnum.WORK).getLatestCreatedArticle());
+        assertEquals(CategoryEnum.WORK, latestCategoryNames().get(0));
 
         this.mockMvc.perform(delete("/articles/delete/" + workArticle.getId())
                         .with(user(this.author.getEmail()).roles("USER"))
@@ -234,7 +234,11 @@ class PageRenderingTest {
                 .andExpect(redirectedUrl("/"));
 
         assertTrue(this.articleRepository.findById(workArticle.getId()).isEmpty());
-        assertNull(category(CategoryEnum.WORK).getLatestCreatedArticle());
+        assertFalse(latestCategoryNames().contains(CategoryEnum.WORK));
+    }
+
+    private List<CategoryEnum> latestCategoryNames() {
+        return this.categoryRepository.findFiveLatestCategories().stream().map(Category::getName).toList();
     }
 
     @Test
@@ -328,9 +332,6 @@ class PageRenderingTest {
                 .user(this.author)
                 .comments(new ArrayList<>())
                 .build());
-
-        articleCategories.forEach(c -> c.setLatestCreatedArticle(article.getCreatedOn()));
-        this.categoryRepository.saveAll(articleCategories);
 
         return article;
     }

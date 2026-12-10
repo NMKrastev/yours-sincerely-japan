@@ -1,7 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
-import com.yourssincerelyjapan.event.OnArticleChangeEvent;
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
@@ -75,9 +74,6 @@ public class ArticleServiceImpl implements ArticleService {
         newArticle.setUser(articleOwner);
 
         final Article savedArticle = this.articleRepository.save(newArticle);
-
-        selectedCategories
-                .forEach(e -> e.setLatestCreatedArticle(savedArticle.getCreatedOn()));
 
         this.categoryService.saveCategories(selectedCategories);
 
@@ -193,12 +189,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         final Article saved = this.articleRepository.save(article);
 
-        selectedCategories
-                .forEach(c -> c.setLatestCreatedArticle(saved.getCreatedOn()));
-
         this.categoryService.saveCategories(selectedCategories);
-
-        this.eventPublisher.publishEvent(new OnArticleChangeEvent(this));
 
         return saved;
     }
