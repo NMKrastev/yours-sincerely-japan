@@ -5,6 +5,7 @@ import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CommentService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -50,8 +51,12 @@ public class ArticleController {
                                        @SessionAttribute(value = "badCommentEditContent", required = false) boolean badCommentEditContent,
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
                                        @SessionAttribute(value = "badCommentDeletion", required = false) boolean badCommentDeletion,
-                                       HttpSession session,
+                                       HttpServletRequest request,
                                        @PageableDefault(size = 5) Pageable pageable) {
+
+        // Only an existing session: asking Spring for an HttpSession parameter would create one for every visitor.
+        // The flags below can only be true when a session exists.
+        final HttpSession session = request.getSession(false);
 
         if (badCommentContent) {
 

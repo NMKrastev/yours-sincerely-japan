@@ -7,6 +7,8 @@ import com.yourssincerelyjapan.repository.UserRoleRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -55,13 +57,15 @@ class SessionSettingsTest {
         this.userRepository.delete(this.user);
     }
 
-    @Test
-    void anonymousPageViewsDoNotCreateASession() throws Exception {
-        final MvcResult result = this.mockMvc.perform(get("/about"))
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/about", "/categories/all", "/categories/travel"})
+    void anonymousPageViewsDoNotCreateASession(String url) throws Exception {
+        final MvcResult result = this.mockMvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("name=\"_csrf\"");
     }
 
     @Test

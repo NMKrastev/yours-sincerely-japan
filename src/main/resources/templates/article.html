@@ -161,8 +161,13 @@
                                     </th:block>
                                 </th:block>
 
-                                <div th:replace="~{fragments/modal-edit-comment.html :: modal-edit-comment}"></div>
-                                <div th:replace="~{fragments/modal-delete-comment.html :: modal-delete-comment}"></div>
+                                <!-- Only the comment's author or an admin gets the edit and delete forms -->
+                                <th:block sec:authorize="hasRole('USER')">
+                                    <th:block th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
+                                        <div th:replace="~{fragments/modal-edit-comment.html :: modal-edit-comment}"></div>
+                                        <div th:replace="~{fragments/modal-delete-comment.html :: modal-delete-comment}"></div>
+                                    </th:block>
+                                </th:block>
 
                                 <th:block th:if="${badCommentEditContent}">
                                     <th:block th:if="${commentId == comment.getId()}">
@@ -236,9 +241,14 @@
 
 </div>
 
-<div th:replace="~{fragments/modal-edit-article.html :: modal-edit-article}"></div>
+<!-- Only the author or an admin can edit or delete, so only they get these forms -->
+<th:block sec:authorize="hasRole('USER')">
+    <th:block th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
+        <div th:replace="~{fragments/modal-edit-article.html :: modal-edit-article}"></div>
 
-<div th:replace="~{fragments/modal-delete-article.html :: modal-delete-article}"></div>
+        <div th:replace="~{fragments/modal-delete-article.html :: modal-delete-article}"></div>
+    </th:block>
+</th:block>
 
 <!-- Works - when entering full screen to exit on mobile or desktop click on the image again -->
 <script th:src="@{/js/enterAndExitFullScreenImage.js}"></script>
