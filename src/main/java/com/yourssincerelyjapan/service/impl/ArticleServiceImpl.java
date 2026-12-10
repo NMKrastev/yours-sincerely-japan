@@ -84,6 +84,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public GetArticleDTO getSingleArticle(Long id) {
 
         return this.articleMapper
@@ -93,6 +94,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<GetArticleDTO> findUserArticles(Pageable pageable, UserDetails principal) {
 
         final User user = this.userService
@@ -112,6 +114,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<GetArticleDTO> findAllArticlesFromCategory(Pageable pageable, Category category) {
 
         final Page<Article> allCategoryArticles =
@@ -127,6 +130,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional
     public boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal) {
 
         final Article article = this.articleRepository

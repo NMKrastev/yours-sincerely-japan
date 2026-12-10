@@ -39,15 +39,15 @@ public class Article extends BaseEntity {
     @Column(name = "modified_on")
     private LocalDateTime modifiedOn;
 
-    @OneToMany(fetch = FetchType.EAGER)
+    @OneToMany
     @JoinTable(name = "articles__articles_pictures",
             joinColumns = @JoinColumn(name = "article_id"),
             inverseJoinColumns = @JoinColumn(name = "picture_id"))
     private List<ArticlePicture> pictures;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne
     private User user;
 
-    @OneToMany(mappedBy = "article", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "article")
     private List<Comment> comments = new ArrayList<>();
 }
