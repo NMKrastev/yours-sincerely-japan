@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.mapper.UserRoleMapper;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class UserRoleServiceImplTest {
 
@@ -33,6 +34,19 @@ class UserRoleServiceImplTest {
         MockitoAnnotations.openMocks(this);
 
         userRoleService = new UserRoleServiceImpl(userRoleRepository, userRoleMapper);
+    }
+
+    @Test
+    void initRoles_CreatesOnlyMissingRoles() {
+
+        when(userRoleRepository.findByName(UserRoleEnum.ADMIN)).thenReturn(List.of(new UserRole(UserRoleEnum.ADMIN)));
+        when(userRoleRepository.findByName(UserRoleEnum.USER)).thenReturn(List.of());
+
+        userRoleService.initRoles();
+
+        ArgumentCaptor<UserRole> saved = ArgumentCaptor.forClass(UserRole.class);
+        verify(userRoleRepository, times(1)).save(saved.capture());
+        assertEquals(UserRoleEnum.USER, saved.getValue().getName());
     }
 
     @Test

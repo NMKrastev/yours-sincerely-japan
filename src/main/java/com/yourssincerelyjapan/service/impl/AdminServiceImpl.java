@@ -4,6 +4,7 @@ import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.model.entity.UserRole;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.AdminService;
 import org.springframework.security.core.session.SessionInformation;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminServiceImpl implements AdminService {
@@ -48,45 +51,58 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public boolean saveEditedUser(UserDTO userDTO, List<Long> selectedRoles) {
 
+        // Validate everything before changing anything, so a rejected edit
+        // never logs the user out or leaves the entity half-modified.
+        if (selectedRoles == null || selectedRoles.isEmpty()) {
+            return false;
+        }
+
+        final List<UserRole> roles = new ArrayList<>();
+
+        for (Long selectedRole : selectedRoles) {
+
+            final Optional<UserRole> userRole = this.userRoleRepository.findById(selectedRole);
+
+            if (userRole.isEmpty()) {
+                return false;
+            }
+
+            roles.add(userRole.get());
+        }
+
         final User user = this.userRepository.findById(userDTO.getId()).get();
+
+        final String originalEmail = user.getEmail();
+
+        final boolean emailChanged = !userDTO.getEmail().equalsIgnoreCase(originalEmail);
+
+        if (emailChanged && this.userRepository.findByEmailIgnoreCase(userDTO.getEmail()).isPresent()) {
+            return false;
+        }
 
         if (!user.getFullName().equals(userDTO.getFullName())) {
 
             user.setFullName(userDTO.getFullName());
         }
 
-        if (!userDTO.getEmail().equals(user.getEmail())) {
-
-            if (this.userRepository.findByEmail(userDTO.getEmail()).isEmpty()) {
-
-                this.invalidateUserSession(user.getEmail());
-                user.setEmail(userDTO.getEmail());
-
-            } else {
-                return false;
-            }
+        if (emailChanged) {
+            user.setEmail(userDTO.getEmail().toLowerCase());
         }
 
-        final List<UserRole> roles = new ArrayList<>();
+        // Roles are read only at login, so a role change must end the user's
+        // current sessions for it to take effect.
+        final boolean rolesChanged = !roleNames(user.getRoles()).equals(roleNames(roles));
 
-        if (selectedRoles != null) {
+        user.setRoles(roles);
 
-            for (Long selectedRole : selectedRoles) {
+        final boolean enabledChanged = user.isEnabled() != userDTO.isEnabled();
 
-                final UserRole userRole = this.userRoleRepository.findById(selectedRole).get();
-                roles.add(userRole);
-            }
-
-            //user.getRoles().clear();
-            user.setRoles(roles);
-
-        } else {
-            return false;
-        }
-
-        if (user.isEnabled() != userDTO.isEnabled()) {
-            this.invalidateUserSession(user.getEmail());
+        if (enabledChanged) {
             user.setEnabled(userDTO.isEnabled());
+        }
+
+        if (emailChanged || rolesChanged || enabledChanged) {
+            this.invalidateUserSession(originalEmail);
         }
 
         user.setModifiedOn(LocalDateTime.now());
@@ -130,6 +146,18 @@ public class AdminServiceImpl implements AdminService {
                 .isEmpty();
     }
 
+    private static Set<UserRoleEnum> roleNames(List<UserRole> roles) {
+
+        if (roles == null) {
+            return Set.of();
+        }
+
+        return roles
+                .stream()
+                .map(UserRole::getName)
+                .collect(Collectors.toSet());
+    }
+
     private void invalidateUserSession(String username) {
 
         final List<Object> principals = this.sessionRegistry.getAllPrincipals();
@@ -138,7 +166,7 @@ public class AdminServiceImpl implements AdminService {
 
             if (principal instanceof UserDetails userDetails) {
 
-                if (userDetails.getUsername().equals(username)) {
+                if (userDetails.getUsername().equalsIgnoreCase(username)) {
 
                     //Invalidate each session associated with the user
                     final List<SessionInformation> sessions =
