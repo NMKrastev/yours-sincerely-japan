@@ -15,9 +15,11 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -84,6 +86,54 @@ class NewsDataServiceImplTest {
 
     }
 
+
+    @Test
+    void fetchNewsSavesArticlesEvenWhenOneHasNoDescription() {
+
+        final FetchNewsDataDTO withoutDescription = new FetchNewsDataDTO();
+        withoutDescription.setArticle_id("a1");
+        withoutDescription.setTitle("No description");
+
+        final FetchNewsDataDTO withDescription = new FetchNewsDataDTO();
+        withDescription.setArticle_id("a2");
+        withDescription.setTitle("With description");
+        withDescription.setDescription("Tokyo news…");
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(withoutDescription, withDescription)));
+        when(newsDataRepository.findNewsByFetchArticleId(anyString())).thenReturn(Optional.empty());
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
+
+        newsDataService.fetchNews();
+
+        verify(newsDataMapper, times(2)).newsDataDtoToNewsData(any(FetchNewsDataDTO.class));
+        verify(newsDataRepository).saveAll(argThat(saved -> ((List<?>) saved).size() == 2));
+        assertNull(withoutDescription.getDescription());
+        assertEquals("Tokyo news", withDescription.getDescription());
+    }
+
+    @Test
+    void fetchNewsIgnoresEmptyResponse() {
+
+        stubNewsApi(null);
+
+        assertDoesNotThrow(() -> newsDataService.fetchNews());
+        verify(newsDataRepository, never()).saveAll(any());
+    }
+
+    private void stubNewsApi(FetchNewsDataWrapperDTO response) {
+
+        when(newsDataConfiguration.isEnabled()).thenReturn(true);
+        when(newsDataConfiguration.getProtocol()).thenReturn("https://");
+        when(newsDataConfiguration.getHost()).thenReturn("example.com");
+        when(newsDataConfiguration.getPath()).thenReturn("/news");
+        when(newsDataConfiguration.getApikey()).thenReturn("api-key");
+        when(newsDataConfiguration.getCountry()).thenReturn("jp");
+        when(newsDataConfiguration.getLanguage()).thenReturn("en");
+        doReturn(uriSpec).when(restClient).get();
+        doReturn(headersSpec).when(uriSpec).uri(any(String.class), any(Map.class));
+        doReturn(responseSpec).when(headersSpec).retrieve();
+        when(responseSpec.body(FetchNewsDataWrapperDTO.class)).thenReturn(response);
+    }
 
     @Test
     void getLatestNews() {

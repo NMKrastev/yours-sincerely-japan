@@ -63,6 +63,11 @@ public class NewsDataServiceImpl implements NewsDataService {
                     .retrieve()
                     .body(FetchNewsDataWrapperDTO.class);
 
+            // An empty or failed response has nothing to save.
+            if (newsDataWrapperDTO == null || newsDataWrapperDTO.getResults() == null) {
+                return;
+            }
+
             this.saveNewsData(newsDataWrapperDTO.getResults());
         }
     }
@@ -84,7 +89,10 @@ public class NewsDataServiceImpl implements NewsDataService {
 
         if (!noDuplicatesNewsDataDTOS.isEmpty()) {
 
+            // Some articles come without a description; they must not stop the rest from being saved.
             noDuplicatesNewsDataDTOS
+                    .stream()
+                    .filter(n -> n.getDescription() != null)
                     .forEach(n -> n.setDescription(n.getDescription().replace("…", "")));
 
             final List<NewsData> newsData = noDuplicatesNewsDataDTOS
