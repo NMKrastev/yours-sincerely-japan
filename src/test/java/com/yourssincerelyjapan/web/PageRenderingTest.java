@@ -94,7 +94,7 @@ class PageRenderingTest {
 
     @Test
     void unknownArticleIsNotFound() throws Exception {
-        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", 999_999_999L))
+        this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());
     }
 
