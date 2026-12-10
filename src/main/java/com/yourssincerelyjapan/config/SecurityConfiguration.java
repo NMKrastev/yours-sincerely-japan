@@ -25,13 +25,17 @@ public class SecurityConfiguration {
 
         return httpSecurity
                 .sessionManagement(session -> {
-                    session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS);
+                    // Sessions only when something needs one (login, a form's CSRF token), not for every visitor and bot.
+                    session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
                     // Keep Spring's default session-fixation protection (new session ID on login).
                     // Concurrency control registers sessions with the SessionRegistry bean below,
                     // so no custom SessionAuthenticationStrategy is needed.
                     session.sessionFixation(fixation -> fixation.changeSessionId());
+                    // No limit on devices per user (-1): signing in on a phone no longer signs the laptop out.
+                    // Concurrency control stays on so every session is in the SessionRegistry, which the admin
+                    // pages use to sign out a user they edit or delete.
                     session.sessionConcurrency(s -> s
-                            .maximumSessions(1)
+                            .maximumSessions(-1)
                             .sessionRegistry(sessionRegistry()));
                 })
                 .authorizeHttpRequests(
