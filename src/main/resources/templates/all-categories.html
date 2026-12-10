@@ -48,8 +48,8 @@
                             </h4>
                             <div class="person-info">
                                 <div class="ratio ratio-1x1 rounded-circle overflow-hidden" th:if="*{user.profilePicture != null}">
-                                    <img th:src="'data:' + *{user.profilePicture.type} + ';base64,' + *{user.profilePicture.imageDataBase64}"
-                                         th:alt="*{user.profilePicture.name}" class="card-img-top img-cover"/>
+                                    <img th:src="@{/media/profiles/{id}(id=*{user.profilePicture.id})}"
+                                         th:alt="*{user.fullName}" class="card-img-top img-cover"/>
                                 </div>
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="${article.user.fullName}"></th:block> on
@@ -62,7 +62,7 @@
                                         <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
                                     </p>
                                     <th:block th:if="*{!pictures.isEmpty()}">
-                                        <img th:src="'data:' + *{pictures[0].type} + ';base64,' + *{pictures[0].imageData}"
+                                        <img th:src="@{/media/articles/{id}(id=*{pictures[0].id})}"
                                              th:alt="*{pictures[0].name}" class="article-img"/>
                                     </th:block>
                                 </div>

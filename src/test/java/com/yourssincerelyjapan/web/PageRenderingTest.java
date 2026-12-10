@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -48,6 +49,7 @@ class PageRenderingTest {
 
     private User author;
     private Article travelArticle;
+    private Long travelArticlePictureId;
     private String travelTitle;
     private String commentText;
 
@@ -72,6 +74,7 @@ class PageRenderingTest {
 
         this.travelTitle = "Kyoto trip " + suffix;
         this.travelArticle = saveArticle(this.travelTitle, CategoryEnum.TRAVEL, CategoryEnum.FOOD);
+        this.travelArticlePictureId = this.travelArticle.getPictures().get(0).getId();
 
         this.commentText = "Great read " + suffix;
         this.commentRepository.save(Comment.builder()
@@ -108,8 +111,49 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", this.travelArticle.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(this.travelTitle)))
-                .andExpect(content().string(containsString("data:image/png;base64,QUJD")))
+                .andExpect(content().string(containsString("/media/articles/" + this.travelArticlePictureId)))
+                .andExpect(content().string(containsString("/media/profiles/" + this.author.getProfilePicture().getId())))
+                .andExpect(content().string(not(containsString("base64,"))))
                 .andExpect(content().string(containsString(this.commentText)));
+    }
+
+    @Test
+    void profilePageShowsProfilePictureUrl() throws Exception {
+        this.mockMvc.perform(get("/users/profile").with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/media/profiles/" + this.author.getProfilePicture().getId())));
+    }
+
+    @Test
+    void articlePictureIsServedWithLongCacheLifetime() throws Exception {
+        this.mockMvc.perform(get("/media/articles/" + this.travelArticlePictureId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes("ABC".getBytes()))
+                .andExpect(header().string("Cache-Control", containsString("max-age=31536000")));
+    }
+
+    @Test
+    void profilePictureIsServed() throws Exception {
+        this.mockMvc.perform(get("/media/profiles/" + this.author.getProfilePicture().getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes("ABC".getBytes()));
+    }
+
+    @Test
+    void pictureWithUnsafeContentTypeIsNotServed() throws Exception {
+        final ArticlePicture html = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("page.html").type("text/html").imageData("PHNjcmlwdD4=").build());
+
+        this.mockMvc.perform(get("/media/articles/" + html.getId()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void missingPictureIsNotFound() throws Exception {
+        this.mockMvc.perform(get("/media/articles/999999999"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

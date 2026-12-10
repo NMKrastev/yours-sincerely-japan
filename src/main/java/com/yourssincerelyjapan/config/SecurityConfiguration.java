@@ -43,6 +43,8 @@ public class SecurityConfiguration {
                                 // Allow anyone to see the home page, the registration page and the login form
                                 .requestMatchers("/", "/contacts", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
                                 .requestMatchers("/japan/api/news", "/japan/news", "/japan/history").permitAll()
+                                // Article and profile pictures shown on public pages
+                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/profiles/{id}").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
                                 .requestMatchers("/articles/single-article").permitAll()
                                 .requestMatchers("/articles/single-article/{id}").permitAll()

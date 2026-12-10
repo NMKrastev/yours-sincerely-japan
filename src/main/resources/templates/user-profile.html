@@ -64,8 +64,8 @@
                         <div class="container-fluid d-flex justify-content-between align-items-center">
                             <div class="in-profile ratio ratio-1x1 rounded-circle overflow-hidden"
                                  th:if="*{profilePicture != null}">
-                                <img th:src="'data:' + *{profilePicture.type} + ';base64,' + *{profilePicture.imageDataBase64}"
-                                     th:alt="*{profilePicture.name}" class="card-img-top img-cover">
+                                <img th:src="@{/media/profiles/{id}(id=*{profilePicture.id})}"
+                                     th:alt="*{fullName}" class="card-img-top img-cover">
                             </div>
                             <div class="in-profile ratio ratio-1x1 rounded-circle overflow-hidden"
                                  th:unless="*{profilePicture != null}">

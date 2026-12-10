@@ -236,6 +236,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public boolean updateProfilePicture(UserDetails principal, MultipartFile profilePicture) {
 
         if (profilePicture == null || profilePicture.isEmpty()) {
