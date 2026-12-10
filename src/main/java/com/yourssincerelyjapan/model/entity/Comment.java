@@ -26,14 +26,10 @@ public class Comment extends BaseEntity {
     private LocalDateTime modifiedOn;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinTable(name = "users_comments",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "comment_id"))
+    @JoinColumn(name = "user_id")
     private User user;
 
     @ManyToOne
-    @JoinTable(name = "articles_comments",
-            joinColumns = @JoinColumn(name = "article_id"),
-            inverseJoinColumns = @JoinColumn(name = "comment_id"))
+    @JoinColumn(name = "article_id")
     private Article article;
 }
