@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCategoryDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCategoryNameDTO;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static com.yourssincerelyjapan.constant.AppConstants.CATEGORIES_CANNOT_BE_NULL_EMPTY;
@@ -45,8 +47,15 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public Category findCategoryByName(String name) {
 
+        final CategoryEnum categoryName;
+        try {
+            categoryName = CategoryEnum.valueOf(name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ResourceNotFoundException("Category " + name + " not found");
+        }
+
         return this.categoryRepository
-                .findByName(CategoryEnum.valueOf(name.toUpperCase()));
+                .findByName(categoryName);
     }
 
     @Override

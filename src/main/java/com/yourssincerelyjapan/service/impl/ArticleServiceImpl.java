@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.event.OnArticleChangeEvent;
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
@@ -90,7 +91,7 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleMapper
                 .articleToGetArticleDto(this.articleRepository
                         .findById(id)
-                        .get());
+                        .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id))));
     }
 
     @Override
@@ -135,7 +136,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         final Article article = this.articleRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
         if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
             return false;
@@ -154,7 +155,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         final Article article = this.articleRepository
                 .findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
         if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
             throw new AccessDeniedException(ARTICLE_DELETE_NOT_ALLOWED);

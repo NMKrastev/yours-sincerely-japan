@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.config.AdminConfiguration;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
@@ -164,7 +165,7 @@ public class UserServiceImpl implements UserService {
         return this.userRepository
                 .findById(id)
                 .map(this.userMapper::userToUserDto)
-                .get();
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
     }
 
     @Override

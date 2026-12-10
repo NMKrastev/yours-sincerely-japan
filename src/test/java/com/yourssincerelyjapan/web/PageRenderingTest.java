@@ -93,6 +93,24 @@ class PageRenderingTest {
     }
 
     @Test
+    void unknownArticleIsNotFound() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", 999_999_999L))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownCategoryIsNotFound() throws Exception {
+        this.mockMvc.perform(get("/categories/no-such-category"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownUserInAdminIsNotFound() throws Exception {
+        this.mockMvc.perform(get("/admin/users/edit/999999999").with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void homePageShowsLatestArticles() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
