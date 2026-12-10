@@ -39,7 +39,7 @@ public class User extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private List<UserRole> roles;
 
-    @OneToOne(fetch = FetchType.EAGER)
+    @OneToOne(fetch = FetchType.LAZY)
     private UserProfilePicture profilePicture;
 
     @OneToMany(mappedBy = "user")

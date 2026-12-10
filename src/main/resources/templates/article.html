@@ -29,8 +29,8 @@
                             <div class="person-info pt-3">
                                 <div class="ratio in-article ratio-1x1 rounded-circle overflow-hidden"
                                      th:if="*{user.profilePicture != null}">
-                                    <img th:src="'data:' + *{user.profilePicture.type} + ';base64,' + *{user.profilePicture.imageDataBase64}"
-                                         th:alt="*{user.profilePicture.name}" class="exclude card-img-top img-cover">
+                                    <img th:src="@{/media/profiles/{id}(id=*{user.profilePicture.id})}"
+                                         th:alt="*{user.fullName}" class="exclude card-img-top img-cover">
                                 </div>
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="*{user.fullName}"></th:block>
@@ -52,7 +52,7 @@
                                         <div class="carousel-item fullscreen-image"
                                              th:each="picture, iterStat : *{pictures}"
                                              th:classappend="${iterStat.index == 0} ? 'active' : ''">
-                                            <img th:src="'data:' + ${picture.type} + ';base64,' + ${picture.imageData}"
+                                            <img th:src="@{/media/articles/{id}(id=${picture.id})}"
                                                  th:alt="${picture.name}" class="image-slideshow d-block w-100">
                                         </div>
 
@@ -118,8 +118,8 @@
                                 <div class="person-info pt-3">
                                     <div class="ratio in-comment ratio-1x1 rounded-circle overflow-hidden"
                                          th:if="${comment.user.profilePicture != null}">
-                                        <img th:src="'data:' + ${comment.user.profilePicture.type} + ';base64,' + ${comment.user.profilePicture.imageDataBase64}"
-                                             th:alt="${comment.user.profilePicture.name}" class="exclude card-img-top img-cover">
+                                        <img th:src="@{/media/profiles/{id}(id=${comment.user.profilePicture.id})}"
+                                             th:alt="${comment.user.fullName}" class="exclude card-img-top img-cover">
                                     </div>
                                     <p class="posted-by">Posted by:
                                         <th:block th:text="${comment.user.fullName}"></th:block>
