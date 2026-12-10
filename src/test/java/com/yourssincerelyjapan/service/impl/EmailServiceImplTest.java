@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.config.EmailConfiguration;
+import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
@@ -40,7 +41,7 @@ class EmailServiceImplTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         emailService = new EmailServiceImpl(
-                emailRepository, emailConfiguration, javaMailSender, templateEngine
+                emailRepository, emailConfiguration, javaMailSender, templateEngine, new SiteConfiguration()
         );
     }
 
