@@ -16,9 +16,12 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -77,7 +80,6 @@ class NewsDataServiceImplTest {
         when(responseSpec.body(FetchNewsDataWrapperDTO.class)).thenReturn(new FetchNewsDataWrapperDTO());
         when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
         when(newsDataMapper.newsDataToNewsDataDto(any(NewsData.class))).thenReturn(new NewsDataDTO());
-        when(newsDataRepository.findNewsByFetchArticleId(anyString())).thenReturn(any());
         when(newsDataRepository.saveAll(List.of())).thenReturn(List.of());
 
         newsDataService.fetchNews();
@@ -100,7 +102,7 @@ class NewsDataServiceImplTest {
         withDescription.setDescription("Tokyo news…");
 
         stubNewsApi(new FetchNewsDataWrapperDTO(List.of(withoutDescription, withDescription)));
-        when(newsDataRepository.findNewsByFetchArticleId(anyString())).thenReturn(Optional.empty());
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of());
         when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
 
         newsDataService.fetchNews();
@@ -118,6 +120,43 @@ class NewsDataServiceImplTest {
 
         assertDoesNotThrow(() -> newsDataService.fetchNews());
         verify(newsDataRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void fetchNewsSkipsSavedAndRepeatedArticlesWithOneQuery() {
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(article("old"), article("new"), article("new"))));
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of("old"));
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
+
+        newsDataService.fetchNews();
+
+        verify(newsDataRepository, times(1)).findExistingFetchArticleIds(anyCollection());
+        verify(newsDataRepository).saveAll(argThat(saved -> ((List<?>) saved).size() == 1));
+    }
+
+    @Test
+    void fetchNewsDropsArticlesOlderThanKeepDaysAndDeletesOldNews() {
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(article("ancient"))));
+        when(newsDataConfiguration.getKeepDays()).thenReturn(30);
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of());
+        final NewsData ancient = new NewsData();
+        ancient.setCreatedOn(LocalDateTime.now().minusDays(90));
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(ancient);
+
+        newsDataService.fetchNews();
+
+        verify(newsDataRepository, never()).saveAll(any());
+        verify(newsDataRepository).deleteByCreatedOnBefore(argThat(cutoff ->
+                cutoff.isAfter(LocalDateTime.now().minusDays(31)) && cutoff.isBefore(LocalDateTime.now().minusDays(29))));
+    }
+
+    private static FetchNewsDataDTO article(String id) {
+        final FetchNewsDataDTO dto = new FetchNewsDataDTO();
+        dto.setArticle_id(id);
+        dto.setDescription("Text");
+        return dto;
     }
 
     private void stubNewsApi(FetchNewsDataWrapperDTO response) {
@@ -138,7 +177,7 @@ class NewsDataServiceImplTest {
     @Test
     void getLatestNews() {
 
-        when(newsDataRepository.findAllByOrderByIdDesc()).thenReturn(List.of(new NewsData()));
+        when(newsDataRepository.findTop10ByOrderByIdDesc()).thenReturn(List.of(new NewsData()));
 
         // Mock newsDataMapper newsDataToNewsDataDto method
         when(newsDataMapper.newsDataToNewsDataDto(any(NewsData.class))).thenReturn(new NewsDataDTO());
