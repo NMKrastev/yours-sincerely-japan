@@ -41,6 +41,12 @@
 
                     <div class="article-container" id="article-container-categories">
 
+                        <p class="category-empty" th:if="${#lists.isEmpty(category.articles)}">
+                            No stories yet.
+                            <a sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Be the first to write one.</a>
+                            <a sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and be the first to write one.</a>
+                        </p>
+
                         <article th:each="article : ${category.articles}" th:object="${article}">
                             <h4 class="article-title">
                                 <a th:href="@{/articles/single-article/{id}(id=${article.id})}">

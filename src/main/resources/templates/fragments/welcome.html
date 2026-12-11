@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* The home page's first section: what the site is and how to take part. */-->
+<section class="welcome" th:fragment="welcome">
+    <p class="welcome-kicker">Yours sincerely, Japan</p>
+    <h2 class="welcome-title">Share your Japan</h2>
+    <p class="welcome-lead">
+        Been there, or dreaming of going? Tell the story of your trip, a tip you picked up,
+        or the place you long to see one day.
+    </p>
+    <div class="welcome-actions">
+        <a class="welcome-button primary" sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Write your story</a>
+        <a class="welcome-button primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share your story</a>
+        <a class="welcome-button secondary" th:href="@{/categories/all}">Browse stories</a>
+    </div>
+    <div class="welcome-ideas">
+        <p>Not sure where to start? Try one of these:</p>
+        <ul>
+            <li>The best meal you had in Japan</li>
+            <li>A place that surprised you</li>
+            <li>One thing you wish you'd known before going</li>
+            <li>The place you dream of seeing</li>
+        </ul>
+    </div>
+</section>
+
+</body>
+</html>

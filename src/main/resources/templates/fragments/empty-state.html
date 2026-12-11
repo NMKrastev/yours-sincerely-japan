@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* Shown instead of a blank area when a list has no stories. Pass: title, text. */-->
+<div class="empty-state" th:fragment="empty-state(title, text)">
+    <p class="empty-state-icon" aria-hidden="true">&#26716;</p>
+    <h3 class="empty-state-title" th:text="${title}">No stories yet</h3>
+    <p class="empty-state-text" th:text="${text}">Be the first to share one.</p>
+    <a class="welcome-button primary" sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Write a story</a>
+    <a class="welcome-button primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share a story</a>
+</div>
+
+</body>
+</html>

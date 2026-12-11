@@ -86,6 +86,9 @@
                 <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
             </th:block>
 
+            <div th:if="${#lists.isEmpty(userArticles.getContent())}"
+                 th:replace="~{fragments/empty-state.html :: empty-state(title='You haven\'t written a story yet', text='Your trip, a tip, a favourite place or the place you dream of: it all counts. Share your first story.')}"></div>
+
         </main>
     </div>
 

@@ -76,6 +76,9 @@
                     <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
                 </th:block>
 
+                <div th:if="${#lists.isEmpty(allArticlesFromCategory.getContent())}"
+                     th:replace="~{fragments/empty-state.html :: empty-state(title='No stories here yet', text='This category is waiting for its first story. Will it be yours?')}"></div>
+
             </div>
         </main>
     </div>

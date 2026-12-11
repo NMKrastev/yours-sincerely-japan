@@ -15,10 +15,15 @@
 
         <main class="site-content">
 
-            <div class="mt-2 mb-4 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle">
-                <h2>Latest in:
-                </h2>
+            <section th:replace="~{fragments/welcome.html :: welcome}"></section>
+
+            <div class="mt-2 mb-4 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle"
+                 th:unless="${#lists.isEmpty(categories)}">
+                <h2>Latest stories</h2>
             </div>
+
+            <div th:if="${#lists.isEmpty(categories)}"
+                 th:replace="~{fragments/empty-state.html :: empty-state(title='No stories yet', text='Yours could be the very first. A trip, a tip, a favourite place or a dream: every story starts here.')}"></div>
 
             <div class="main-section-content">
 
@@ -53,8 +58,8 @@
                                         <img th:src="@{/media/profiles/{id}(id=*{user.profilePicture.id})}"
                                              th:alt="*{user.fullName}" class="card-img-top img-cover"/>
                                     </div>
-                                    <p class="posted-by">Posted by:
-                                        <th:block th:text="${article.user.fullName}"></th:block> on
+                                    <p class="posted-by">Posted by
+                                        <th:block th:text="${article.user.fullName}"></th:block> ·
                                         <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block></p>
                                 </div>
                                 <div class="article-content">
