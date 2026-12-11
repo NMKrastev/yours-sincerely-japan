@@ -95,6 +95,13 @@ class PageRenderingTest {
     }
 
     @Test
+    void footerShowsTheCurrentYear() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString(
+                        "All rights reserved. © " + java.time.Year.now().getValue())));
+    }
+
+    @Test
     void unknownArticleIsNotFound() throws Exception {
         this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());
