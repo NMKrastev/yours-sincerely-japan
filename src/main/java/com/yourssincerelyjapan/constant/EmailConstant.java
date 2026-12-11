@@ -37,4 +37,13 @@ public enum EmailConstant {
     public static final String BUTTON_CONTACT_US = "Contact us";
     public static final String FOOTER_EMAIL_CHANGED = "You received this security notice because this address "
             + "was the email of your account at %s.";
+
+    public static final String SUBJECT_PASSWORD_CHANGED = "Your password was changed";
+    public static final String PREHEADER_PASSWORD_CHANGED = "A security notice about your account.";
+    public static final String TEXT_PASSWORD_CHANGED = "The password of your %s account was just changed, "
+            + "and any other devices were signed out.";
+    public static final String TEXT_PASSWORD_CHANGED_NOT_YOU = "If you didn't do this, contact us right away "
+            + "so we can secure your account.";
+    public static final String FOOTER_PASSWORD_CHANGED = "You received this security notice because this is "
+            + "the email of your account at %s.";
 }

@@ -12,4 +12,6 @@ public interface EmailService {
 
     void sendEmailChangedNotice(String name, String oldEmail, String newEmail);
 
+    void sendPasswordChangedNotice(String name, String email);
+
 }

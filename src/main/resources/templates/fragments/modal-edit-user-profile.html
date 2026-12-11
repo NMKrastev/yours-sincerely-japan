@@ -158,12 +158,23 @@
                     </div>
                     <div class="modal-body">
                         <div class="text-black">
-                            <h6><label for="confirmPassword">New password</label></h6>
+                            <h6><label for="currentPassword">Current password</label></h6>
+                        </div>
+                        <input type="password"
+                               class="form-control"
+                               id="currentPassword"
+                               name="currentPassword"
+                               autocomplete="current-password"
+                               required/>
+                        <div class="text-black pt-3">
+                            <h6><label for="password">New password</label></h6>
                         </div>
                         <input type="password"
                                class="form-control"
                                id="password"
-                               name="password"/>
+                               name="password"
+                               autocomplete="new-password"
+                               required/>
                         <div class="invalid-feedback alert alert-danger" id="password-alert"></div>
                         <div class="text-black pt-3">
                             <h6><label for="confirmPassword">Confirm password</label></h6>
@@ -172,7 +183,12 @@
                                class="form-control"
                                id="confirmPassword"
                                name="confirmPassword"
+                               autocomplete="new-password"
                                required/>
+                        <p class="text-muted small mt-3 mb-0">
+                            8–20 characters with a lower case letter, an upper case letter, a number and one of
+                            ! @ # % &amp; $ *. Other devices signed in to your account will be signed out.
+                        </p>
                         <div class="invalid-feedback alert alert-danger" id="confirm-password-alert"></div>
                     </div>
                     <div class="modal-footer">

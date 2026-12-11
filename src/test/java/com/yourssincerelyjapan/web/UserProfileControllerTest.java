@@ -62,10 +62,6 @@ class UserProfileControllerTest {
     }
 
     @Test
-    void updatePassword() {
-    }
-
-    @Test
     void deleteProfilePicture() {
     }
 }

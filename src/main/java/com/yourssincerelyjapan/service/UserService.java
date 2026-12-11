@@ -32,5 +32,4 @@ public interface UserService {
 
     boolean deleteProfilePicture(UserDetails principal);
 
-    boolean updatePassword(UserDetails principal, String password);
 }
