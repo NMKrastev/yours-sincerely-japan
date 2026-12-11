@@ -20,4 +20,5 @@ public enum DTOValidationMessage {
     public static final String CHOOSE_ROLE = "Choose a role!";
     public static final String COMMENT_LENGTH = "Comment length must be at least 1 character long.";
     public static final String CONTACT_CONTENT_LENGTH = "Your message must not be empty.";
+    public static final String CONTACT_CONTENT_TOO_LONG = "Your message must be at most 5000 characters.";
 }

@@ -1,21 +1,33 @@
 package com.yourssincerelyjapan.utils;
 
-import static com.yourssincerelyjapan.constant.EmailConstant.*;
+import java.net.URI;
+
+import static com.yourssincerelyjapan.constant.EmailConstant.VERIFICATION_URL;
 
 public class EmailUtils {
 
-    public static String getEmailMessage(String baseUrl, String name, String token) {
+    /**
+     * The site's public address without a trailing slash (yours.sincerely.japan.site.base-url).
+     */
+    public static String siteUrl(String baseUrl) {
 
-        return String.format(TEXT_VERIFICATION_CONTENT, name, getVerificationUrl(baseUrl, token));
+        return baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }
 
     /**
-     * The account confirmation link, on the site's public address (yours.sincerely.japan.site.base-url).
+     * The site's host name, e.g. yourssincerelyjapan.com, for showing in emails.
+     */
+    public static String siteHost(String baseUrl) {
+
+        final String host = URI.create(siteUrl(baseUrl)).getHost();
+        return host != null ? host : siteUrl(baseUrl);
+    }
+
+    /**
+     * The account confirmation link, on the site's public address.
      */
     public static String getVerificationUrl(String baseUrl, String token) {
 
-        final String host = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-
-        return host + String.format(VERIFICATION_URL, token);
+        return siteUrl(baseUrl) + String.format(VERIFICATION_URL, token);
     }
 }

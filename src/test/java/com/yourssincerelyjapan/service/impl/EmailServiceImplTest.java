@@ -1,117 +1,156 @@
 package com.yourssincerelyjapan.service.impl;
 
-import com.yourssincerelyjapan.config.EmailConfiguration;
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.GreenMailUtil;
+import com.icegreen.greenmail.util.ServerSetupTest;
+import com.yourssincerelyjapan.config.MailSenderConfiguration;
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
-import org.thymeleaf.TemplateEngine;
-import org.thymeleaf.context.Context;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
-import java.io.UnsupportedEncodingException;
-import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+/**
+ * Sends real emails to an in-memory SMTP server and checks what a mail app would receive.
+ */
 class EmailServiceImplTest {
 
-    @Mock
+    private GreenMail greenMail;
     private EmailRepository emailRepository;
-
-    @Mock
-    private EmailConfiguration emailConfiguration;
-
-    @Mock
-    private JavaMailSender javaMailSender;
-
-    @Mock
-    private TemplateEngine templateEngine;
-
-    @Mock
     private EmailServiceImpl emailService;
 
     @BeforeEach
     void setUp() {
-        MockitoAnnotations.openMocks(this);
-        emailService = new EmailServiceImpl(
-                emailRepository, emailConfiguration, javaMailSender, templateEngine, new SiteConfiguration()
-        );
+        greenMail = new GreenMail(ServerSetupTest.SMTP);
+        greenMail.start();
+
+        JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+        mailSender.setHost("127.0.0.1");
+        mailSender.setPort(ServerSetupTest.SMTP.getPort());
+
+        ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setTemplateMode(TemplateMode.HTML);
+        resolver.setCharacterEncoding("UTF-8");
+        SpringTemplateEngine templateEngine = new SpringTemplateEngine();
+        templateEngine.setTemplateResolver(resolver);
+
+        MailSenderConfiguration mailConfig = new MailSenderConfiguration();
+        mailConfig.setFrom("noreply@yourssincerelyjapan.com");
+        mailConfig.setContactInbox("hello@yourssincerelyjapan.com");
+
+        SiteConfiguration site = new SiteConfiguration();
+        site.setBaseUrl("https://yourssincerelyjapan.com/");
+
+        emailRepository = mock(EmailRepository.class);
+        emailService = new EmailServiceImpl(emailRepository, mailConfig, mailSender, templateEngine, site);
+    }
+
+    @AfterEach
+    void tearDown() {
+        greenMail.stop();
+    }
+
+    private static List<Part> leafParts(Part part) throws Exception {
+        List<Part> parts = new ArrayList<>();
+        if (part.getContent() instanceof Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                parts.addAll(leafParts(multipart.getBodyPart(i)));
+            }
+        } else {
+            parts.add(part);
+        }
+        return parts;
+    }
+
+    private static String partOfType(MimeMessage message, String type) throws Exception {
+        for (Part part : leafParts(message)) {
+            if (part.isMimeType(type)) {
+                return (String) part.getContent();
+            }
+        }
+        return null;
     }
 
     @Test
-    void sendSimpleEmail() {
+    void confirmationEmailHasHtmlAndPlainTextWithTheLink() throws Exception {
 
-        when(emailConfiguration.getUsername()).thenReturn("test@example.com");
+        emailService.sendHtmlVerificationEmail("Hanako <Tanaka>", "hanako@example.com", "tok-123");
 
-        MimeMessage mimeMessage = mock(MimeMessage.class);
-        when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
+        MimeMessage[] received = greenMail.getReceivedMessages();
+        assertThat(received).hasSize(1);
+        MimeMessage message = received[0];
 
-        MimeMessageHelper mimeMessageHelper = mock(MimeMessageHelper.class);
-        when(mimeMessageHelper.getMimeMessage()).thenReturn(mimeMessage);
-        doNothing().when(javaMailSender).send(mimeMessage);
+        assertThat(message.getSubject()).isEqualTo("Confirm your email address");
+        InternetAddress from = (InternetAddress) message.getFrom()[0];
+        assertThat(from.getAddress()).isEqualTo("noreply@yourssincerelyjapan.com");
+        assertThat(from.getPersonal()).isEqualTo("Yours sincerely, Japan");
+        assertThat(message.getHeader("X-Priority")).isNull();
 
-        Email sentEmail = new Email();
-        sentEmail.setEmailFrom("sender@example.com");
-        sentEmail.setEmailTo("test@example.com");
-        sentEmail.setEmailSubject("Message from John Doe");
-        sentEmail.setEmailContent("Hello, this is a test message.");
-        sentEmail.setReceivedOn(LocalDateTime.now());
-        sentEmail.setReceived(true);
+        String link = "https://yourssincerelyjapan.com/users/account-verification?token=tok-123";
 
-        when(emailRepository.save(any(Email.class))).thenReturn(sentEmail);
+        String text = partOfType(message, "text/plain");
+        assertThat(text).contains("Hi Hanako <Tanaka>,", link, "yourssincerelyjapan.com");
 
-        ContactDTO contactDTO = new ContactDTO();
-        contactDTO.setEmail("sender@example.com");
-        contactDTO.setFullName("John Doe");
-        contactDTO.setContactContent("Hello, this is a test message.");
-        emailService.sendSimpleEmail(contactDTO);
+        String html = partOfType(message, "text/html");
+        assertThat(html)
+                .contains("href=\"" + link + "\"")
+                .contains("Confirm email")
+                .contains("href=\"https://yourssincerelyjapan.com/contacts\"")
+                // The name is escaped, so it cannot inject markup.
+                .contains("Hanako &lt;Tanaka&gt;")
+                .doesNotContain("<Tanaka>");
 
-        verify(javaMailSender, times(1)).send(mimeMessage);
-        verify(emailRepository, times(1)).save(any(Email.class));
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emailRepository).save(saved.capture());
+        assertThat(saved.getValue().getEmailContent()).isEqualTo(text.replace("\r\n", "\n"));
+        assertThat(saved.getValue().getEmailContent().length()).isLessThan(5000);
     }
 
     @Test
-    void sendHtmlVerificationEmail() throws UnsupportedEncodingException {
+    void contactMessageComesFromTheSiteWithTheVisitorAsReplyTo() throws Exception {
 
-        when(emailConfiguration.getUsername()).thenReturn("test@example.com");
+        ContactDTO contact = new ContactDTO();
+        contact.setFullName("John Doe");
+        contact.setEmail("john@example.com");
+        contact.setContactContent("Hello!");
 
-        // Mock javaMailSender createMimeMessage method
-        MimeMessage mimeMessage = mock(MimeMessage.class);
-        when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
+        emailService.sendSimpleEmail(contact);
 
-        // Mock MimeMessageHelper constructor
-        MimeMessageHelper mimeMessageHelper = mock(MimeMessageHelper.class);
-        when(mimeMessageHelper.getMimeMessage()).thenReturn(mimeMessage);
-        doNothing().when(javaMailSender).send(mimeMessage);
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(((InternetAddress) message.getFrom()[0]).getAddress()).isEqualTo("noreply@yourssincerelyjapan.com");
+        assertThat(((InternetAddress) message.getReplyTo()[0]).getAddress()).isEqualTo("john@example.com");
+        assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("hello@yourssincerelyjapan.com");
+        assertThat(message.getSubject()).isEqualTo("Message from: John Doe");
+        assertThat(GreenMailUtil.getBody(message)).contains("Hello!");
+        verify(emailRepository).save(any(Email.class));
+    }
 
-        // Mock TemplateEngine process method
-        when(templateEngine.process(any(String.class), any(Context.class))).thenReturn("Email content");
+    @Test
+    void failedSendIsLoggedAndNotRecorded() {
 
-        // Mock Email constructor
-        Email sentEmail = new Email();
-        sentEmail.setEmailFrom("test@example.com");
-        sentEmail.setEmailTo("recipient@example.com");
-        sentEmail.setEmailSubject("Welcome to Yours Sincerely Japan");
-        sentEmail.setEmailContent("Email content");
-        sentEmail.setCreatedOn(LocalDateTime.now());
-        sentEmail.setSent(true);
+        greenMail.stop();
 
-        // Mock emailRepository save method
-        when(emailRepository.save(any(Email.class))).thenReturn(sentEmail);
+        emailService.sendHtmlVerificationEmail("Ana", "ana@example.com", "t");
 
-        // Test sendHtmlVerificationEmail method
-        emailService.sendHtmlVerificationEmail("John Doe", "recipient@example.com", "token");
-
-        // Verify that javaMailSender.send is called
-        verify(javaMailSender, times(1)).send(mimeMessage);
-        // Verify that emailRepository.save is called
-        verify(emailRepository, times(1)).save(any(Email.class));
+        verifyNoInteractions(emailRepository);
     }
 }

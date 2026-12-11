@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:text="${message.subject()}">Subject</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f1ec;">
+<!-- Shown by inbox lists next to the subject, hidden in the email itself. -->
+<div style="display:none; max-height:0; overflow:hidden; opacity:0; color:#f4f1ec; font-size:1px; line-height:1px;"
+     th:text="${message.preheader()}">Preheader</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f1ec;">
+    <tr>
+        <td align="center" style="padding:32px 16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   style="max-width:560px; background-color:#ffffff; border-radius:8px; border:1px solid #e6e1d9;">
+                <tr>
+                    <td style="height:6px; background-color:#bc002d; border-radius:8px 8px 0 0; font-size:0; line-height:0;">&nbsp;</td>
+                </tr>
+                <tr>
+                    <td align="center" style="padding:28px 32px 8px 32px;">
+                        <a th:href="${siteUrl}" href="#"
+                           style="font-family:Georgia,'Times New Roman',serif; font-size:22px; color:#1f1f1f; text-decoration:none;">
+                            <span style="color:#bc002d;">&#9679;</span>&nbsp;<span th:text="${siteName}">Yours sincerely, Japan</span>
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 8px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:16px; line-height:1.6; color:#333333;">
+                        <p style="margin:0 0 16px 0;">Hi <span th:text="${message.name()}">there</span>,</p>
+                        <p style="margin:0 0 16px 0;" th:each="paragraph : ${message.paragraphs()}" th:text="${paragraph}">Text</p>
+                    </td>
+                </tr>
+                <tr th:if="${message.hasButton()}">
+                    <td align="center" style="padding:8px 32px 24px 32px;">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td align="center" style="border-radius:6px; background-color:#bc002d;">
+                                    <a th:href="${message.buttonUrl()}" href="#" th:text="${message.buttonText()}"
+                                       style="display:inline-block; padding:14px 28px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:16px; font-weight:bold; color:#ffffff; text-decoration:none; border-radius:6px;">Button</a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr th:if="${message.hasButton()}">
+                    <td style="padding:0 32px 24px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:13px; line-height:1.5; color:#777777;">
+                        If the button doesn't work, copy this link into your browser:<br>
+                        <a th:href="${message.buttonUrl()}" th:text="${message.buttonUrl()}" href="#"
+                           style="color:#bc002d; word-break:break-all;">link</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 28px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:16px; line-height:1.6; color:#333333;">
+                        Best wishes,<br><span th:text="${siteName}">Yours sincerely, Japan</span>
+                    </td>
+                </tr>
+            </table>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+                <tr>
+                    <td align="center" style="padding:20px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.5; color:#8a8580;">
+                        <span th:text="${message.footerNote()}">Why you got this email.</span><br>
+                        Questions? <a th:href="${siteUrl + '/contacts'}" href="#" style="color:#8a8580;">Contact us</a>
+                        &middot; <a th:href="${siteUrl}" th:text="${siteHost}" href="#" style="color:#8a8580;">site</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
