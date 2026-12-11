@@ -9,7 +9,7 @@
 
 <footer class="site-footer" th:fragment="footer">
     <div class="copyright">
-        <p>All rights reserved. &copy; 2023</p>
+        <p th:text="|All rights reserved. © ${#temporals.year(#temporals.createNow())}|">All rights reserved. &copy;</p>
     </div>
 
     <div class="wrapper">
