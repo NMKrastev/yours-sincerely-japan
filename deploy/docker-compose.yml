@@ -1,0 +1,56 @@
+# Runs the site on the server: MySQL, the app, and Caddy for HTTPS.
+# Secrets and settings come from the .env file next to this file (see .env.example); it is never committed.
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: yours_sincerely_japan
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: ${DB_DEFAULT_ADMIN}
+      MYSQL_PASSWORD: ${DB_DEFAULT_ADMIN_PASS}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: ghcr.io/nmkrastev/yours-sincerely-japan:${APP_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/yours_sincerely_japan?useSSL=false&allowPublicKeyRetrieval=true
+      APP_BASE_URL: https://${SITE_DOMAIN}
+      # Caddy terminates HTTPS: trust its X-Forwarded-* headers so links and redirects use https.
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      TZ: ${TZ:-Europe/Sofia}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 2g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

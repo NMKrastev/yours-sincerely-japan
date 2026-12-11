@@ -1,0 +1,9 @@
+# Keep the build small, and never copy local secrets into an image.
+target
+.git
+.github
+.idea
+deploy
+run-local.sh
+*.env
+.env*
