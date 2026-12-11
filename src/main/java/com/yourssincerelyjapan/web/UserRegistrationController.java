@@ -1,7 +1,6 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.config.ReCaptchaConfig;
-import com.yourssincerelyjapan.model.dto.ReCaptchaResponseDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.service.ReCaptchaService;
 import com.yourssincerelyjapan.service.UserAccountConfirmationService;
@@ -62,9 +61,7 @@ public class UserRegistrationController {
                                          RedirectAttributes redirectAttributes,
                                          @RequestParam("g-recaptcha-response") String reCaptchaResponse) throws UnsupportedEncodingException {
 
-        boolean isBot = !this.reCaptchaService.verify(reCaptchaResponse)
-                .map(ReCaptchaResponseDTO::isSuccess)
-                .orElse(false);
+        boolean isBot = !this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
 
         if (isBot) {
 
