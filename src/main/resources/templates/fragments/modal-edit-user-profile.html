@@ -66,13 +66,21 @@
                                name="email"
                                th:field="*{email}"/>
                         <div class="invalid-feedback alert alert-danger" id="email-alert"></div>
+                        <label class="form-label mt-3" for="emailCurrentPassword">Current password</label>
+                        <input type="password"
+                               class="form-control"
+                               id="emailCurrentPassword"
+                               name="currentPassword"
+                               autocomplete="current-password"
+                               required/>
                     </div>
-                    <p class="alert alert-warning mx-3">
-                        You will be logged out upon successful email change!
+                    <p class="alert alert-info mx-3">
+                        We'll send a confirmation link to the new address. Your email changes only after you open it,
+                        and you'll then sign in again with the new address.
                     </p>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="submit" class="btn btn-primary">Send confirmation link</button>
                     </div>
                 </form>
             </div>

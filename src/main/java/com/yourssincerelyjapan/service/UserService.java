@@ -28,8 +28,6 @@ public interface UserService {
 
     boolean updateFullName(UserDetails principal, String fullName);
 
-    boolean updateEmail(UserDetails principal, String email);
-
     boolean updateProfilePicture(UserDetails principal, MultipartFile profilePicture);
 
     boolean deleteProfilePicture(UserDetails principal);

@@ -227,21 +227,6 @@ class UserServiceImplTest {
     }
 
     @Test
-    void updateEmail() {
-
-        UserDetails principal = createUserDetails();
-        User user = createTestUser();
-
-        when(userRepository.findByEmail("new-email@example.com")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail(principal.getUsername())).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenReturn(new User());
-
-        boolean result = !userService.updateEmail(principal, "new-email@example.com");
-
-        assertTrue(result);
-    }
-
-    @Test
     void updateProfilePicture() throws IOException {
 
         UserDetails principal = createUserDetails();
@@ -348,6 +333,7 @@ class UserServiceImplTest {
                 "test@example.com",
                 List.of(new UserRoleDTO(1L, "USER")),
                 true,
+                null,
                 null);
 
     }

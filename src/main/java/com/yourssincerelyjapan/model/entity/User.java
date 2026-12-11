@@ -51,4 +51,14 @@ public class User extends BaseEntity {
     @Column(name = "enabled")
     private boolean enabled = false;
 
+    /** New address waiting for confirmation from the link sent to it. */
+    @Column(name = "pending_email")
+    private String pendingEmail;
+
+    @Column(name = "pending_email_token", length = 64, unique = true)
+    private String pendingEmailToken;
+
+    @Column(name = "pending_email_requested_on")
+    private LocalDateTime pendingEmailRequestedOn;
+
 }

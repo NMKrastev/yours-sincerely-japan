@@ -1,7 +1,11 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.dto.UserDTO;
+import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
+import com.yourssincerelyjapan.service.EmailChangeService;
 import com.yourssincerelyjapan.service.UserService;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -9,16 +13,19 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/users")
 public class UserProfileController {
 
     private final UserService userService;
+    private final EmailChangeService emailChangeService;
 
-    public UserProfileController(UserService userService) {
+    public UserProfileController(UserService userService, EmailChangeService emailChangeService) {
 
         this.userService = userService;
+        this.emailChangeService = emailChangeService;
     }
 
     @GetMapping("/profile")
@@ -26,7 +33,6 @@ public class UserProfileController {
                                        @AuthenticationPrincipal UserDetails principal,
                                        /*@SessionAttribute(name = "username") String username,*/
                                        @SessionAttribute(name = "badNameData", required = false) boolean badNameData,
-                                       @SessionAttribute(name = "badEmailData", required = false) boolean badEmailData,
                                        @SessionAttribute(name = "badProfilePictureData", required = false) boolean badProfilePictureData,
                                        @SessionAttribute(name = "badProfilePictureDelete", required = false) boolean badProfilePictureDelete,
                                        @SessionAttribute(name = "badPasswordData", required = false) boolean badPasswordData,
@@ -35,11 +41,6 @@ public class UserProfileController {
         if (badNameData) {
             modelAndView.addObject("badNameData", true);
             session.removeAttribute("badNameData");
-        }
-
-        if (badEmailData) {
-            modelAndView.addObject("badEmailData", true);
-            session.removeAttribute("badEmailData");
         }
 
         if (badProfilePictureData) {
@@ -88,26 +89,41 @@ public class UserProfileController {
         return modelAndView;
     }
 
+    /**
+     * Step 1 of an email change: checks the password and sends a confirmation link to the new address.
+     * The email itself changes only in {@link #confirmEmailChange}.
+     */
     @PatchMapping("/profile/email")
     public ModelAndView updateEmail(ModelAndView modelAndView,
                                     @AuthenticationPrincipal UserDetails principal,
                                     @RequestParam("email") String email,
-                                    HttpSession session) {
+                                    @RequestParam(name = "currentPassword", required = false) String currentPassword,
+                                    RedirectAttributes redirectAttributes) {
 
-        final boolean isEmailUpdated = this.userService.updateEmail(principal, email);
+        final EmailChangeStatus status = this.emailChangeService.requestChange(principal, email, currentPassword);
 
-        if (isEmailUpdated) {
+        redirectAttributes.addFlashAttribute("emailChangeStatus", status.name());
+        modelAndView.setViewName("redirect:/users/profile");
 
-            modelAndView.setViewName("redirect:/users/login");
+        return modelAndView;
+    }
 
-            return modelAndView;
+    /**
+     * Step 2: the link from the email. Works without being signed in, so it can be opened on any device.
+     * Every session of the account ends, because they are tied to the old address.
+     */
+    @GetMapping("/profile/email/confirm")
+    public ModelAndView confirmEmailChange(ModelAndView modelAndView,
+                                           @RequestParam(name = "token", required = false) String token,
+                                           HttpServletRequest request) throws ServletException {
 
-        } else {
+        final EmailChangeStatus status = this.emailChangeService.confirmChange(token);
 
-            session.setAttribute("badEmailData", true);
-            modelAndView.setViewName("redirect:/users/profile");
-
+        if (status == EmailChangeStatus.CONFIRMED) {
+            request.logout();
         }
+
+        modelAndView.setViewName("redirect:/users/login?emailChange=" + status.name().toLowerCase());
 
         return modelAndView;
     }

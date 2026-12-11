@@ -80,6 +80,23 @@
                         If you don't receive the email within a few minutes, please check your spam folder.
                     </div>
                 </th:block>
+                <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'confirmed'}">
+                    <div class="alert alert-success text-center" role="alert">
+                        <strong>Your email address has been changed.</strong></br>
+                        Please sign in with your new email address.
+                    </div>
+                </th:block>
+                <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'link_invalid'}">
+                    <div class="alert alert-danger text-center" role="alert">
+                        This email change link is invalid, already used or older than 24 hours.</br>
+                        Sign in with your current email and request the change again from My profile.
+                    </div>
+                </th:block>
+                <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'email_taken'}">
+                    <div class="alert alert-danger text-center" role="alert">
+                        That email address is now used by another account, so your email was not changed.
+                    </div>
+                </th:block>
                 <th:block th:if="${param.isInvalidToken}">
                     <div class="alert alert-danger text-center" role="alert">
                         Oops! It seems like the confirmation link is invalid.</br>

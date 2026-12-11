@@ -1,0 +1,240 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.service.EmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+
+/**
+ * The two-step email change, through the real web layer, security and database.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class EmailChangeFlowTest {
+
+    private static final String PASSWORD = "Change123!";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @MockitoBean private EmailService emailService;
+
+    private User owner;
+    private String newEmail;
+
+    @BeforeEach
+    void setUp() {
+        this.owner = saveUser("old-" + UUID.randomUUID() + "@test.bg");
+        this.newEmail = "new-" + UUID.randomUUID() + "@test.bg";
+    }
+
+    private User saveUser(String email) {
+        return this.userRepository.save(User.builder()
+                .email(email)
+                .fullName("Change User")
+                .password(this.passwordEncoder.encode(PASSWORD))
+                .enabled(true)
+                .createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER)))
+                .build());
+    }
+
+    private void requestChange(String email, String password, String expectedStatus) throws Exception {
+        this.mockMvc.perform(patch("/users/profile/email")
+                        .param("email", email)
+                        .param("currentPassword", password)
+                        .with(user(this.owner.getEmail()).roles("USER"))
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(flash().attribute("emailChangeStatus", expectedStatus));
+    }
+
+    private String sentToken() {
+        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
+        verify(this.emailService).sendEmailChangeConfirmation(eq("Change User"), eq(this.newEmail), token.capture());
+        return token.getValue();
+    }
+
+    private User reload() {
+        return this.userRepository.findById(this.owner.getId()).orElseThrow();
+    }
+
+    @Test
+    void wrongPasswordChangesNothing() throws Exception {
+        requestChange(this.newEmail, "Wrong123!", "WRONG_PASSWORD");
+
+        assertThat(reload().getPendingEmail()).isNull();
+        verify(this.emailService, never()).sendEmailChangeConfirmation(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void missingPasswordChangesNothing() throws Exception {
+        this.mockMvc.perform(patch("/users/profile/email")
+                        .param("email", this.newEmail)
+                        .with(user(this.owner.getEmail()).roles("USER"))
+                        .with(csrf()))
+                .andExpect(flash().attribute("emailChangeStatus", "WRONG_PASSWORD"));
+
+        assertThat(reload().getPendingEmail()).isNull();
+    }
+
+    @Test
+    void invalidSameAndTakenAddressesAreRefused() throws Exception {
+        final User other = saveUser("taken-" + UUID.randomUUID() + "@test.bg");
+
+        requestChange("not-an-email", PASSWORD, "INVALID_EMAIL");
+        requestChange(this.owner.getEmail().toUpperCase(), PASSWORD, "SAME_EMAIL");
+        requestChange(other.getEmail(), PASSWORD, "EMAIL_TAKEN");
+
+        assertThat(reload().getPendingEmail()).isNull();
+    }
+
+    @Test
+    void emailChangesOnlyAfterTheLinkIsOpened() throws Exception {
+        requestChange(this.newEmail.toUpperCase(), PASSWORD, "SENT");
+
+        User waiting = reload();
+        assertThat(waiting.getEmail()).isEqualTo(this.owner.getEmail());
+        assertThat(waiting.getPendingEmail()).isEqualTo(this.newEmail);
+
+        // The old address still signs in until the link is opened.
+        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(PASSWORD))
+                .andExpect(redirectedUrl("/"));
+
+        // The link works without being signed in, e.g. on a phone.
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()))
+                .andExpect(redirectedUrl("/users/login?emailChange=confirmed"));
+
+        User changed = reload();
+        assertThat(changed.getEmail()).isEqualTo(this.newEmail);
+        assertThat(changed.getPendingEmail()).isNull();
+        assertThat(changed.getPendingEmailToken()).isNull();
+        verify(this.emailService).sendEmailChangedNotice("Change User", this.owner.getEmail(), this.newEmail);
+
+        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.newEmail).password(PASSWORD))
+                .andExpect(redirectedUrl("/"));
+        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(PASSWORD))
+                .andExpect(forwardedUrl("/users/login-error"));
+    }
+
+    @Test
+    void aLinkWorksOnlyOnce() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String token = sentToken();
+
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=confirmed"));
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+    }
+
+    @Test
+    void aLinkOlderThan24HoursIsRefused() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String token = sentToken();
+
+        User waiting = reload();
+        waiting.setPendingEmailRequestedOn(LocalDateTime.now().minusHours(25));
+        this.userRepository.save(waiting);
+
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+
+        User unchanged = reload();
+        assertThat(unchanged.getEmail()).isEqualTo(this.owner.getEmail());
+        assertThat(unchanged.getPendingEmail()).isNull();
+        verify(this.emailService, never()).sendEmailChangedNotice(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void anAddressTakenMeanwhileIsNotApplied() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String token = sentToken();
+
+        saveUser(this.newEmail);
+
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=email_taken"));
+        assertThat(reload().getEmail()).isEqualTo(this.owner.getEmail());
+    }
+
+    @Test
+    void unknownOrMissingTokensAreRefused() throws Exception {
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", "no-such-token"))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        this.mockMvc.perform(get("/users/profile/email/confirm"))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+    }
+
+    @Test
+    void aNewRequestReplacesThePreviousLink() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String first = sentToken();
+
+        final String secondEmail = "second-" + UUID.randomUUID() + "@test.bg";
+        requestChange(secondEmail, PASSWORD, "SENT");
+
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", first))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        assertThat(reload().getPendingEmail()).isEqualTo(secondEmail);
+    }
+
+    @Test
+    void anonymousVisitorsCannotRequestAChange() throws Exception {
+        this.mockMvc.perform(patch("/users/profile/email")
+                        .param("email", this.newEmail)
+                        .param("currentPassword", PASSWORD)
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/users/login"));
+        verify(this.emailService, never()).sendEmailChangeConfirmation(any(), any(), any());
+    }
+
+    @Test
+    void profilePageShowsTheLinkWasSentAndThenThePendingAddress() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+
+        String justSent = this.mockMvc.perform(get("/users/profile")
+                        .flashAttr("emailChangeStatus", "SENT")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(justSent).contains("We sent a confirmation link to", this.newEmail)
+                .doesNotContain("Waiting for you to confirm");
+
+        String later = this.mockMvc.perform(get("/users/profile")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(later).contains("Waiting for you to confirm", this.newEmail)
+                .contains("name=\"currentPassword\"");
+    }
+}

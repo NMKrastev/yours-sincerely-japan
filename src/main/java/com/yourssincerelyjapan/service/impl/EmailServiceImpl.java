@@ -111,6 +111,40 @@ public class EmailServiceImpl implements EmailService {
         this.send(emailTo, message);
     }
 
+    @Override
+    @Async
+    public void sendEmailChangeConfirmation(String name, String newEmail, String token) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(newEmail, new EmailMessage(
+                SUBJECT_CONFIRM_NEW_EMAIL,
+                PREHEADER_CONFIRM_NEW_EMAIL,
+                name,
+                List.of(String.format(TEXT_CONFIRM_NEW_EMAIL, this.mailSenderConfiguration.getFromName()),
+                        TEXT_CONFIRM_NEW_EMAIL_HOW),
+                BUTTON_CONFIRM_NEW_EMAIL,
+                EmailUtils.getEmailChangeUrl(baseUrl, token),
+                String.format(FOOTER_EMAIL_CHANGE, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
+    public void sendEmailChangedNotice(String name, String oldEmail, String newEmail) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(oldEmail, new EmailMessage(
+                SUBJECT_EMAIL_CHANGED,
+                PREHEADER_EMAIL_CHANGED,
+                name,
+                List.of(String.format(TEXT_EMAIL_CHANGED, this.mailSenderConfiguration.getFromName(), newEmail),
+                        TEXT_EMAIL_CHANGED_NOT_YOU),
+                BUTTON_CONTACT_US,
+                EmailUtils.siteUrl(baseUrl) + "/contacts",
+                String.format(FOOTER_EMAIL_CHANGED, EmailUtils.siteHost(baseUrl))));
+    }
+
     /**
      * Sends a templated email as HTML with a plain-text alternative, and records it.
      */
