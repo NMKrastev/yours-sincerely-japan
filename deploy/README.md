@@ -1,6 +1,6 @@
-# Hosting on an Oracle Cloud Always Free server
+# Hosting on an OVHcloud VPS
 
-The site runs on one Oracle Cloud Arm server in Docker:
+The site runs on one OVHcloud **VPS-1** (2 vCores, 4 GB RAM, Intel/AMD) in Docker:
 
 - **db**: MySQL 8.4. Its data lives in a Docker volume on the server.
 - **app**: the image that GitHub Actions builds from `main`.
@@ -15,44 +15,66 @@ Local development doesn't change: `./run-local.sh` with your own MySQL works as 
 | A pull request is opened or updated | `CI`: all tests, plus a check that the Docker image still builds |
 | A merge to `main` | `Deploy`: tests, then the image is built and pushed to `ghcr.io/nmkrastev/yours-sincerely-japan`, then the server pulls it and restarts the app |
 
-Flyway migrates the server's database when the new version starts. The deploy step is skipped until the repository variable `DEPLOY_ENABLED` is `true` (step 7).
+Flyway migrates the server's database when the new version starts. The deploy step is skipped until the repository variable `DEPLOY_ENABLED` is `true` (step 6).
 
 The app's secrets (passwords, API keys) live only in the `.env` file on the server. GitHub only holds the SSH key it uses to reach the server.
 
 ## One-time setup
 
-### 1. Create the Oracle Cloud account
+### 1. Order the VPS
 
-1. Sign up at https://signup.cloud.oracle.com. A card is required for identity checks; Always Free resources aren't charged.
-2. Pick a **home region** close to your visitors. You can't change it later, and Always Free servers can only be created there.
-3. Optional but recommended: upgrade the account to **Pay As You Go** and set a budget alert of 1 (any currency). Oracle may reclaim Always Free servers that look idle, and a quiet site can look idle. Pay As You Go accounts aren't reclaimed, and they're still free within the Always Free limits.
+In the OVHcloud VPS configurator, choose:
 
-### 2. Create the server
+| Setting | Choice |
+|---|---|
+| Model | **VPS-1** |
+| Commitment | **No commitment** to start. Move to 6 or 12 months later for 5% or 15% off. |
+| Location | **Europe → France** (or another European location that offers VPS-1). It can't be changed later. |
+| Image | **Distribution only → Ubuntu 24.04** |
+| Password | Leave empty. OVHcloud emails you a generated one. |
+| Snapshot, Premium backup, additional storage | **None**. The free daily backup is included, and the Backups section below adds nightly database dumps. |
 
-In the Oracle Cloud console, go to **Compute → Instances → Create instance**:
+OVHcloud then emails you the server's **IP address** and the login (`ubuntu` plus the password).
 
-- **Image:** Canonical Ubuntu 24.04 (the aarch64 build).
-- **Shape:** Ampere `VM.Standard.A1.Flex`, with 2 OCPUs and 12 GB memory (the whole Always Free allowance).
-- **Networking:** a public subnet, and assign a public IPv4 address.
-- **SSH keys:** upload your own public key (for example `~/.ssh/id_ed25519.pub`).
+### 2. Sign in with an SSH key
 
-If you get "Out of capacity", try another availability domain or try again later.
+On your Mac, create a key if you don't have one:
 
-Note the server's **public IP address**.
+```bash
+ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519 -C "ovh-server"
+```
 
-### 3. Open ports 80 and 443
+Copy it to the server. This asks for the password from the email once:
 
-**In the console:** go to **Networking → Virtual cloud networks →** your VCN **→ Security Lists → Default**. Add two ingress rules: source `0.0.0.0/0`, TCP, destination ports `80` and `443`.
+```bash
+ssh-copy-id ubuntu@SERVER_IP
+```
 
-**On the server:** Oracle's Ubuntu images also block these ports in the firewall. Run:
+Then sign in with the key, and turn off password logins so nobody can guess one:
 
 ```bash
 ssh ubuntu@SERVER_IP
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 443 -j ACCEPT
-sudo netfilter-persistent save
+sudo sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config
+sudo find /etc/ssh/sshd_config.d -name '*.conf' -exec sed -i 's/^PasswordAuthentication .*/PasswordAuthentication no/' {} +
+sudo systemctl restart ssh
 ```
+
+Check that `ssh ubuntu@SERVER_IP` still works from a new terminal before closing the old one.
+
+### 3. Firewall and updates
+
+On the server, allow only SSH and the web ports, and install security updates automatically:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 443/udp
+sudo ufw --force enable
+sudo apt update && sudo apt -y upgrade && sudo apt install -y unattended-upgrades
+```
+
+MySQL isn't published outside Docker, so it can't be reached from the internet.
 
 ### 4. Get a hostname
 

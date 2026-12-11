@@ -1,4 +1,4 @@
-# Builds the app into a small image that runs on the Oracle Cloud Arm server (and on any other machine).
+# Builds the app into a small image for the server (the workflows build it for Intel/AMD, x86-64).
 # Tests are not run here: the GitHub Actions workflow runs them before building the image.
 
 FROM eclipse-temurin:21-jdk AS build
