@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns="http://www.w3.org/1999/html">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, type='article')}"></head>
 
 <body>
 <div class="site" th:object="${article}">

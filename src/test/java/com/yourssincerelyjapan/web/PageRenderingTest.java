@@ -102,6 +102,36 @@ class PageRenderingTest {
     }
 
     @Test
+    void pagesHaveTheirOwnTitles() throws Exception {
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(containsString("<title>About · Yours sincerely, Japan</title>")));
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Share your Japan</title>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
+    }
+
+    @Test
+    void articlePagesHaveASharePreviewWithTheirPhoto() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(containsString("<title>" + this.travelTitle + " · Yours sincerely, Japan</title>")))
+                .andExpect(content().string(containsString("<meta property=\"og:type\" content=\"article\"/>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/media/articles/"
+                        + this.travelArticlePictureId + "\"/>")))
+                .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"http://localhost:8080/articles/single-article/"
+                        + this.travelArticle.getId() + "\"/>")));
+    }
+
+    @Test
+    void privatePagesAskSearchEnginesNotToIndexThem() throws Exception {
+        this.mockMvc.perform(get("/users/profile").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString("<meta name=\"robots\" content=\"noindex\"/>")));
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(not(containsString("noindex"))));
+    }
+
+    @Test
     void unknownArticleIsNotFound() throws Exception {
         this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());
