@@ -30,7 +30,7 @@ In the OVHcloud VPS configurator, choose:
 | Model | **VPS-1** |
 | Commitment | **No commitment** to start. Move to 6 or 12 months later for 5% or 15% off. |
 | Location | **Europe → France** (or another European location that offers VPS-1). It can't be changed later. |
-| Image | **Distribution only → Ubuntu 24.04** |
+| Image | **Distribution only → Ubuntu** (24.04 or 26.04 LTS) |
 | Password | Leave empty. OVHcloud emails you a generated one. |
 | Snapshot, Premium backup, additional storage | **None**. The free daily backup is included, and the Backups section below adds nightly database dumps. |
 
@@ -80,7 +80,7 @@ MySQL isn't published outside Docker, so it can't be reached from the internet.
 
 HTTPS needs a hostname, not a bare IP address.
 
-- **If you have a domain:** add an `A` record pointing to the server's IP.
+- **If you have a domain:** in its DNS zone, point the `A` records for the domain itself (`@`) and for `www` to the server's IP, and delete any `AAAA` records for them. `www` redirects to the main address.
 - **If you don't:** use a free DuckDNS name. Sign in at https://www.duckdns.org, create a name such as `yours-sincerely-japan`, and set its IP to the server's IP. Your hostname is then `yours-sincerely-japan.duckdns.org`.
 
 ### 5. Install Docker and add the settings
