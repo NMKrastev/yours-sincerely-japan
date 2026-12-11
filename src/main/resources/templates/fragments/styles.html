@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Styles</title>
+</head>
+<body>
+
+<!--/*
+    The site's stylesheets, linked one by one so the browser downloads them in parallel
+    (they used to be @import-ed from site.css, which made it fetch them one after another).
+    Order matters: Bootstrap first, then the reset, then the site's own styles.
+*/-->
+<th:block th:fragment="styles">
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather&family=Poppins&display=swap"/>
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.4.2/css/all.css"/>
+    <link rel="stylesheet" href="/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="/css/reset.css"/>
+    <link rel="stylesheet" href="/css/typography.css"/>
+    <link rel="stylesheet" href="/css/layout.css"/>
+    <link rel="stylesheet" href="/css/header-and-nav.css"/>
+    <link rel="stylesheet" href="/css/main.css"/>
+    <link rel="stylesheet" href="/css/aside.css"/>
+    <link rel="stylesheet" href="/css/footer.css"/>
+    <link rel="stylesheet" href="/css/registration-login.css"/>
+    <link rel="stylesheet" href="/css/article.css"/>
+    <link rel="stylesheet" href="/css/new-article.css"/>
+    <link rel="stylesheet" href="/css/user-articles.css"/>
+    <link rel="stylesheet" href="/css/user-profile.css"/>
+    <link rel="stylesheet" href="/css/news.css"/>
+    <link rel="stylesheet" href="/css/history.css"/>
+    <link rel="stylesheet" href="/css/error.css"/>
+    <link rel="stylesheet" href="/css/contact.css"/>
+    <link rel="stylesheet" href="/css/about-privacy.css"/>
+    <link rel="stylesheet" href="/css/responsive.css"/>
+</th:block>
+
+</body>
+</html>

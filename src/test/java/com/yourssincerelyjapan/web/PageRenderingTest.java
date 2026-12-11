@@ -102,6 +102,27 @@ class PageRenderingTest {
     }
 
     @Test
+    void pagesLinkTheirStylesheetsDirectlyAndNeedNoJquery() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/bootstrap.min.css\"/>")))
+                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/responsive.css\"/>")))
+                .andExpect(content().string(not(containsString("site.css"))))
+                .andExpect(content().string(not(containsString("jquery"))));
+    }
+
+    @Test
+    void everyLinkedStylesheetExists() throws Exception {
+        String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher links = java.util.regex.Pattern.compile("href=\"(/css/[^\"]+)\"").matcher(html);
+        int found = 0;
+        while (links.find()) {
+            found++;
+            this.mockMvc.perform(get(links.group(1))).andExpect(status().isOk());
+        }
+        org.assertj.core.api.Assertions.assertThat(found).isGreaterThan(10);
+    }
+
+    @Test
     void unknownArticleIsNotFound() throws Exception {
         this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());
