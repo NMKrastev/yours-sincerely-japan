@@ -1,18 +1,20 @@
 package com.yourssincerelyjapan.service.impl;
 
-import com.yourssincerelyjapan.config.EmailConfiguration;
+import com.yourssincerelyjapan.config.MailSenderConfiguration;
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.dto.ContactDTO;
+import com.yourssincerelyjapan.model.email.EmailMessage;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.utils.EmailUtils;
 import jakarta.mail.MessagingException;
-import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -23,6 +25,7 @@ import org.thymeleaf.context.Context;
 
 import java.io.UnsupportedEncodingException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static com.yourssincerelyjapan.constant.EmailConstant.*;
 
@@ -31,108 +34,130 @@ import static com.yourssincerelyjapan.constant.EmailConstant.*;
 @EnableAsync
 public class EmailServiceImpl implements EmailService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailServiceImpl.class);
+
     private final EmailRepository emailRepository;
-    private final EmailConfiguration emailConfiguration;
+    private final MailSenderConfiguration mailSenderConfiguration;
     private final JavaMailSender javaMailSender;
     private final TemplateEngine templateEngine;
     private final SiteConfiguration siteConfiguration;
 
-    public EmailServiceImpl(EmailRepository emailRepository, EmailConfiguration emailConfiguration,
+    public EmailServiceImpl(EmailRepository emailRepository, MailSenderConfiguration mailSenderConfiguration,
                             JavaMailSender javaMailSender, TemplateEngine templateEngine,
                             SiteConfiguration siteConfiguration) {
 
         this.emailRepository = emailRepository;
-        this.emailConfiguration = emailConfiguration;
+        this.mailSenderConfiguration = mailSenderConfiguration;
         this.javaMailSender = javaMailSender;
         this.templateEngine = templateEngine;
         this.siteConfiguration = siteConfiguration;
     }
 
+    /**
+     * Contact-form message to the site's inbox. It is sent from the site's own address with the
+     * visitor as Reply-To: sending "from" the visitor's address would fail the sender checks
+     * (SPF/DKIM/DMARC) that keep mail out of spam.
+     */
     @Override
     @Async
     public void sendSimpleEmail(ContactDTO contactDTO) {
 
+        final String subject = String.format(MESSAGE_FROM, contactDTO.getFullName());
+
         try {
 
             final MimeMessage mimeMessage = this.javaMailSender.createMimeMessage();
+            final MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, EMAIL_ENCODING);
 
-            final MimeMessageHelper mimeMessageHelper = getMimeMessageHelper(contactDTO, mimeMessage);
+            helper.setFrom(this.fromAddress());
+            helper.setTo(this.mailSenderConfiguration.getContactInbox());
+            helper.setReplyTo(new InternetAddress(contactDTO.getEmail(), contactDTO.getFullName(), EMAIL_ENCODING));
+            helper.setSubject(subject);
+            helper.setText(contactDTO.getContactContent());
 
-            this.javaMailSender.send(mimeMessageHelper.getMimeMessage());
+            this.javaMailSender.send(mimeMessage);
 
-            final Email sentEmail = Email
+            this.emailRepository.save(Email
                     .builder()
                     .emailFrom(contactDTO.getEmail())
-                    .emailTo(this.emailConfiguration.getUsername())
-                    .emailSubject(String.format(MESSAGE_FROM, contactDTO.getFullName()))
+                    .emailTo(this.mailSenderConfiguration.getContactInbox())
+                    .emailSubject(subject)
                     .emailContent(contactDTO.getContactContent())
                     .receivedOn(LocalDateTime.now())
                     .received(true)
-                    .build();
+                    .build());
 
-            this.emailRepository.save(sentEmail);
-
-        } catch (Exception e) {
-
-            System.out.println(e.getMessage());
+        } catch (MessagingException | MailException | UnsupportedEncodingException e) {
+            LOGGER.error("Could not send the contact message from {}", contactDTO.getEmail(), e);
         }
     }
 
     @Override
     @Async
-    public void sendHtmlVerificationEmail(String name, String emailTo, String token) throws UnsupportedEncodingException {
+    public void sendHtmlVerificationEmail(String name, String emailTo, String token) {
 
-        final InternetAddress fromAddress = new InternetAddress(this.emailConfiguration.getUsername(), YOURS_SINCERELY_JAPAN);
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+        final String siteName = this.mailSenderConfiguration.getFromName();
 
-        final MimeMessage message = this.javaMailSender.createMimeMessage();
+        final EmailMessage message = new EmailMessage(
+                SUBJECT_CONFIRM_EMAIL,
+                PREHEADER_CONFIRM_EMAIL,
+                name,
+                List.of(String.format(TEXT_WELCOME, siteName), TEXT_CONFIRM_EMAIL),
+                BUTTON_CONFIRM_EMAIL,
+                EmailUtils.getVerificationUrl(baseUrl, token),
+                String.format(FOOTER_SIGN_UP, EmailUtils.siteHost(baseUrl)));
+
+        this.send(emailTo, message);
+    }
+
+    /**
+     * Sends a templated email as HTML with a plain-text alternative, and records it.
+     */
+    void send(String emailTo, EmailMessage message) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+        final String siteName = this.mailSenderConfiguration.getFromName();
+        final String plainText = message.toPlainText(siteName, EmailUtils.siteUrl(baseUrl));
 
         try {
 
             final Context context = new Context();
-            context.setVariable(NAME, name);
-            context.setVariable(URL, EmailUtils.getVerificationUrl(this.siteConfiguration.getBaseUrl(), token));
+            context.setVariable("message", message);
+            context.setVariable("siteName", siteName);
+            context.setVariable("siteUrl", EmailUtils.siteUrl(baseUrl));
+            context.setVariable("siteHost", EmailUtils.siteHost(baseUrl));
 
-            final String text = this.templateEngine.process(VERIFY_EMAIL_TEMPLATE, context);
+            final String html = this.templateEngine.process(MESSAGE_TEMPLATE, context);
 
-            final MimeMessageHelper helper = new MimeMessageHelper(message, true, EMAIL_ENCODING);
+            final MimeMessage mimeMessage = this.javaMailSender.createMimeMessage();
+            final MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, EMAIL_ENCODING);
 
-            helper.setPriority(1);
-            helper.setFrom(fromAddress);
-            helper.setSubject(SUBJECT_WELCOME);
+            helper.setFrom(this.fromAddress());
             helper.setTo(emailTo);
-            helper.setText(text, true);
+            helper.setSubject(message.subject());
+            helper.setText(plainText, html);
 
-            this.javaMailSender.send(message);
+            this.javaMailSender.send(mimeMessage);
 
-            final Email sentEmail = Email
+            this.emailRepository.save(Email
                     .builder()
-                    .emailFrom(this.emailConfiguration.getUsername())
+                    .emailFrom(this.mailSenderConfiguration.getFrom())
                     .emailTo(emailTo)
-                    .emailSubject(SUBJECT_WELCOME)
-                    .emailContent(EmailUtils.getEmailMessage(this.siteConfiguration.getBaseUrl(), name, token))
+                    .emailSubject(message.subject())
+                    .emailContent(plainText)
                     .createdOn(LocalDateTime.now())
                     .sent(true)
-                    .build();
+                    .build());
 
-            this.emailRepository.save(sentEmail);
-
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+        } catch (MessagingException | MailException | UnsupportedEncodingException e) {
+            LOGGER.error("Could not send \"{}\" to {}", message.subject(), emailTo, e);
         }
     }
 
-    private MimeMessageHelper getMimeMessageHelper(ContactDTO contactDTO, MimeMessage mimeMessage) throws MessagingException {
+    private InternetAddress fromAddress() throws UnsupportedEncodingException {
 
-        final InternetAddress emailFrom = new InternetAddress(contactDTO.getEmail());
-
-        final MimeMessageHelper mimeMessageHelper = new MimeMessageHelper(mimeMessage, true);
-
-        mimeMessageHelper.setSubject(String.format(MESSAGE_FROM, contactDTO.getFullName()));
-        mimeMessageHelper.setFrom(emailFrom);
-        mimeMessageHelper.setTo(this.emailConfiguration.getUsername());
-        mimeMessageHelper.setText(contactDTO.getContactContent());
-        mimeMessageHelper.setReplyTo(emailFrom);
-
-        return mimeMessageHelper;
+        return new InternetAddress(this.mailSenderConfiguration.getFrom(),
+                this.mailSenderConfiguration.getFromName(), EMAIL_ENCODING);
     }
 }

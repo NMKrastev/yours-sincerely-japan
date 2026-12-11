@@ -29,5 +29,6 @@ public class ContactDTO {
 
     @NotEmpty(message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = CONTACT_CONTENT_LENGTH)
+    @Size(max = 5000, message = CONTACT_CONTENT_TOO_LONG)
     private String contactContent;
 }

@@ -8,7 +8,6 @@ import com.yourssincerelyjapan.service.EmailService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.io.UnsupportedEncodingException;
 
 @Component
 public class RegistrationListener {
@@ -31,14 +30,7 @@ public class RegistrationListener {
 
         this.confirmationService.saveVerificationToken(confirmation);
 
-        try {
-
-            this.emailService.sendHtmlVerificationEmail(user.getFullName(), user.getEmail(), confirmation.getToken());
-
-        } catch (UnsupportedEncodingException e) {
-
-            System.out.println(e.getMessage());
-        }
+        this.emailService.sendHtmlVerificationEmail(user.getFullName(), user.getEmail(), confirmation.getToken());
 
     }
 }

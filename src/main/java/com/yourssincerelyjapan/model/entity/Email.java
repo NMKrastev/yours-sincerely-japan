@@ -25,7 +25,7 @@ public class Email extends BaseEntity {
     @Column(name = "subject")
     private String emailSubject;
 
-    @Column(name = "content")
+    @Column(name = "content", length = 5000)
     private String emailContent;
 
     @Column

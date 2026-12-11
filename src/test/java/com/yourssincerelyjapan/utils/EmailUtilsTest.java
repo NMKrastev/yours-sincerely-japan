@@ -3,7 +3,6 @@ package com.yourssincerelyjapan.utils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmailUtilsTest {
 
@@ -20,8 +19,8 @@ class EmailUtilsTest {
     }
 
     @Test
-    void emailMessageContainsVerificationUrl() {
-        assertTrue(EmailUtils.getEmailMessage("https://site.example", "Ana", "t1")
-                .contains("https://site.example/users/account-verification?token=t1"));
+    void siteHostIsTheDomainOnly() {
+        assertEquals("yourssincerelyjapan.com", EmailUtils.siteHost("https://yourssincerelyjapan.com/"));
+        assertEquals("localhost", EmailUtils.siteHost("http://localhost:8080"));
     }
 }
