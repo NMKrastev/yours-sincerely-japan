@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.utils;
 
 import java.net.URI;
 
+import static com.yourssincerelyjapan.constant.EmailConstant.EMAIL_CHANGE_URL;
 import static com.yourssincerelyjapan.constant.EmailConstant.VERIFICATION_URL;
 
 public class EmailUtils {
@@ -29,5 +30,13 @@ public class EmailUtils {
     public static String getVerificationUrl(String baseUrl, String token) {
 
         return siteUrl(baseUrl) + String.format(VERIFICATION_URL, token);
+    }
+
+    /**
+     * The link that confirms a new email address.
+     */
+    public static String getEmailChangeUrl(String baseUrl, String token) {
+
+        return siteUrl(baseUrl) + String.format(EMAIL_CHANGE_URL, token);
     }
 }

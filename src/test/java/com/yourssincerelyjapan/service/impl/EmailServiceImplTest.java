@@ -153,4 +153,28 @@ class EmailServiceImplTest {
 
         verifyNoInteractions(emailRepository);
     }
+
+    @Test
+    void emailChangeConfirmationGoesToTheNewAddressWithItsLink() throws Exception {
+
+        emailService.sendEmailChangeConfirmation("Ana", "new@example.com", "tok-9");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Confirm your new email address");
+        assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("new@example.com");
+        assertThat(partOfType(message, "text/plain"))
+                .contains("https://yourssincerelyjapan.com/users/profile/email/confirm?token=tok-9", "24 hours");
+    }
+
+    @Test
+    void emailChangedNoticeGoesToTheOldAddress() throws Exception {
+
+        emailService.sendEmailChangedNotice("Ana", "old@example.com", "new@example.com");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Your email address was changed");
+        assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("old@example.com");
+        assertThat(partOfType(message, "text/plain"))
+                .contains("new@example.com", "https://yourssincerelyjapan.com/contacts");
+    }
 }

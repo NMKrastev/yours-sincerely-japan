@@ -33,4 +33,6 @@ public class UserDTO {
     private boolean enabled;
 
     private ProfilePictureDTO profilePicture;
+
+    private String pendingEmail;
 }

@@ -58,10 +58,6 @@ class UserProfileControllerTest {
     }
 
     @Test
-    void updateEmail() {
-    }
-
-    @Test
     void updateProfilePicture() {
     }
 

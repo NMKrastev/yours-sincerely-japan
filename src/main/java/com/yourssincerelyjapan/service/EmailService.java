@@ -8,4 +8,8 @@ public interface EmailService {
 
     void sendHtmlVerificationEmail(String name, String to, String token);
 
+    void sendEmailChangeConfirmation(String name, String newEmail, String token);
+
+    void sendEmailChangedNotice(String name, String oldEmail, String newEmail);
+
 }

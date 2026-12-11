@@ -162,6 +162,7 @@ class AdminControllerTest {
                 "test@example.com",
                 List.of(new UserRoleDTO(1L, "USER")),
                 true,
+                null,
                 null);
 
     }

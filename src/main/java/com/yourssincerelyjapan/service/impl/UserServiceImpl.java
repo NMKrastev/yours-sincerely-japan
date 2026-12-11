@@ -15,8 +15,6 @@ import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.service.UserService;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,7 +30,6 @@ import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static com.yourssincerelyjapan.constant.DTOValidationMessage.EMAIL_REGEX;
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.PASSWORD_REGEX;
 
 @Service
@@ -206,37 +203,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean updateEmail(UserDetails principal, String email) {
-
-        final Pattern pattern = Pattern.compile(EMAIL_REGEX);
-
-        final Matcher matcher = pattern.matcher(email);
-
-        if (!matcher.matches()) {
-            return false;
-        }
-
-        if (this.userRepository.findByEmailIgnoreCase(email).isPresent()) {
-            return false;
-        }
-
-        this.invalidateUserAuthentication();
-
-        final User user = this.userRepository
-                .findByEmail(principal.getUsername())
-                .get();
-
-        // Stored lowercase, the same as at registration.
-        user.setEmail(email.toLowerCase());
-
-        final User saved = this.userRepository.save(user);
-
-        return this.userRepository
-                .findById(saved.getId())
-                .isPresent();
-    }
-
-    @Override
     @Transactional
     public boolean updateProfilePicture(UserDetails principal, MultipartFile profilePicture) {
 
@@ -313,14 +279,5 @@ public class UserServiceImpl implements UserService {
         return this.userRepository
                 .findById(saved.getId())
                 .isPresent();
-    }
-
-    public void invalidateUserAuthentication() {
-
-        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth != null) {
-            SecurityContextHolder.getContext().setAuthentication(null);
-        }
     }
 }

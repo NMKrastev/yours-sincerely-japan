@@ -4,6 +4,7 @@ public enum EmailConstant {
 
     ;
     public static final String VERIFICATION_URL = "/users/account-verification?token=%s";
+    public static final String EMAIL_CHANGE_URL = "/users/profile/email/confirm?token=%s";
 
     public static final String MESSAGE_TEMPLATE = "emails/message";
     public static final String EMAIL_ENCODING = "UTF-8";
@@ -17,4 +18,23 @@ public enum EmailConstant {
     public static final String BUTTON_CONFIRM_EMAIL = "Confirm email";
     public static final String FOOTER_SIGN_UP = "You received this email because this address was used to sign up at %s. "
             + "If that wasn't you, you can safely ignore it.";
+
+    public static final String SUBJECT_CONFIRM_NEW_EMAIL = "Confirm your new email address";
+    public static final String PREHEADER_CONFIRM_NEW_EMAIL = "Your email changes once you confirm it.";
+    public static final String TEXT_CONFIRM_NEW_EMAIL = "You asked to change the email address of your %s account to this one.";
+    public static final String TEXT_CONFIRM_NEW_EMAIL_HOW = "Click the button below within 24 hours to make the change. "
+            + "Until then, keep signing in with your current address.";
+    public static final String BUTTON_CONFIRM_NEW_EMAIL = "Confirm new email";
+    public static final String FOOTER_EMAIL_CHANGE = "You received this email because someone asked to use this address "
+            + "for an account at %s. If that wasn't you, ignore it and nothing will change.";
+
+    public static final String SUBJECT_EMAIL_CHANGED = "Your email address was changed";
+    public static final String PREHEADER_EMAIL_CHANGED = "Your account now uses a different email address.";
+    public static final String TEXT_EMAIL_CHANGED = "The email address of your %s account was changed to %s. "
+            + "From now on, sign in with the new address.";
+    public static final String TEXT_EMAIL_CHANGED_NOT_YOU = "If you didn't make this change, contact us right away "
+            + "so we can secure your account.";
+    public static final String BUTTON_CONTACT_US = "Contact us";
+    public static final String FOOTER_EMAIL_CHANGED = "You received this security notice because this address "
+            + "was the email of your account at %s.";
 }

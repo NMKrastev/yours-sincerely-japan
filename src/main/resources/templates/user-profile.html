@@ -48,11 +48,30 @@
                             <p th:text="*{email}"></p>
                             <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#editUserEmail">Edit email</a>
                         </div>
-                        <th:block th:if="${badEmailData}">
-                            <div class="alert alert-danger mx-3">
+                        <div class="alert alert-info mx-3" th:if="${userDTO.pendingEmail != null and emailChangeStatus == null}">
+                            <small>
+                                Waiting for you to confirm <strong th:text="*{pendingEmail}">new address</strong>:
+                                open the link we sent there. Until then, keep signing in with your current email.
+                            </small>
+                        </div>
+                        <th:block th:switch="${emailChangeStatus}">
+                            <div class="alert alert-success mx-3" th:case="'SENT'">
                                 <small>
-                                    The email you entered is either already in use or invalid. Please use a different email address.
+                                    We sent a confirmation link to <strong th:text="*{pendingEmail}">new address</strong>.
+                                    Your email changes once you open it (within 24 hours). Check the spam folder if it doesn't arrive.
                                 </small>
+                            </div>
+                            <div class="alert alert-danger mx-3" th:case="'WRONG_PASSWORD'">
+                                <small>Your current password was not correct, so your email was not changed.</small>
+                            </div>
+                            <div class="alert alert-danger mx-3" th:case="'INVALID_EMAIL'">
+                                <small>Please enter a valid email address.</small>
+                            </div>
+                            <div class="alert alert-danger mx-3" th:case="'SAME_EMAIL'">
+                                <small>That is already your email address.</small>
+                            </div>
+                            <div class="alert alert-danger mx-3" th:case="'EMAIL_TAKEN'">
+                                <small>That email address is already used by another account. Please use a different one.</small>
                             </div>
                         </th:block>
                     </section>
