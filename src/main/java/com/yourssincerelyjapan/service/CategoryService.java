@@ -15,8 +15,6 @@ public interface CategoryService {
 
     void saveCategories(List<Category> selectedCategories);
 
-    List<GetCategoryDTO> findFiveLatestCategoriesWithArticles();
-
     List<GetCategoryNameDTO> findAllCategoriesByName();
 
     Page<GetArticleDTO> getSingleCategoryWithAllArticles(Pageable pageable, String categoryName);

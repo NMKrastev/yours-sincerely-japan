@@ -1,0 +1,85 @@
+.admin-table {
+    overflow-x: auto;
+    padding: 1rem;
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+}
+
+.admin-table .table {
+    --bs-table-bg: var(--paper);
+    margin: 0;
+    vertical-align: middle;
+}
+
+/* Reports: the form for readers and the page for admins. */
+.reported-text {
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.reported-text p {
+    margin-bottom: 0.4rem;
+}
+
+.reported-text footer {
+    color: var(--ink-soft);
+}
+
+.reported-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.reported-text summary {
+    cursor: pointer;
+}
+
+.report-item {
+    max-width: 60rem;
+    margin-bottom: 1.75rem;
+}
+
+.report-item h2 {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.report-item h3 {
+    font-size: 1.15rem;
+}
+
+.report-list {
+    margin-bottom: 1.5rem;
+    padding-left: 1.25rem;
+}
+
+.report-list li {
+    margin-bottom: 0.75rem;
+}
+
+.report-list .comment-words {
+    margin: 0.25rem 0 0;
+}
+
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.report-remove {
+    max-width: 30rem;
+    margin-top: 1rem;
+}
+
+.house-rules h2 {
+    margin-top: 2rem;
+    font-size: 1.5rem;
+}
+
+.house-rules li {
+    margin-bottom: 0.6rem;
+}

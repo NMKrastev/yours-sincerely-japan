@@ -26,4 +26,6 @@ public class GetArticleDTO {
     private List<GetArticlePictureDTO> pictures;
 
     private GetUserDTO user;
+
+    private List<GetCategoryNameDTO> categories;
 }

@@ -18,14 +18,14 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="deleteArticleModalLabel">Delete article</h1>
+                    <h1 class="modal-title fs-5" id="deleteArticleModalLabel">Delete story</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Are you sure you want to delete your article: <th:block th:text="*{article.title}"></th:block>?</p>
+                    <p>Are you sure you want to delete your story: <th:block th:text="*{article.title}"></th:block>?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>
 
                     <form id="delete" th:action="@{/articles/delete/{id}(id=${article.id})}" th:method="DELETE">
                         <button type="submit" class="btn btn-primary">Delete</button>

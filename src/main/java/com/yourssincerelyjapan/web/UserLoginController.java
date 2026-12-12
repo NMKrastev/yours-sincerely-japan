@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.web;
 
+import org.springframework.security.web.WebAttributes;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.authentication.LockedException;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,12 +27,16 @@ public class UserLoginController {
     @PostMapping("/login-error")
     public ModelAndView onLoginFailure(ModelAndView modelAndView, @ModelAttribute("email") String email,
                                        @RequestAttribute(value = SignInLimitFilter.TOO_MANY_ATTEMPTS, required = false)
-                                       Boolean tooManyAttempts) {
+                                       Boolean tooManyAttempts,
+                                       @RequestAttribute(value = WebAttributes.AUTHENTICATION_EXCEPTION, required = false)
+                                       AuthenticationException reason) {
 
         modelAndView.addObject("email", email);
 
         if (Boolean.TRUE.equals(tooManyAttempts)) {
             modelAndView.addObject("tooManyAttempts", true);
+        } else if (reason instanceof LockedException) {
+            modelAndView.addObject("blocked", true);
         } else {
             modelAndView.addObject("badCredentials", true);
         }

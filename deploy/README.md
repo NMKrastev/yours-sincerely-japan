@@ -147,6 +147,27 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 - Restart: `docker compose restart app`
 - Roll back to an earlier version: set `APP_TAG` in `.env` to an older commit SHA, then `docker compose up -d`
 
+## Prepared stories
+
+The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
+
+Each story is a folder, and they are posted in name order (`01-...`, `02-...`). A folder holds its photos (JPEG or PNG, the first by name is the cover) and a `story.txt`:
+
+```
+Title: The station with no way out
+Category: Travel
+
+The story, as plain text.
+```
+
+Send a folder of prepared stories from your computer, not right at 10:00 or 22:00:
+
+```bash
+COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'
+```
+
+Posted stories move to `story-queue/posted`. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
+
 ## Backups
 
 Every night at 03:00 the server runs `backup.sh` (the deploy installs it). It saves, in `~/backups`:
@@ -164,10 +185,13 @@ Each night's backup is also encrypted on the server and copied to Object Storage
 
 1. **Users** tab → **Create a user**, for example `backup`. Save its access key and secret key in your password manager.
 2. **Containers** tab → create a container:
+   - **Container type:** S3-compatible API
    - **Region:** Paris (`eu-west-par`), which keeps the data in three data centres
-   - **Storage class:** Standard
+   - **Offsite Replication:** off
    - **Versioning:** off (the backup tool keeps its own 30 days of copies, and versioning would keep deleted data longer than the privacy policy says)
-   - **Access:** private, with the user from step 1 linked to it
+   - **Object Lock:** off
+   - **User:** the one from step 1
+   - **Encryption:** either (the copies are already encrypted before they leave the server)
 3. In the container's **Overview** tab, copy the **Endpoint**.
 
 **2. Make a backup password** of 16 characters or more in your password manager. **Without it the copies can't be opened, by anyone.** If it existed only on the server, losing the server would mean losing the backups too.

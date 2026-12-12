@@ -64,18 +64,6 @@ public class CategoryServiceImpl implements CategoryService {
         this.categoryRepository.saveAll(selectedCategories);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<GetCategoryDTO> findFiveLatestCategoriesWithArticles() {
-
-        return this.categoryRepository
-                .findFiveLatestCategories()
-                .stream()
-                .map(category -> this.toCategoryDto(category,
-                        this.articleRepository.findTop5ByCategoriesOrderByCreatedOnDesc(category)))
-                .toList();
-    }
-
     @Cacheable("categories")
     @Override
     public List<GetCategoryNameDTO> findAllCategoriesByName() {

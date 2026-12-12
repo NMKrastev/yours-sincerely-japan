@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title=${title}, description=${description})}"></head>
+
+<body>
+
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page">
+        <div class="sheet sheet-reading guide">
+            <div class="guide-head">
+                <div>
+                    <h1 th:text="${title}"></h1>
+                    <p class="guide-lead" th:text="${description}"></p>
+                </div>
+                <span class="stamp stamp-large" aria-hidden="true"><span class="stamp-face" lang="ja" th:text="${stamp}"></span></span>
+            </div>
+
+            <!--/* The page's own text: templates/japan. */-->
+            <th:block th:insert="~{${'japan/' + page} :: text}"></th:block>
+
+            <nav class="guide-more" aria-label="More about Japan">
+                <h2>More about Japan</h2>
+                <ul th:replace="~{fragments/japan-links.html :: links('')}"></ul>
+            </nav>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

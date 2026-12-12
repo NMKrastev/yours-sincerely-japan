@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.config;
 
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.DisabledException;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
@@ -57,6 +60,7 @@ public class SecurityConfiguration {
                     // pages use to sign out a user they edit or delete.
                     session.sessionConcurrency(s -> s
                             .maximumSessions(-1)
+                            .expiredUrl("/users/login")
                             .sessionRegistry(sessionRegistry()));
                 })
                 .authorizeHttpRequests(
@@ -64,7 +68,9 @@ public class SecurityConfiguration {
                         authorizeRequests -> authorizeRequests
                                 // All static resources which are situated in js, images, css are available for anyone
                                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
-                                .requestMatchers("/contacts", "/about", "/privacy-policy").permitAll()
+                                .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
+                                // Anyone can report a story or a comment, also without an account
+                                .requestMatchers("/report/story/{id}", "/report/comment/{id}").permitAll()
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN
@@ -73,7 +79,8 @@ public class SecurityConfiguration {
                                 .requestMatchers("/", "/contacts", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
                                 // Forgot password: asking for a link, and setting a new password with it
                                 .requestMatchers("/users/password/forgot", "/users/password/reset").permitAll()
-                                .requestMatchers("/japan/api/news", "/japan/news", "/japan/history").permitAll()
+                                .requestMatchers("/japan/api/news", "/japan/news", "/japan/history", "/japan/regions", "/japan/seasons",
+                                        "/japan/manners", "/japan/phrases", "/japan/good-to-know").permitAll()
                                 // Article and profile pictures shown on public pages
                                 .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/thumb",
                                         "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
@@ -149,6 +156,29 @@ public class SecurityConfiguration {
         // This service translates the application users and roles
         // to representation which spring security understands.
         return new AppUserDetailsService(userRepository);
+    }
+
+    /**
+     * Checks the password before saying that a member is blocked (Spring's default says so first), so nobody can
+     * find out whose account is blocked by trying email addresses.
+     */
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+                                                            PasswordEncoder passwordEncoder) {
+
+        final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPreAuthenticationChecks(user -> {
+            if (!user.isEnabled()) {
+                throw new DisabledException("The email address is not confirmed");
+            }
+        });
+        provider.setPostAuthenticationChecks(user -> {
+            if (!user.isAccountNonLocked()) {
+                throw new LockedException("The member is blocked");
+            }
+        });
+        return provider;
     }
 
     /** Announces sign-in successes and failures, which the sign-in limits count. */

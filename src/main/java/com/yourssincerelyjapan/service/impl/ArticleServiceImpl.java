@@ -28,7 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
 
@@ -55,7 +58,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public boolean createArticle(ArticleDTO newArticleDTO, String username) {
+    public Long createArticle(ArticleDTO newArticleDTO, String username) {
 
         final Article newArticle = this.articleMapper.newArticleDtoToArticle(newArticleDTO);
 
@@ -77,7 +80,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         this.categoryService.saveCategories(selectedCategories);
 
-        return this.articleRepository.findById(savedArticle.getId()).isPresent();
+        return savedArticle.getId();
     }
 
     @Override
@@ -87,7 +90,55 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleMapper
                 .articleToGetArticleDto(this.articleRepository
                         .findById(id)
+                        .filter(article -> article.getUser() == null || !article.getUser().isPostsHidden())
                         .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id))));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetArticleDTO getArticleToEdit(Long id, UserDetails principal) {
+
+        final Article article = this.articleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+
+        if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
+            throw new AccessDeniedException(ARTICLE_EDIT_NOT_ALLOWED);
+        }
+
+        return this.articleMapper.articleToGetArticleDto(article);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GetArticleDTO> findLatestStories() {
+
+        return this.articleRepository
+                .findTop6ByOrderByCreatedOnDesc()
+                .stream()
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GetArticleDTO> findMoreStories(Long id) {
+
+        final Article article = this.articleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+
+        final Stream<Article> sameCategory = article.getCategories().isEmpty()
+                ? Stream.empty()
+                : this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(article.getCategories().get(0)).stream();
+
+        final Set<Long> seen = new HashSet<>(Set.of(id));
+
+        return Stream.concat(sameCategory, this.articleRepository.findTop6ByOrderByCreatedOnDesc().stream())
+                .filter(story -> seen.add(story.getId()))
+                .limit(3)
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList();
     }
 
     @Override
@@ -166,6 +217,22 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleRepository.findById(article.getId()).isEmpty();
     }
 
+    /** Only this story's own photos: an id of somebody else's photo is ignored. */
+    private void removePictures(Article article, List<Long> ids) {
+
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        final List<ArticlePicture> removed = article.getPictures()
+                .stream()
+                .filter(picture -> ids.contains(picture.getId()))
+                .toList();
+
+        article.getPictures().removeAll(removed);
+        this.articlePictureService.deletePictures(removed);
+    }
+
     private Article mapToEditedArticle(Article article, ArticleDTO articleDTO) {
 
         if (!article.getTitle().equals(articleDTO.getTitle())) {
@@ -175,6 +242,8 @@ public class ArticleServiceImpl implements ArticleService {
         if (!article.getContent().equals(articleDTO.getContent())) {
             article.setContent(articleDTO.getContent());
         }
+
+        this.removePictures(article, articleDTO.getRemovePictures());
 
         final List<ArticlePicture> savedArticlePictures =
                 this.articlePictureService.saveArticlePictures(articleDTO.getUploadImages());

@@ -9,17 +9,21 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="m-5 justify-content-start">
+    <main class="page">
+        <div class="page-title"><h1>All users</h1></div>
+        <div class="alert alert-success" role="status" th:if="${done}" th:text="${done}"></div>
+        <div class="admin-table">
 
-    <table class="table align-items-center table-striped table-dark border-4 border-danger-subtle">
+    <table class="table">
         <thead>
         <tr>
             <th scope="col">#</th>
             <th scope="col">Id</th>
-            <th scope="col">First</th>
-            <th scope="col">Last</th>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
             <th scope="col">Roles</th>
-            <th scope="col">Is enabled</th>
+            <th scope="col">Status</th>
+            <th scope="col">Block</th>
             <th scope="col">Edit user</th>
             <th scope="col">Delete user</th>
         </tr>
@@ -43,11 +47,24 @@
                       th:text="${role.name} + ${!iterStat.last ? ', ' : ''}"></th:block>
             </td>
             <td>
-                <th:block th:text="*{isEnabled()}"></th:block>
+                <th:block th:if="*{blockedOn != null}">
+                    <strong>Blocked</strong>
+                    <span class="d-block editor-hint" th:text="*{@friendlyDates.full(blockedOn)}"></span>
+                    <span class="d-block editor-hint" th:if="*{blockedReason != null}" th:text="*{blockedReason.label}"></span>
+                    <span class="d-block editor-hint" th:if="*{postsHidden}">Posts hidden</span>
+                </th:block>
+                <th:block th:if="*{blockedOn == null}" th:text="*{enabled ? 'Active' : 'Email not confirmed'}"></th:block>
+            </td>
+            <td>
+                <form th:if="*{blockedOn != null}" th:method="POST" th:action="@{/admin/users/{id}/unblock(id=*{id})}">
+                    <button type="submit" class="btn btn-sm btn-soft">Unblock</button>
+                </form>
+                <a class="btn btn-sm btn-soft" th:href="@{/admin/users/{id}/block(id=*{id})}"
+                   th:if="*{blockedOn == null and roles.?[name.toString() == 'ADMIN'].isEmpty()}">Block...</a>
             </td>
             <td>
                 <form th:action="@{/admin/users/edit/{id}(id=${user.id})}" th:method="GET">
-                    <button type="submit" class="btn btn-sm btn-warning">
+                    <button type="submit" class="btn btn-sm btn-soft">
                         Edit user
                     </button>
                 </form>
@@ -61,8 +78,8 @@
         </tr>
         </tbody>
     </table>
-
-    </div>
+        </div>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

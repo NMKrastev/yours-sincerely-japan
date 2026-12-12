@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.model.entity;
 
+import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.JdbcTypeCode;
+import com.yourssincerelyjapan.model.enums.ReportReason;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import lombok.*;
@@ -43,13 +46,15 @@ public class User extends BaseEntity {
     private UserProfilePicture profilePicture;
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<Article> articles = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<Comment> comments = new ArrayList<>();
 
     @Column(name = "enabled")
-    private boolean enabled = false;
+    private boolean enabled;
 
     /** New address waiting for confirmation from the link sent to it. */
     @Column(name = "pending_email")
@@ -67,5 +72,22 @@ public class User extends BaseEntity {
 
     @Column(name = "password_reset_requested_on")
     private LocalDateTime passwordResetRequestedOn;
+
+    /** Set while an admin has blocked the member: they can't sign in. */
+    @Column(name = "blocked_on")
+    private LocalDateTime blockedOn;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "blocked_reason", length = 20)
+    private ReportReason blockedReason;
+
+    /** Their stories and comments are shown to admins only. */
+    @Column(name = "posts_hidden", nullable = false)
+    private boolean postsHidden;
+
+    public boolean isBlocked() {
+        return this.blockedOn != null;
+    }
 
 }

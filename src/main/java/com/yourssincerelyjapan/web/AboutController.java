@@ -14,4 +14,10 @@ public class AboutController {
 
         return modelAndView;
     }
+
+    @GetMapping("/house-rules")
+    public ModelAndView getHouseRules() {
+
+        return new ModelAndView("house-rules");
+    }
 }

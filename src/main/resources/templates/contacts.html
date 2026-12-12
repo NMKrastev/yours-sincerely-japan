@@ -9,13 +9,13 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main" id="main-contact">
+    <main class="page">
 
-        <main class="site-contact">
+            <div class="sheet sheet-reading letter-form">
 
-            <div class="mt-2 mb-4 pb-2 text-center border-bottom border-3 border-danger-subtle"><h2>Contacts</h2></div>
+            <h1 class="mb-4">Contacts</h1>
 
-            <div class="d-flex mw-50 justify-content-center align-items-center">
+            <div class="mt-3">
                 <th:block th:if="${param.emailSent}">
                     <div class="alert alert-success text-center" role="alert">
                         Dear <span th:text="${fullName}"></span>,</br></br>
@@ -29,15 +29,15 @@
                 </th:block>
             </div>
 
-            <form class="mx-auto w-auto h-auto bg-blur needs-validation" id="contact-form"
+            <form class="needs-validation" id="contact-form"
                   th:action="@{/contacts}" th:method="POST"
                   th:object="${contactDTO}"
                   novalidate>
 
                 <div class="form-group pb-3" id="full-name">
 
-                    <div class="label-holder text-white text-start justify-content-center">
-                        <h3><label for="fullName"><span class="required-asterisk">*</span> Full name:</label></h3>
+                    <div class="label-holder">
+                        <label for="fullName"><span class="required-asterisk">*</span> Full name</label>
                     </div>
                     <input type="text"
                            class="form-control"
@@ -57,8 +57,8 @@
 
                 <div class="form-group pb-3" id="email-id">
 
-                    <div class="label-holder text-white text-start justify-content-center">
-                        <h3><label for="email"><span class="required-asterisk">*</span> Email:</label></h3>
+                    <div class="label-holder">
+                        <label for="email"><span class="required-asterisk">*</span> Email</label>
                     </div>
                     <input type="text"
                            class="form-control"
@@ -77,8 +77,8 @@
                 </div>
 
                 <div class="mb-3 text-start" id="contact-content">
-                    <div class="label-holder text-white text-start justify-content-center">
-                        <h3><label for="contactContent"><span class="required-asterisk">*</span> Message:</label></h3>
+                    <div class="label-holder">
+                        <label for="contactContent"><span class="required-asterisk">*</span> Message</label>
                         <textarea class="form-control"
                                   id="contactContent"
                                   name="contactContent"
@@ -94,9 +94,9 @@
                         </div>
                     </div>
 
-                    <div class="button-holder d-flex justify-content-center">
+                    <div class="button-holder">
                         <button type="submit"
-                                class="btn btn-lg btn-primary mt-3 mb-2 border">
+                                class="btn btn-lg btn-primary mt-3">
                             Submit
                         </button>
                     </div>
@@ -104,8 +104,8 @@
 
             </form>
 
+            </div>
         </main>
-    </div>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

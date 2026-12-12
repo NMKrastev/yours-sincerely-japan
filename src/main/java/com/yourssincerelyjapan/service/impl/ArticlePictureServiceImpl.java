@@ -63,7 +63,13 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
     @Override
     public void deleteArticlePictures(Article article) {
 
+        this.deletePictures(article.getPictures());
+    }
+
+    @Override
+    public void deletePictures(List<ArticlePicture> pictures) {
+
         // Their files are deleted by PictureFileCleanup once this is committed.
-        this.articlePictureRepository.deleteAll(article.getPictures());
+        this.articlePictureRepository.deleteAll(pictures);
     }
 }

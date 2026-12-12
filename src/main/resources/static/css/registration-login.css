@@ -1,43 +1,24 @@
-#main-registration,
-#main-login,
-#main-contact {
-    background-image: url(../images/flag-japan.jpg);
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-position: center center;
-    justify-content: flex-start;
+/* Sign in, sign up, password reset, contact and the admin's edit-user form. */
+.letter-form .label-holder {
+    text-align: left;
 }
 
-.site-registration,
-.site-login,
-.site-contact {
+.letter-form .button-holder .btn {
+    width: 100%;
+}
+
+.letter-form .form-check {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    gap: 0.4rem;
 }
 
-.site-registration h2,
-.site-registration h3,
-.site-login h2,
-.site-login h3,
-.site-contact h2,
-.site-contact h3,
-.label-holder label {
-    color: #ffb7c5;
-    text-shadow:
-            -1px 0px 0px #000000,
-            1px 0px 0px #000000,
-            0px -1px 0px #000000,
-            0px 1px 0px #000000;
+.form-help {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
 }
 
-/* Forgot password and reset pages share the sign-in look. */
-.password-reset-box {
-    max-width: 32rem;
-    padding: 1.5rem;
-}
-
-.password-reset-box a,
-#login-form a.text-white {
-    text-decoration: underline;
+.form-links {
+    margin: 1.25rem 0 0;
+    text-align: center;
 }

@@ -1,30 +1,24 @@
 package com.yourssincerelyjapan.web;
 
-import com.yourssincerelyjapan.model.dto.index.GetCategoryDTO;
-import com.yourssincerelyjapan.service.CategoryService;
+import com.yourssincerelyjapan.service.ArticleService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.List;
-
 @Controller
 public class HomeController {
 
-    private final CategoryService categoryService;
+    private final ArticleService articleService;
 
-    public HomeController(CategoryService categoryService) {
+    public HomeController(ArticleService articleService) {
 
-        this.categoryService = categoryService;
+        this.articleService = articleService;
     }
 
     @GetMapping("/")
     public ModelAndView index(ModelAndView modelAndView) {
 
-        final List<GetCategoryDTO> categories =
-                this.categoryService.findFiveLatestCategoriesWithArticles();
-
-        modelAndView.addObject("categories", categories);
+        modelAndView.addObject("stories", this.articleService.findLatestStories());
 
         modelAndView.setViewName("index");
 

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<!--/* Writing a new story, and editing one. Model: story (ArticleDTO); when editing also storyId and pictures. */-->
+<head th:replace="~{fragments/head.html :: head(title=${storyId == null ? 'Write a story' : 'Edit your story'}, noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page">
+
+        <div class="sheet sheet-reading">
+            <h1 class="mb-3" th:text="${storyId == null ? 'Write a story' : 'Edit your story'}"></h1>
+            <p class="editor-note">
+                Please write in English, so that everyone here can read your story. It doesn't have to be perfect:
+                simple words are welcome. The <a th:href="@{/house-rules}">house rules</a> are short.
+            </p>
+
+            <div class="alert alert-info draft-note" id="draft-note" role="status" hidden>
+                <span>We kept what you wrote last time on this device. Photos have to be chosen again.</span>
+                <button type="button" class="btn btn-sm btn-soft" id="draft-discard">Start again</button>
+            </div>
+
+            <form id="story-form" novalidate enctype="multipart/form-data" th:object="${story}"
+                  th:method="${storyId == null ? 'POST' : 'PATCH'}"
+                  th:action="${storyId == null} ? @{/articles/new} : @{/articles/edit/{id}(id=${storyId})}"
+                  th:data-draft="${storyId == null ? 'story-draft-' + #authentication.name.hashCode() : null}">
+
+                <p class="field-error" role="alert" th:if="${#fields.hasAnyErrors()}">
+                    Nothing is saved yet. Please look at the notes below. If you chose new photos, choose them again.
+                </p>
+
+                <div class="mb-4">
+                    <div class="label-row">
+                        <label for="title" class="form-label">Title</label>
+                        <span class="editor-hint" id="title-count" aria-hidden="true"></span>
+                    </div>
+                    <input type="text" class="form-control" id="title" name="title" maxlength="50" autocomplete="off"
+                           placeholder="The ramen shop with eight seats" aria-describedby="title-error"
+                           th:value="*{title}"/>
+                    <p class="field-error" id="title-error" role="alert"
+                       th:text="${#fields.hasErrors('title')} ? ${#fields.errors('title')[0]}"></p>
+                </div>
+
+                <div class="mb-4">
+                    <label for="content" class="form-label">Story</label>
+                    <textarea class="form-control" id="content" name="content" rows="12"
+                              placeholder="Where were you, and what happened?" aria-describedby="content-hint content-error"
+                              th:text="*{content}"></textarea>
+                    <p class="editor-hint" id="content-hint">Leave an empty line between paragraphs. No need to sign it:
+                        we add &ldquo;Yours sincerely&rdquo; and the writer's name.</p>
+                    <p class="field-error" id="content-error" role="alert"
+                       th:text="${#fields.hasErrors('content')} ? ${#fields.errors('content')[0]}"></p>
+                </div>
+
+                <fieldset class="mb-4" th:unless="${#lists.isEmpty(pictures)}">
+                    <legend class="form-label">Photos in this story</legend>
+                    <ul class="photo-list">
+                        <li th:each="picture, stat : ${pictures}">
+                            <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=${picture.id})}" th:alt="|Photo ${stat.count}|"/>
+                            <label class="photo-remove">
+                                <input class="form-check-input" type="checkbox" name="removePictures" th:value="${picture.id}"
+                                       th:checked="*{removePictures != null and removePictures.contains(__${picture.id}__L)}"/>
+                                Remove<span class="visually-hidden" th:text="| photo ${stat.count}|"></span>
+                            </label>
+                        </li>
+                    </ul>
+                </fieldset>
+
+                <div class="mb-4">
+                    <label for="uploadImages" class="form-label" th:text="${#lists.isEmpty(pictures) ? 'Photos' : 'Add photos'}"></label>
+                    <input class="form-control" type="file" id="uploadImages" name="uploadImages" multiple
+                           accept="image/png,image/jpeg,image/webp" aria-describedby="photos-hint photos-error"/>
+                    <p class="editor-hint" id="photos-hint">Use photos you took yourself, or have permission to share.
+                        Big ones are made smaller before they are sent.</p>
+                    <p class="field-error" id="photos-error" role="alert"></p>
+                    <ul class="photo-list" id="chosen-photos" aria-label="Photos you chose"></ul>
+                </div>
+
+                <fieldset aria-describedby="selected-error" id="categories">
+                    <legend class="form-label">Categories</legend>
+                    <div class="form-check form-check-inline" th:each="category : ${allCategoriesNames}"
+                         th:with="name=${#strings.toLowerCase(category.name)}">
+                        <input class="form-check-input" type="checkbox" name="selected" th:value="${name}" th:id="|category-${name}|"
+                               th:checked="${story.selected != null and story.selected.contains(name)}"/>
+                        <label class="form-check-label" th:for="|category-${name}|" th:text="${#strings.capitalize(name)}"></label>
+                    </div>
+                    <p class="field-error" id="selected-error" role="alert"
+                       th:text="${#fields.hasErrors('selected')} ? ${#fields.errors('selected')[0]}"></p>
+                </fieldset>
+
+                <div class="form-buttons">
+                    <a class="btn btn-soft" th:href="${storyId == null} ? @{/} : @{/articles/single-article/{id}(id=${storyId})}">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="story-send" th:text="${storyId == null ? 'Post your story' : 'Save changes'}"></button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+<script th:src="@{/js/storyEditor.js}"></script>
+
+</body>
+</html>

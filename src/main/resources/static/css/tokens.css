@@ -1,0 +1,115 @@
+/*
+ * The "Letters" look in one place: colours and fonts. Every other stylesheet uses these
+ * variables, so a different look starts here (and with the font link in fragments/styles.html).
+ * The night version is at the end; js/theme.js decides which one a visitor sees.
+ */
+/*
+ * The two Japanese display fonts draw Cyrillic letters as wide as kanji, which spaces Bulgarian
+ * text out letter by letter. These stand in for them, for Cyrillic only (the unicode-range).
+ * They are the Cyrillic parts of Playfair Display and Caveat, from Google Fonts.
+ */
+@font-face {
+    font-family: 'Heading Cyrillic';
+    font-weight: 700;
+    font-display: swap;
+    src: url(https://fonts.gstatic.com/s/playfairdisplay/v40/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKeiunDTbtPK-F2qC0usEw.woff2) format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Pen Cyrillic';
+    font-weight: 600 700;
+    font-display: swap;
+    size-adjust: 118%;
+    src: url(https://fonts.gstatic.com/s/caveat/v23/WnznHAc5bAfYB2QRah7pcpNvOx-pjRV6eIGpYT5Kmgq3s84t.woff2) format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+    --paper: #ffffff;
+    --sky: #dcedf4;
+    --sky-deep: #c3dfea;
+    --ink: #1b2a4a;
+    --ink-soft: #3c4a68;
+    /* For text, icons and outlines. */
+    --red: #bc002d;
+    --red-strong: #96001f;
+    --navy: #24407a;
+    --placeholder: #5f6d88;
+
+    /* For areas with white text on them. */
+    --red-fill: #bc002d;
+    --red-fill-strong: #96001f;
+    --navy-fill: #24407a;
+    --navy-fill-strong: #1b2a4a;
+    --footer: #24407a;
+
+    /* Stamps and the airmail stripe are the same print day and night; only the paper dims. */
+    --print-red: #bc002d;
+    --print-navy: #24407a;
+    --stamp-paper: #ffffff;
+    --stamp-edge: #c3dfea;
+
+    --line: #c3dfea;
+    --field-line: #6f82a3;
+
+    --font-heading: 'Heading Cyrillic', 'Kaisei Decol', Georgia, serif;
+    --font-text: 'Zen Kaku Gothic New', 'Helvetica Neue', Arial, sans-serif;
+    --font-pen: 'Pen Cyrillic', 'Klee One', 'Comic Sans MS', cursive;
+
+    --sheet-shadow: 0 2px 0 #b9cfdc, 0 10px 24px rgba(27, 42, 74, 0.12);
+    --radius: 4px;
+    --page-width: 1200px;
+
+    /* The striped edge of an airmail envelope. */
+    --airmail: repeating-linear-gradient(115deg,
+            var(--print-red) 0 26px, var(--stamp-paper) 26px 46px,
+            var(--print-navy) 46px 72px, var(--stamp-paper) 72px 92px);
+
+    /* Bootstrap reads these. */
+    --bs-body-font-family: var(--font-text);
+    --bs-body-font-size: 1.0625rem;
+    --bs-body-line-height: 1.6;
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--sky);
+    --bs-secondary-bg: var(--sky);
+    --bs-border-color: var(--line);
+    --bs-link-color: var(--red);
+    --bs-link-color-rgb: 188, 0, 45;
+    --bs-link-hover-color: var(--red-strong);
+    --bs-link-hover-color-rgb: 150, 0, 31;
+}
+
+/*
+ * Night: Kyoto at dusk. Plum-black paper, warm light text, and the red lifted to coral,
+ * because the brand red is too dark to read on dark paper.
+ */
+[data-bs-theme="dark"] {
+    --paper: #2e1d23;
+    --sky: #1d1216;
+    --sky-deep: #3d272f;
+    --ink: #fbe6e1;
+    --ink-soft: #e0c3bf;
+    --line: #513540;
+    --field-line: #a88790;
+
+    --red: #f9a08c;
+    --red-strong: #ffc2b3;
+    --navy: #f2c4b8;
+    --placeholder: #bd9ea0;
+
+    --red-fill: #c2321a;
+    --red-fill-strong: #a12713;
+    --navy-fill: #6e3f50;
+    --navy-fill-strong: #824c60;
+    --footer: #130b0e;
+
+    --stamp-paper: #f3e1db;
+    --stamp-edge: #2e1d23;
+
+    --sheet-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+
+    --bs-tertiary-bg: #3d272f;
+    --bs-link-color-rgb: 249, 160, 140;
+    --bs-link-hover-color-rgb: 255, 194, 179;
+}

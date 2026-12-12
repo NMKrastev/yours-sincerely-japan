@@ -48,6 +48,7 @@ class PageRenderingTest {
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private CommentRepository commentRepository;
     @Autowired private TransactionTemplate transactionTemplate;
+    @Autowired private org.springframework.cache.CacheManager cacheManager;
 
     private User author;
     private Article travelArticle;
@@ -57,6 +58,9 @@ class PageRenderingTest {
 
     @BeforeEach
     void seed() {
+        // The editor's list of categories may have been cached before any test created them.
+        java.util.Objects.requireNonNull(this.cacheManager.getCache("categories")).clear();
+
         final String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         final UserProfilePicture avatar = this.profilePictureRepository.save(UserProfilePicture.builder()
@@ -105,9 +109,18 @@ class PageRenderingTest {
     void pagesLinkTheirStylesheetsDirectlyAndNeedNoJquery() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/bootstrap.min.css\"/>")))
-                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/responsive.css\"/>")))
+                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/tokens.css\"/>")))
                 .andExpect(content().string(not(containsString("site.css"))))
                 .andExpect(content().string(not(containsString("jquery"))));
+    }
+
+    /** The theme must be picked before the styles draw the page, or a dark page flashes white. */
+    @Test
+    void themeIsPickedBeforeTheStylesAndCanBeSwitched() throws Exception {
+        String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(html)
+                .containsSubsequence("<script src=\"/js/theme.js\"></script>", "/css/bootstrap.min.css", "theme-switch");
+        this.mockMvc.perform(get("/js/theme.js")).andExpect(status().isOk());
     }
 
     @Test
@@ -125,10 +138,10 @@ class PageRenderingTest {
     @Test
     void homePageWelcomesVisitorsAndInvitesThemToJoin() throws Exception {
         this.mockMvc.perform(get("/"))
-                .andExpect(content().string(containsString("Share your Japan")))
-                .andExpect(content().string(containsString("Join and share your story")))
-                .andExpect(content().string(not(containsString("Write your story"))))
-                .andExpect(content().string(containsString("Latest stories")))
+                .andExpect(content().string(containsString("Write home about Japan")))
+                .andExpect(content().string(containsString("Join and share a story")))
+                .andExpect(content().string(not(containsString("Write a story"))))
+                .andExpect(content().string(containsString("Just arrived")))
                 .andExpect(content().string(not(containsString("No stories yet"))));
     }
 
@@ -144,8 +157,35 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/").with(
                         org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
                                 .user(this.author.getEmail()).roles("USER")))
-                .andExpect(content().string(containsString("Write your story")))
-                .andExpect(content().string(not(containsString("Join and share your story"))));
+                .andExpect(content().string(containsString("Write a story")))
+                .andExpect(content().string(not(containsString("Join and share a story"))));
+    }
+
+    @Test
+    void writingAStoryIsCalledTheSameEverywhere() throws Exception {
+        for (String page : java.util.List.of("/", "/articles/new", "/categories/all")) {
+            this.mockMvc.perform(get(page).with(
+                            org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                    .user(this.author.getEmail()).roles("USER")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Write a story")))
+                    .andExpect(content().string(not(containsString("Write a letter"))));
+        }
+    }
+
+    @Test
+    void everyPageInTheJapanMenuOpensForVisitors() throws Exception {
+        String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher links = java.util.regex.Pattern
+                .compile("class=\"dropdown-item\" href=\"(/japan/[^\"]+)\"").matcher(html);
+        int found = 0;
+        while (links.find()) {
+            found++;
+            this.mockMvc.perform(get(links.group(1)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<h1")));
+        }
+        org.assertj.core.api.Assertions.assertThat(found).isEqualTo(7);
     }
 
     @Test
@@ -345,9 +385,12 @@ class PageRenderingTest {
     }
 
     @Test
-    void homePageCategoriesFollowTheNewestArticleAndDropEmptyOnes() throws Exception {
-        final Article workArticle = saveArticle("Office life " + UUID.randomUUID(), CategoryEnum.WORK);
-        assertEquals(CategoryEnum.WORK, latestCategoryNames().get(0));
+    void homePageShowsTheNewestStoriesAndDropsDeletedOnes() throws Exception {
+        final Article workArticle = saveArticle("Office life " + UUID.randomUUID().toString().substring(0, 8), CategoryEnum.WORK);
+
+        this.mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(workArticle.getTitle())));
 
         this.mockMvc.perform(delete("/articles/delete/" + workArticle.getId())
                         .with(user(this.author.getEmail()).roles("USER"))
@@ -356,11 +399,30 @@ class PageRenderingTest {
                 .andExpect(redirectedUrl("/"));
 
         assertTrue(this.articleRepository.findById(workArticle.getId()).isEmpty());
-        assertFalse(latestCategoryNames().contains(CategoryEnum.WORK));
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(not(containsString(workArticle.getTitle()))));
     }
 
-    private List<CategoryEnum> latestCategoryNames() {
-        return this.categoryRepository.findFiveLatestCategories().stream().map(Category::getName).toList();
+    @Test
+    void storyCardsCarryTheirCategoryStamp() throws Exception {
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(content().string(containsString("stamp-travel")))
+                .andExpect(content().string(containsString("旅")));
+    }
+
+    @Test
+    void storyPageIsSignedByItsAuthorAndHidesAnEmptyPhotoBox() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(containsString("Yours sincerely,<br/>" + this.author.getFullName())))
+                .andExpect(content().string(containsString("articlePicturesCarousel")));
+
+        final Article noPhoto = saveArticle("No photo " + UUID.randomUUID().toString().substring(0, 8), CategoryEnum.LIFE);
+        this.transactionTemplate.executeWithoutResult(status ->
+                this.articleRepository.findById(noPhoto.getId()).orElseThrow().getPictures().clear());
+
+        this.mockMvc.perform(get("/articles/single-article/" + noPhoto.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("articlePicturesCarousel"))));
     }
 
     @Test
@@ -429,12 +491,107 @@ class PageRenderingTest {
     }
 
     @Test
-    void newArticleFormIsOnlyForSignedInUsers() throws Exception {
-        this.mockMvc.perform(get("/"))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"new-post-form\""))));
+    void writingInACategoryOpensTheEditorWithItTicked() throws Exception {
+        final String link = "/articles/new?category=travel";
+        category(CategoryEnum.TRAVEL);
 
-        this.mockMvc.perform(get("/").with(user(this.author.getEmail()).roles("USER")))
-                .andExpect(content().string(containsString("id=\"new-post-form\"")));
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(content().string(not(containsString(link))));
+        this.mockMvc.perform(get("/categories/travel").with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString(link)));
+
+        final String html = this.mockMvc.perform(get(link).with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(checkbox(html, "travel")).contains("checked");
+        assertThat(html).contains("Please write in English");
+    }
+
+    @Test
+    void aRefusedNewStoryKeepsWhatWasTyped() throws Exception {
+        final String html = this.mockMvc.perform(multipart("/articles/new")
+                        .param("title", "  ").param("content", "A long enough text that must not be lost.")
+                        .param("selected", "food")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("A long enough text that must not be lost.", "Title must be between 1 and 50 characters.");
+        assertThat(checkbox(html, "food")).contains("checked");
+    }
+
+    @Test
+    void aNewStoryOpensOnceItIsPosted() throws Exception {
+        category(CategoryEnum.FOOD);
+        final String title = "Posted " + UUID.randomUUID().toString().substring(0, 8);
+
+        final MvcResult posted = this.mockMvc.perform(multipart("/articles/new")
+                        .param("title", title).param("content", "A story that is long enough.").param("selected", "food")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        this.mockMvc.perform(get(posted.getResponse().getRedirectedUrl())
+                        .flashAttrs(posted.getFlashMap()).with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(title)))
+                .andExpect(content().string(containsString("Your story is posted")));
+    }
+
+    @Test
+    void theEditorShowsTheStoryAsItIsAndOnlyToItsAuthorOrAnAdmin() throws Exception {
+        final String url = "/articles/edit/" + this.travelArticle.getId();
+
+        final String html = this.mockMvc.perform(get(url).with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(checkbox(html, "travel")).contains("checked");
+        assertThat(html).contains("/media/articles/" + this.travelArticlePictureId + "/thumb", "name=\"removePictures\"");
+
+        this.mockMvc.perform(get(url).with(user(ADMIN_EMAIL).roles("ADMIN", "USER"))).andExpect(status().isOk());
+        this.mockMvc.perform(get(url).with(user("someone-else@test.bg").roles("USER"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aRefusedEditKeepsTheChangesAndStaysOnTheStory() throws Exception {
+        this.mockMvc.perform(edit().param("title", "x".repeat(51)).param("content", "My changed text, which is long enough.")
+                        .param("selected", "travel")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("My changed text, which is long enough.")))
+                .andExpect(content().string(containsString("action=\"/articles/edit/" + this.travelArticle.getId() + "\"")));
+        assertEquals(this.travelTitle, this.articleRepository.findById(this.travelArticle.getId()).orElseThrow().getTitle());
+    }
+
+    @Test
+    void aWriterCanRemoveOwnPhotosButNotSomebodyElses() throws Exception {
+        final Article other = saveArticle("Other story", CategoryEnum.FOOD);
+        final Long otherPicture = other.getPictures().get(0).getId();
+
+        this.mockMvc.perform(edit().param("title", this.travelTitle).param("content", "Some article content that is long enough.")
+                        .param("selected", "travel")
+                        .param("removePictures", this.travelArticlePictureId.toString(), otherPicture.toString())
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+
+        assertTrue(this.articlePictureRepository.findById(this.travelArticlePictureId).isEmpty());
+        assertTrue(this.articlePictureRepository.findById(otherPicture).isPresent());
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(not(containsString("articlePicturesCarousel"))));
+    }
+
+    private org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> edit() {
+        return multipart("/articles/edit/" + this.travelArticle.getId()).with(request -> {
+            request.setMethod("PATCH");
+            return request;
+        });
+    }
+
+    private static String checkbox(String html, String category) {
+        final java.util.regex.Matcher box = java.util.regex.Pattern
+                .compile("<input[^>]*value=\"" + category + "\"[^>]*>").matcher(html);
+        assertThat(box.find()).isTrue();
+        return box.group();
     }
 
     @Test
@@ -450,7 +607,56 @@ class PageRenderingTest {
 
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1")));
+                .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1#comments\"")))
+                .andExpect(content().string(containsString("Comments (7)")));
+    }
+
+    @Test
+    void storyPageOffersOtherStoriesButNotItself() throws Exception {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final Article another = saveArticle("Another trip " + suffix, CategoryEnum.TRAVEL);
+
+        final String html = this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        final String more = html.substring(html.indexOf("more-stories-heading"));
+        assertThat(more).contains(another.getTitle()).doesNotContain(this.travelTitle);
+        assertThat(more.split("class=\"story-card\"", -1).length - 1).isBetween(1, 3);
+    }
+
+    @Test
+    void storyWithoutCommentsInvitesTheFirstOne() throws Exception {
+        final Article quiet = saveArticle("Quiet story", CategoryEnum.LIFE);
+
+        this.mockMvc.perform(get("/articles/single-article/" + quiet.getId()))
+                .andExpect(content().string(containsString("No comments yet")));
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(not(containsString("No comments yet"))));
+    }
+
+    @Test
+    void commentsAreCheckedAndTheReaderComesBackToThem() throws Exception {
+        final String story = "/articles/single-article/" + this.travelArticle.getId();
+        final String comment = "/articles/single-article/comment/";
+        final Long commentId = this.commentRepository.findAll().stream()
+                .filter(c -> this.commentText.equals(c.getCommentContent())).findFirst().orElseThrow().getId();
+        final long before = this.commentRepository.count();
+
+        this.mockMvc.perform(post(comment + this.travelArticle.getId()).param("commentContent", "   ")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertEquals(before, this.commentRepository.count());
+
+        this.mockMvc.perform(patch(comment + "edit/" + commentId).param("commentContent", "  ")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertEquals(this.commentText, this.commentRepository.findById(commentId).orElseThrow().getCommentContent());
+
+        this.mockMvc.perform(delete(comment + "delete/" + commentId)
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertTrue(this.commentRepository.findById(commentId).isEmpty());
     }
 
     @Test

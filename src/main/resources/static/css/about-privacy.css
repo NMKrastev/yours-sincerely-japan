@@ -1,118 +1,15 @@
-.main-about,
-.main-privacy {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    flex-wrap: wrap;
-    padding: 1em 2em;
-    text-align: center;
-}
-
-.about-site-content > div h2,
-.privacy-site-content > div h2,
-.about-text p strong,
-.privacy-text p strong {
-    color: #bc002d;
-}
-
-.about-main-section-content,
-.privacy-main-section-content{
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-}
-
-.about-section,
-.privacy-section {
-    display: flex;
-    /*flex: 1 1 80%;*/
-    flex-direction: column;
-    margin-top: 1em;
-    /* margin-bottom: 1em; */
-    overflow-wrap: anywhere;
-    max-width: 70vw;
-}
-
-.about-container,
-.privacy-container {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-}
-
-.about-container article,
-.privacy-container article {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 350px; /* when wrapped on a new line the box remains same as the others if this is "turned off". */
-    flex-wrap: nowrap;
-    margin: 0 1.5em 1.5em 1.5em;
-    border-radius: 0.5em;
-    box-shadow: 0 0 1em 0.2em rgba(0, 0, 0, 0.2);
-}
-
-.about-container article .about-content,
-.privacy-container article .privacy-content {
-    padding-top: 0.3em;
-}
-
-.about-text,
-.privacy-text {
-    display: flex;
-    max-width: 100%;
-    flex: 1 1 50%;
-}
-
-.about-text p,
-.privacy-text p {
-    padding: 3em 9em;
-}
-
-.about-text p strong,
-.privacy-text p strong {
-    font-size: 1.4em;
-}
-
-.about-text p a {
-    text-decoration: none;
-    color: #BC002D;
-}
-
-/* Privacy policy: headings, paragraphs and lists in one readable column. */
+/* About and privacy policy: long text in one readable column. */
 .policy-text {
-    max-width: 46rem;
+    max-width: 42rem;
     margin: 0 auto;
-    padding: 2em 1.5em;
-    text-align: left;
-    line-height: 1.6;
+    line-height: 1.75;
 }
 
 .policy-text h5 {
     margin-top: 1.75em;
-    color: #bc002d;
-}
-
-.policy-text p {
-    margin: 0 0 1em;
-    padding: 0;
-}
-
-.policy-text ul {
-    padding-left: 1.25em;
-    list-style-position: outside;
-}
-
-.policy-text strong {
-    font-weight: 700;
-    color: inherit;
+    font-size: 1.35rem;
 }
 
 .policy-text li {
     margin-bottom: 0.5em;
-}
-
-.policy-text a {
-    color: #bc002d;
 }

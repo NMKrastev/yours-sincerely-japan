@@ -17,4 +17,14 @@ public interface EmailService {
     void sendPasswordResetLink(String name, String email, String token);
     void sendAccountDeletedNotice(String name, String email);
 
+    /** To the site's own inbox: something was reported. what is 'story "Title"' or 'comment on "Title"'. */
+    void sendReportNotice(String what, String reason);
+
+    /** To the writer: an admin removed their story or comment. */
+    void sendRemovedNotice(String name, String email, String what, String reason);
+
+    void sendBlockedNotice(String name, String email, String reason, boolean postsHidden);
+
+    void sendUnblockedNotice(String name, String email);
+
 }

@@ -8,75 +8,67 @@ function safeLink(url) {
     }
 }
 
+function newsCard(news) {
+
+    const article = document.createElement('article');
+    article.classList.add('story-card');
+
+    const img = document.createElement('img');
+    img.classList.add('story-card-photo');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = news.imageUrl ? news.imageUrl : '/images/news.jpg';
+    // News sites sometimes remove or block their pictures: show ours instead of a broken one.
+    img.addEventListener('error', () => { img.src = '/images/news.jpg'; }, {once: true});
+
+    const link = document.createElement('a');
+    link.href = safeLink(news.newsUrl);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = news.title;
+
+    const title = document.createElement('h2');
+    title.classList.add('story-card-title', 'fs-5');
+    title.appendChild(link);
+
+    const text = document.createElement('div');
+    text.classList.add('story-card-text');
+    text.appendChild(title);
+
+    // Some news has no description (saved since the null-description fix): show just the title then.
+    const description = (news.description || '').trim();
+    if (description !== '') {
+        const excerpt = document.createElement('p');
+        excerpt.classList.add('story-card-excerpt');
+        excerpt.textContent = description.replace(/\.+$/, '') + '…';
+        text.appendChild(excerpt);
+    }
+
+    article.append(img, text);
+    return article;
+}
+
 function loadNews() {
 
-    let articleContainer = document.getElementById('news-article-container');
+    const container = document.getElementById('news-article-container');
 
-    articleContainer.innerHTML = '';
+    const say = (message) => {
+        const note = document.createElement('p');
+        note.textContent = message;
+        container.replaceChildren(note);
+    };
 
     fetch('/japan/api/news')
-        .then(response => response.json())
-        .then(json => json.forEach(news => {
-
-            let article = document.createElement("article");
-            article.style.flex = 'flex: 1 1 15%';
-
-            let h4 = document.createElement("h4");
-            h4.classList.add('article-title');
-            h4.style.fontSize = '18px';
-
-            let a = document.createElement('a');
-            a.setAttribute('href', safeLink(news.newsUrl));
-            a.setAttribute('target', '_blank');
-            a.setAttribute('rel', 'noopener noreferrer');
-
-            /*let pPublished = document.createElement('p');
-            pPublished.classList.add('posted-by', 'pt-2');
-            pPublished.style.fontSize = '12px';*/
-
-            let divContent = document.createElement('div')
-            divContent.classList.add('article-content');
-
-            let divText = document.createElement('div')
-            divText.classList.add('article-text')
-
-            let pText = document.createElement('p');
-
-            let aReadMore = document.createElement('a');
-            aReadMore.setAttribute('href', safeLink(news.newsUrl));
-            aReadMore.setAttribute('target', '_blank');
-            aReadMore.setAttribute('rel', 'noopener noreferrer');
-            aReadMore.textContent = 'Read More.';
-            aReadMore.style.fontSize = '12px';
-
-            let img = document.createElement('img');
-            img.setAttribute('src', news.imageUrl);
-            img.classList.add('article-img')
-
-
-            a.textContent = news.title;
-            //pPublished.textContent = 'Published on: ' + news.createdOn.replace('T', " at ");
-            // Some news has no description (saved since the null-description fix): show just the link then.
-            const description = (news.description || '').trim();
-            pText.textContent = description === ''
-                ? ''
-                : description.concat(description.charAt(description.length - 1) === '.' ? '..' : '...');
-            pText.appendChild(aReadMore);
-            divText.appendChild(pText);
-            if (news.imageUrl !== null) {
-                    divText.appendChild(img);
-            } else {
-                    img.setAttribute('src', '/images/news.jpg');
-                    divText.appendChild(img);
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('News answered ' + response.status);
             }
-            divContent.appendChild(divText);
-            h4.appendChild(a);
-            article.appendChild(h4);
-            //article.appendChild(pPublished);
-            article.appendChild(divContent);
-
-            articleContainer.appendChild(article);
-        }));
+            return response.json();
+        })
+        .then(json => json.length === 0
+            ? say('No news right now. Please come back a little later.')
+            : container.replaceChildren(...json.map(newsCard)))
+        .catch(() => say('The news could not be loaded. Please try again in a few minutes.'));
 }
 
 loadNews();

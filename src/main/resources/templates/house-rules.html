@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title='House rules')}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page">
+
+        <div class="sheet sheet-reading">
+            <h1 class="mb-4">House rules</h1>
+            <div class="house-rules">
+                <p>People of all ages and from many countries share their Japan here. A few simple rules keep it friendly.</p>
+
+                <h2>When you write</h2>
+                <ul>
+                    <li><strong>Be kind.</strong> You can disagree, but no insults, hate or harassment.</li>
+                    <li><strong>Share what is yours.</strong> Post your own words and photos, or ones you have permission to use.</li>
+                    <li><strong>Respect other people's privacy.</strong> Don't post somebody's address, phone number or other
+                        private details. Ask before you share a photo where somebody is easy to recognise.</li>
+                    <li><strong>No spam or advertising.</strong> Recommending a place you liked is welcome. Selling isn't.</li>
+                    <li><strong>Nothing illegal, dangerous or sexual.</strong></li>
+                    <li><strong>Please write in English,</strong> so that everyone can read it. It doesn't have to be perfect.</li>
+                </ul>
+
+                <h2>When something is wrong</h2>
+                <p>Every story and comment has a <strong>Report</strong> link. Anyone can use it, also without an account.
+                    A person looks at every report, and the writer isn't told who sent it.</p>
+
+                <h2>What we do</h2>
+                <p>We remove what goes against these rules, and normally tell the writer why by email. For serious or
+                    repeated cases we can block or close the account. If you think we made a mistake,
+                    <a th:href="@{/contacts}">write to us</a> and we'll look at it again.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+</body>
+</html>
