@@ -11,10 +11,6 @@
     margin-bottom: 2rem;
 }
 
-.story-head .stamp {
-    --edge: var(--sky-deep);
-}
-
 .story-head-text {
     flex: 1 1 18rem;
     min-width: 0;
@@ -111,4 +107,14 @@
     flex-wrap: wrap;
     gap: 0.6rem;
     margin-top: 1rem;
+}
+
+/* Bootstrap turns these black at night, but they lie on the photo, not on the page. */
+[data-bs-theme="dark"] .carousel .carousel-control-prev-icon,
+[data-bs-theme="dark"] .carousel .carousel-control-next-icon {
+    filter: none;
+}
+
+[data-bs-theme="dark"] .carousel .carousel-indicators [data-bs-target] {
+    background-color: #fff;
 }

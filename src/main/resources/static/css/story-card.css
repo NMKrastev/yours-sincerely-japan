@@ -116,8 +116,7 @@
 /* ---------- Postage stamps ---------- */
 
 .stamp {
-    --stamp-color: var(--red);
-    --edge: var(--sky-deep);
+    --stamp-color: var(--print-red);
     box-sizing: border-box;
     flex: none;
     display: block;
@@ -126,8 +125,8 @@
     padding: 0.4rem;
     /* The perforated edge: a row of half-holes all round. */
     background:
-            radial-gradient(circle at 50% 50%, var(--edge) 2.2px, transparent 2.6px) -3.75px -3.75px / 7.5px 7.5px,
-            var(--paper);
+            radial-gradient(circle at 50% 50%, var(--stamp-edge) 2.2px, transparent 2.6px) -3.75px -3.75px / 7.5px 7.5px,
+            var(--stamp-paper);
 }
 
 .stamp-face {
@@ -157,9 +156,9 @@
 }
 
 .stamp-travel,
-.stamp-default { --stamp-color: var(--red); }
+.stamp-default { --stamp-color: var(--print-red); }
 .stamp-food { --stamp-color: #a84a1f; }
-.stamp-guides { --stamp-color: var(--navy); }
+.stamp-guides { --stamp-color: var(--print-navy); }
 .stamp-tips { --stamp-color: #236179; }
 .stamp-life { --stamp-color: #7a3f6d; }
 .stamp-cars { --stamp-color: #4b5568; }

@@ -38,6 +38,18 @@
     color: var(--red);
 }
 
+/* The light/dark switch shows what it changes to. theme.js sets data-bs-theme; without it, no switch. */
+.theme-switch .fa-solid {
+    width: 1.25rem;
+    text-align: center;
+}
+
+html:not([data-bs-theme]) .theme-switch,
+[data-bs-theme="light"] .theme-to-light,
+[data-bs-theme="dark"] .theme-to-dark {
+    display: none;
+}
+
 .site-header .navbar-toggler {
     padding: 0.6rem 0.75rem;
     font-size: 1.05rem;
@@ -48,7 +60,7 @@
 }
 
 .site-header .navbar-toggler:focus {
-    box-shadow: 0 0 0 3px rgba(36, 64, 122, 0.35);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 40%, transparent);
 }
 
 .site-header .dropdown-menu {
@@ -74,6 +86,16 @@
 
     .site-header .nav-cta {
         margin-left: 0.75rem;
+    }
+
+    /* Just the icon when there is little room; the words stay for screen readers. */
+    .theme-switch .theme-words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 

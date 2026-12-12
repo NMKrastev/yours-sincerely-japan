@@ -1,5 +1,5 @@
 .site-footer {
-    background: var(--navy);
+    background: var(--footer);
     color: #fff;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .footer-social a:hover {
-    color: var(--navy);
+    color: var(--print-navy);
     background: #fff;
 }
 
