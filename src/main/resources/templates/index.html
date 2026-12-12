@@ -22,8 +22,10 @@
                 <h2>Latest stories</h2>
             </div>
 
-            <div th:if="${#lists.isEmpty(categories)}"
-                 th:replace="~{fragments/empty-state.html :: empty-state(title='No stories yet', text='Yours could be the very first. A trip, a tip, a favourite place or a dream: every story starts here.')}"></div>
+            <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+            <th:block th:if="${#lists.isEmpty(categories)}">
+                <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories yet', text='Yours could be the very first. A trip, a tip, a favourite place or a dream: every story starts here.')}"></div>
+            </th:block>
 
             <div class="main-section-content">
 

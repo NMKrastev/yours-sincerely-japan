@@ -107,7 +107,15 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("Share your Japan")))
                 .andExpect(content().string(containsString("Join and share your story")))
                 .andExpect(content().string(not(containsString("Write your story"))))
-                .andExpect(content().string(containsString("Latest stories")));
+                .andExpect(content().string(containsString("Latest stories")))
+                .andExpect(content().string(not(containsString("No stories yet"))));
+    }
+
+    @Test
+    void categoryWithStoriesShowsNoEmptyState() throws Exception {
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("No stories here yet"))));
     }
 
     @Test
