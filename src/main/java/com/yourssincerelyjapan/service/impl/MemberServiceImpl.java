@@ -10,6 +10,7 @@ import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.FollowRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.MemberService;
+import com.yourssincerelyjapan.service.NotificationService;
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,14 +34,17 @@ public class MemberServiceImpl implements MemberService {
     private final ArticleRepository articleRepository;
     private final FollowRepository followRepository;
     private final ArticleMapper articleMapper;
+    private final NotificationService notificationService;
 
     public MemberServiceImpl(UserRepository userRepository, ArticleRepository articleRepository,
-                             FollowRepository followRepository, ArticleMapper articleMapper) {
+                             FollowRepository followRepository, ArticleMapper articleMapper,
+                             NotificationService notificationService) {
 
         this.userRepository = userRepository;
         this.articleRepository = articleRepository;
         this.followRepository = followRepository;
         this.articleMapper = articleMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -78,6 +82,7 @@ public class MemberServiceImpl implements MemberService {
 
         if (!on) {
             this.followRepository.deleteByFollower_IdAndMember_Id(follower.getId(), id);
+            this.userRepository.findById(id).ifPresent(member -> this.notificationService.followed(member, follower, false));
             return;
         }
 
@@ -90,6 +95,7 @@ public class MemberServiceImpl implements MemberService {
                     .member(member)
                     .createdOn(LocalDateTime.now())
                     .build());
+            this.notificationService.followed(member, follower, true);
         }
     }
 

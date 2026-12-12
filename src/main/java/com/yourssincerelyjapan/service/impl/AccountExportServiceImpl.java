@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.model.enums.NotificationKind;
+import com.yourssincerelyjapan.repository.NotificationRepository;
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
@@ -33,17 +35,19 @@ public class AccountExportServiceImpl implements AccountExportService {
     private final StoryMarkRepository storyMarkRepository;
     private final DreamRepository dreamRepository;
     private final FollowRepository followRepository;
+    private final NotificationRepository notificationRepository;
     private final DreamMeTooRepository meTooRepository;
     private final SiteConfiguration siteConfiguration;
 
     public AccountExportServiceImpl(UserRepository userRepository, StoryMarkRepository storyMarkRepository,
                                     DreamRepository dreamRepository, DreamMeTooRepository meTooRepository,
-                                    FollowRepository followRepository,
+                                    FollowRepository followRepository, NotificationRepository notificationRepository,
                                     SiteConfiguration siteConfiguration) {
         this.userRepository = userRepository;
         this.storyMarkRepository = storyMarkRepository;
         this.dreamRepository = dreamRepository;
         this.followRepository = followRepository;
+        this.notificationRepository = notificationRepository;
         this.meTooRepository = meTooRepository;
         this.siteConfiguration = siteConfiguration;
     }
@@ -82,6 +86,7 @@ public class AccountExportServiceImpl implements AccountExportService {
             entry.put("comment", comment.getCommentContent());
             entry.put("createdOn", text(comment.getCreatedOn()));
             entry.put("modifiedOn", text(comment.getModifiedOn()));
+            entry.put("isReply", comment.getReplyTo() != null);
             entry.put("onArticle", articleRef(site, comment.getArticle()));
             return entry;
         }).toList();
@@ -114,6 +119,16 @@ public class AccountExportServiceImpl implements AccountExportService {
             return entry;
         }).toList();
 
+        // Who follows you stays with the follower, so a new follower isn't named here either.
+        final List<Map<String, Object>> notifications = this.notificationRepository.findByUser_IdOrderByCreatedOnDesc(user.getId()).stream().map(notification -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("kind", notification.getKind().name());
+            entry.put("from", notification.getKind() == NotificationKind.FOLLOW ? null : notification.getActor().getFullName());
+            entry.put("createdOn", text(notification.getCreatedOn()));
+            entry.put("readOn", text(notification.getReadOn()));
+            return entry;
+        }).toList();
+
         final Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedOn", text(LocalDateTime.now()));
         export.put("site", site);
@@ -125,6 +140,7 @@ public class AccountExportServiceImpl implements AccountExportService {
         export.put("dreams", dreams);
         export.put("dreamsYouShare", meToos);
         export.put("following", following);
+        export.put("notifications", notifications);
         export.put("savedStories", list(site, marks, StoryMarkKind.SAVED));
         export.put("wantToGo", list(site, marks, StoryMarkKind.WANT_TO_GO));
 

@@ -77,7 +77,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/dreams/**").hasRole(UserRoleEnum.USER.name())
                                 // Everyone can read members' pages; members follow them
                                 .requestMatchers(HttpMethod.GET, "/members/{id}").permitAll()
-                                .requestMatchers("/members/{id}/follow", "/users/page", "/users/following",
+                                .requestMatchers("/members/{id}/follow", "/users/page", "/users/following", "/users/notifications",
                                         "/users/profile/about").hasRole(UserRoleEnum.USER.name())
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
@@ -97,6 +97,8 @@ public class SecurityConfiguration {
                                 .requestMatchers("/articles/single-article/{id}").permitAll()
                                 .requestMatchers("/articles/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/articles/single-article/comment/{articleID}").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers("/articles/single-article/comment/reply/{id}").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers(HttpMethod.GET, "/comments/{id}").permitAll()
                                 .requestMatchers("/articles/single-article/comment/edit/{id}").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/articles/single-article/comment/delete/{id}").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/articles/edit/{id}").hasRole(UserRoleEnum.USER.name())

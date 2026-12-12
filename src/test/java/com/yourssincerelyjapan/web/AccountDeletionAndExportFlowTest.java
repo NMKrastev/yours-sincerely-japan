@@ -141,6 +141,11 @@ class AccountDeletionAndExportFlowTest {
                 .user(user).dream(dream).createdOn(LocalDateTime.now()).build()).getId();
     }
 
+    private com.yourssincerelyjapan.model.entity.Comment comment(User user, Article story, com.yourssincerelyjapan.model.entity.Comment replyTo) {
+        return this.commentRepository.save(com.yourssincerelyjapan.model.entity.Comment.builder()
+                .commentContent("Hello").user(user).article(story).replyTo(replyTo).createdOn(LocalDateTime.now()).build());
+    }
+
     private Long follow(User follower, User member) {
         return this.followRepository.save(com.yourssincerelyjapan.model.entity.Follow.builder()
                 .follower(follower).member(member).createdOn(LocalDateTime.now()).build()).getId();
@@ -195,6 +200,12 @@ class AccountDeletionAndExportFlowTest {
         final com.yourssincerelyjapan.model.entity.Dream othersDream = dream(this.other, null, null);
         final Long ownersMeToo = meToo(this.owner, othersDream);
 
+        // Conversations the owner started or joined: their own reply under their own comment, and somebody else's.
+        final com.yourssincerelyjapan.model.entity.Comment started = comment(this.owner, this.othersArticle, null);
+        comment(this.owner, this.othersArticle, started);
+        comment(this.other, this.othersArticle, started);
+        final com.yourssincerelyjapan.model.entity.Comment onOwnStory = comment(this.other, this.ownersArticle, null);
+        comment(this.owner, this.ownersArticle, onOwnStory);
         final Long follows = follow(this.owner, this.other);
         final Long followed = follow(this.other, this.owner);
 

@@ -211,7 +211,7 @@ class PageRenderingTest {
                 "/articles/single-article/" + this.travelArticle.getId())) {
             assertIsAccessible(page, this.mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn());
         }
-        for (String page : List.of("/users/profile", "/users/articles", "/articles/new", "/dreams", "/dreams/new", "/users/following", "/members/" + this.author.getId(),
+        for (String page : List.of("/users/profile", "/users/articles", "/articles/new", "/dreams", "/dreams/new", "/users/following", "/users/notifications", "/members/" + this.author.getId(),
                 "/articles/single-article/" + this.travelArticle.getId())) {
             assertIsAccessible(page, this.mockMvc.perform(get(page).with(user(this.author.getEmail()).roles("USER")))
                     .andExpect(status().isOk()).andReturn());

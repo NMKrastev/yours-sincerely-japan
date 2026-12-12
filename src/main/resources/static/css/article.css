@@ -232,6 +232,36 @@
     margin-top: 1rem;
 }
 
+.replies {
+    margin-top: 1.5rem;
+    padding-left: 1.25rem;
+    border-left: 4px solid var(--line);
+}
+
+.reply + .reply {
+    margin-top: 1.5rem;
+}
+
+.comment,
+.reply {
+    scroll-margin-top: 2rem;
+}
+
+/* The one a notification or a new reply leads to. */
+.comment:target,
+.reply:target {
+    outline: 2px solid var(--navy);
+    outline-offset: 0.5rem;
+}
+
+.reply-box {
+    margin-top: 1.25rem;
+}
+
+.reply-box form {
+    margin-top: 1rem;
+}
+
 /* Bootstrap turns these black at night, but they lie on the photo, not on the page. */
 [data-bs-theme="dark"] .carousel .carousel-control-prev-icon,
 [data-bs-theme="dark"] .carousel .carousel-control-next-icon {

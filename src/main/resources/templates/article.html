@@ -130,50 +130,33 @@
         <section class="comments" id="comments" aria-labelledby="comments-heading">
 
             <div class="section-heading">
-                <h2 id="comments-heading">Comments<th:block th:if="${comments.getTotalElements() > 0}" th:text="| (${comments.getTotalElements()})|"></th:block></h2>
+                <h2 id="comments-heading">Comments<th:block th:if="${commentCount > 0}" th:text="| (${commentCount})|"></th:block></h2>
             </div>
 
             <p th:if="${comments.getTotalElements() == 0}">No comments yet. Be the first to write back.</p>
 
             <th:block th:if="${!#lists.isEmpty(comments.getContent())}">
 
-                <article class="comment" th:each="comment : ${comments}">
-                    <p class="byline">
-                        <img class="avatar exclude" loading="lazy" alt="" th:if="${comment.user.profilePicture != null}"
-                             th:src="@{/media/profiles/{id}/small(id=${comment.user.profilePicture.id})}"/>
-                        <span>
-                            <strong><a class="member-link" th:href="@{/members/{id}(id=${comment.user.id})}" th:text="${comment.user.fullName}"></a></strong> ·
-                            <time th:datetime="${@friendlyDates.machine(comment.createdOn)}" th:title="${@friendlyDates.full(comment.createdOn)}" th:text="${@friendlyDates.relative(comment.createdOn)}"></time>
-                        </span>
-                    </p>
-                    <p class="comment-words" th:text="${comment.commentContent}"></p>
-                    <a class="report-link" rel="nofollow" th:href="@{/report/comment/{id}(id=${comment.id})}" th:if="${article.user == null or !article.user.postsHidden}"
-                       th:unless="${#authentication != null and comment.user != null and comment.user.email == #authentication.name}">Report<span class="visually-hidden" th:text="| this comment by ${comment.user?.fullName}|"></span></a>
+                <article class="comment" th:each="comment : ${comments}" th:id="|comment-${comment.id}|">
+                    <th:block th:replace="~{fragments/comment.html :: comment(${comment})}"></th:block>
+
+                    <div class="replies" th:unless="${comment.replies.isEmpty()}">
+                        <article class="reply" th:each="reply : ${comment.replies}" th:id="|comment-${reply.id}|">
+                            <th:block th:replace="~{fragments/comment.html :: comment(${reply})}"></th:block>
+                        </article>
+                    </div>
 
                     <th:block sec:authorize="hasRole('USER')">
-                        <div class="comment-actions"
-                             th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal"
-                                    th:data-bs-target="'#editComment' + ${commentStat.index}">Edit comment<span class="visually-hidden" th:text="| by ${comment.user?.fullName}|"></span></button>
-                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                    th:data-bs-target="'#deleteCommentModal' + ${commentStat.index}">Delete comment<span class="visually-hidden" th:text="| by ${comment.user?.fullName}|"></span></button>
-                        </div>
-                    </th:block>
-
-                    <!-- Only the comment's author or an admin gets the edit and delete forms -->
-                    <th:block sec:authorize="hasRole('USER')">
-                        <th:block th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                            <div th:replace="~{fragments/modal-edit-comment.html :: modal-edit-comment}"></div>
-                            <div th:replace="~{fragments/modal-delete-comment.html :: modal-delete-comment}"></div>
-                        </th:block>
-                    </th:block>
-
-                    <th:block th:if="${badCommentEditContent}">
-                        <th:block th:if="${commentId == comment.getId()}">
-                            <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
-                                Your comment was not changed, because the new one was empty.
-                            </div>
-                        </th:block>
+                        <details class="reply-box" th:if="${article.user == null or !article.user.postsHidden}" th:attr="open=${emptyReplyTo == comment.id ? 'open' : null}">
+                            <summary class="btn btn-sm btn-soft">Reply<span class="visually-hidden" th:text="| to ${comment.user?.fullName}|"></span></summary>
+                            <form class="comment-form" method="post" th:action="@{/articles/single-article/comment/reply/{id}(id=${comment.id})}">
+                                <label class="form-label" th:for="|reply-${comment.id}|">Your reply</label>
+                                <textarea class="form-control" th:id="|reply-${comment.id}|" name="commentContent" rows="3"></textarea>
+                                <div class="invalid-feedback alert alert-danger mt-2" role="alert">Write a few words first.</div>
+                                <div class="alert alert-danger mt-2" role="alert" th:if="${emptyReplyTo == comment.id}">Write a few words first.</div>
+                                <button type="submit" class="btn btn-primary mt-3">Post reply</button>
+                            </form>
+                        </details>
                     </th:block>
                 </article>
 

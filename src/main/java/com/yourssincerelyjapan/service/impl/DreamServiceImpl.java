@@ -15,6 +15,7 @@ import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.ArticlePictureService;
 import com.yourssincerelyjapan.service.DreamService;
+import com.yourssincerelyjapan.service.NotificationService;
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,16 +42,18 @@ public class DreamServiceImpl implements DreamService {
     private final UserRepository userRepository;
     private final ArticleRepository articleRepository;
     private final ArticlePictureService articlePictureService;
+    private final NotificationService notificationService;
 
     public DreamServiceImpl(DreamRepository dreamRepository, DreamMeTooRepository meTooRepository,
                             UserRepository userRepository, ArticleRepository articleRepository,
-                            ArticlePictureService articlePictureService) {
+                            ArticlePictureService articlePictureService, NotificationService notificationService) {
 
         this.dreamRepository = dreamRepository;
         this.meTooRepository = meTooRepository;
         this.userRepository = userRepository;
         this.articleRepository = articleRepository;
         this.articlePictureService = articlePictureService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -126,6 +129,7 @@ public class DreamServiceImpl implements DreamService {
 
         if (!on) {
             this.meTooRepository.deleteByDream_IdAndUser_Id(id, user.getId());
+            this.dreamRepository.findById(id).ifPresent(dream -> this.notificationService.meToo(dream, user, false));
             return;
         }
 
@@ -140,6 +144,7 @@ public class DreamServiceImpl implements DreamService {
                     .user(user)
                     .createdOn(LocalDateTime.now())
                     .build());
+            this.notificationService.meToo(dream, user, true);
         }
     }
 

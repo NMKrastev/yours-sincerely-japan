@@ -14,13 +14,14 @@
 
     <div class="airmail-edge" aria-hidden="true"></div>
 
-    <nav class="navbar navbar-expand-lg" aria-label="Main">
+    <nav class="navbar navbar-expand-lg" aria-label="Main" th:with="unread=${@notificationServiceImpl.countUnread(#authentication)}">
 
         <a class="site-name" th:href="@{/}">Yours sincerely, Japan</a>
 
-        <button class="navbar-toggler" type="button"
+        <button class="position-relative navbar-toggler" type="button"
                 data-bs-toggle="collapse" data-bs-target="#siteMenu"
-                aria-controls="siteMenu" aria-expanded="false">Menu</button>
+                aria-controls="siteMenu" aria-expanded="false">Menu<th:block
+                th:if="${unread > 0}"> <span class="badge rounded-pill text-bg-danger position-absolute top-0 start-100 translate-middle" th:text="${unread}"></span><span class="visually-hidden"> new</span></th:block></button>
 
         <div class="collapse navbar-collapse" id="siteMenu">
             <ul class="navbar-nav ms-auto">
@@ -48,8 +49,10 @@
                     </ul>
                 </li>
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
-                    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">My account</button>
+                    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">My account<th:block
+                th:if="${unread > 0}"> <span class="badge text-bg-danger" th:text="${unread}"></span><span class="visually-hidden"> new</span></th:block></button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/users/notifications}" th:text="${unread > 0} ? |Notifications (${unread})| : 'Notifications'"></a></li>
                         <li><a class="dropdown-item" th:href="@{/users/page}">My page</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/articles}">My stories</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/following}">Following</a></li>

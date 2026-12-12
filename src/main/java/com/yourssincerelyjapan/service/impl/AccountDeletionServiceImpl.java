@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import java.util.List;
+import com.yourssincerelyjapan.model.entity.Comment;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.AccountDeletionStatus;
@@ -79,14 +81,15 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
 
         // Articles go with their comments (also other people's) and photos.
         user.getArticles().forEach(article -> {
-            this.commentRepository.deleteAll(article.getComments());
+            this.commentRepository.deleteAll(repliesFirst(article.getComments()));
             this.articleRepository.delete(article);
             if (article.getPictures() != null) {
                 this.articlePictureRepository.deleteAll(article.getPictures());
             }
         });
 
-        this.commentRepository.deleteAll(user.getComments());
+        // The replies of others to these comments go with the rows (V16__replies_and_notifications.sql).
+        this.commentRepository.deleteAll(repliesFirst(user.getComments()));
 
         if (user.getProfilePicture() != null) {
             final var picture = user.getProfilePicture();
@@ -101,6 +104,11 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
 
         this.userRepository.delete(user);
         LOGGER.info("Deleted account {}", user.getId());
+    }
+
+    private static List<Comment> repliesFirst(List<Comment> comments) {
+
+        return comments == null ? List.of() : comments.stream().sorted(Comment.REPLIES_FIRST).toList();
     }
 
     @Override

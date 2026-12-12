@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title='Notifications', noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1>Notifications</h1>
+        </div>
+
+        <ul class="notifications" th:unless="${notifications.isEmpty()}">
+            <li th:each="item : ${notifications}" th:classappend="${item.unread()} ? 'is-new'" th:with="kind=${item.kind().name()}">
+                <img class="avatar" loading="lazy" alt="" th:src="${item.actorPictureId() != null} ? @{/media/profiles/{id}/small(id=${item.actorPictureId()})} : @{/images/blank-profile-picture.webp}"/>
+                <div>
+                    <p>
+                        <strong class="notification-new" th:if="${item.unread()}">New</strong>
+                        <th:block th:if="${item.actorId() != null}"><a class="member-link" th:href="@{/members/{id}(id=${item.actorId()})}" th:text="${item.actor()}"></a></th:block>
+                        <th:block th:switch="${kind}">
+                            <th:block th:case="'COMMENT'">wrote a comment on your story <a th:href="@{${item.link()}}" th:text="${item.title()}"></a></th:block>
+                            <th:block th:case="'REPLY'"><th:block th:text="${item.ownThread()} ? 'replied to your comment on' : 'wrote in a conversation you joined, on'"></th:block> <a th:href="@{${item.link()}}" th:text="${item.title()}"></a></th:block>
+                            <th:block th:case="'ME_TOO'">shares <a th:href="@{${item.link()}}">your dream</a></th:block>
+                            <th:block th:case="'FOLLOW'">A member started following you</th:block>
+                        </th:block>
+                    </p>
+                    <p class="notification-words" th:if="${item.words() != null}" th:text="${@pageMeta.excerpt(item.words())}"></p>
+                    <time th:datetime="${@friendlyDates.machine(item.createdOn())}" th:title="${@friendlyDates.full(item.createdOn())}" th:text="${@friendlyDates.relative(item.createdOn())}"></time>
+                </div>
+            </li>
+        </ul>
+
+        <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+        <th:block th:if="${notifications.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${notifications}, '/users/notifications')}"></nav>
+        </th:block>
+
+        <div class="empty-state" th:if="${notifications.getTotalElements() == 0}">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h2 class="empty-state-title">Nothing new yet</h2>
+            <p class="empty-state-text">When somebody writes on your story, replies to you, shares your dream or follows you, you'll see it here.</p>
+        </div>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

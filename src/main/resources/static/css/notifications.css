@@ -1,0 +1,38 @@
+.notifications {
+    max-width: 48rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notifications li {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--paper);
+    border-left: 4px solid transparent;
+}
+
+.notifications .is-new {
+    border-left-color: var(--red);
+}
+
+.notifications li > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notifications p {
+    margin-bottom: 0.25rem;
+}
+
+.notification-new {
+    margin-right: 0.25rem;
+    color: var(--red);
+}
+
+.notification-words,
+.notifications time {
+    color: var(--ink-soft);
+}

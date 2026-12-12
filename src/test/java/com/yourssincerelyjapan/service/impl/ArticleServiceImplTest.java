@@ -276,7 +276,7 @@ class ArticleServiceImplTest {
                 .pictures(Collections.emptyList())
                 .createdOn(LocalDateTime.now())
                 .modifiedOn(LocalDateTime.now())
-                .comments(List.of(new Comment("Content", LocalDateTime.now(), null, createTestUser(), createTestArticle())))
+                .comments(List.of(new Comment("Content", LocalDateTime.now(), null, createTestUser(), createTestArticle(), null)))
                 .build();
     }
 

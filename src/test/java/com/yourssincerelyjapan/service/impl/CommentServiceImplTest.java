@@ -51,7 +51,8 @@ class CommentServiceImplTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        commentService = new CommentServiceImpl(commentRepository, userRepository, articleRepository, commentMapper);
+        commentService = new CommentServiceImpl(commentRepository, userRepository, articleRepository, commentMapper,
+                mock(com.yourssincerelyjapan.service.NotificationService.class));
     }
 
     @Test
