@@ -29,7 +29,7 @@
                             <div class="person-info pt-3">
                                 <div class="ratio in-article ratio-1x1 rounded-circle overflow-hidden"
                                      th:if="*{user.profilePicture != null}">
-                                    <img th:src="@{/media/profiles/{id}(id=*{user.profilePicture.id})}"
+                                    <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
                                          th:alt="*{user.fullName}" class="exclude card-img-top img-cover">
                                 </div>
                                 <p class="posted-by">Posted by:
@@ -52,7 +52,7 @@
                                         <div class="carousel-item fullscreen-image"
                                              th:each="picture, iterStat : *{pictures}"
                                              th:classappend="${iterStat.index == 0} ? 'active' : ''">
-                                            <img th:src="@{/media/articles/{id}(id=${picture.id})}"
+                                            <img loading="lazy" th:src="@{/media/articles/{id}(id=${picture.id})}"
                                                  th:alt="${picture.name}" class="image-slideshow d-block w-100">
                                         </div>
 
@@ -127,7 +127,7 @@
                                 <div class="person-info pt-3">
                                     <div class="ratio in-comment ratio-1x1 rounded-circle overflow-hidden"
                                          th:if="${comment.user.profilePicture != null}">
-                                        <img th:src="@{/media/profiles/{id}(id=${comment.user.profilePicture.id})}"
+                                        <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=${comment.user.profilePicture.id})}"
                                              th:alt="${comment.user.fullName}" class="exclude card-img-top img-cover">
                                     </div>
                                     <p class="posted-by">Posted by:

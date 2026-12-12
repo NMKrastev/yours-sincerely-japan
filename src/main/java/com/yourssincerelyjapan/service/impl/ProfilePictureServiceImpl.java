@@ -3,52 +3,51 @@ package com.yourssincerelyjapan.service.impl;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.ProfilePictureService;
+import com.yourssincerelyjapan.media.PictureFiles;
+import com.yourssincerelyjapan.media.PictureKind;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Base64;
+import java.io.UncheckedIOException;
 
 @Service
 public class ProfilePictureServiceImpl implements ProfilePictureService {
 
     private final ProfilePictureRepository pictureRepository;
+    private final PictureFiles pictureFiles;
 
-    public ProfilePictureServiceImpl(ProfilePictureRepository pictureRepository) {
+    public ProfilePictureServiceImpl(ProfilePictureRepository pictureRepository, PictureFiles pictureFiles) {
 
         this.pictureRepository = pictureRepository;
+        this.pictureFiles = pictureFiles;
     }
 
     @Override
     public UserProfilePicture saveProfilePicture(MultipartFile image) {
 
-        final UserProfilePicture profilePicture = getProfilePicture(image);
+        final byte[] bytes;
+        try {
+            bytes = image.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
 
-        return this.pictureRepository.save(profilePicture);
+        // Saved first for its id, which names its folder on disk.
+        final UserProfilePicture picture = this.pictureRepository.save(UserProfilePicture
+                .builder()
+                .name(image.getOriginalFilename())
+                .type(image.getContentType())
+                .storedOnDisk(true)
+                .build());
+        this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes);
+        return picture;
     }
 
     @Override
     public void deleteProfilePicture(UserProfilePicture profilePicture) {
 
+        // Its files are deleted by PictureFileCleanup once this is committed.
         this.pictureRepository.delete(profilePicture);
-    }
-
-    private UserProfilePicture getProfilePicture(MultipartFile image) {
-
-        final String base64String;
-
-        try {
-            byte[] fileBytes = image.getBytes();
-            base64String = Base64.getEncoder().encodeToString(fileBytes);
-        } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
-        }
-
-        return UserProfilePicture
-                .builder()
-                .name(image.getOriginalFilename())
-                .type(image.getContentType())
-                .imageDataBase64(base64String)
-                .build();
     }
 }

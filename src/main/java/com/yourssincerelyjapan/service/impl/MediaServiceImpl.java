@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.media.ImageSize;
+import com.yourssincerelyjapan.media.PictureFiles;
+import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
@@ -8,59 +11,51 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Base64;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 public class MediaServiceImpl implements MediaService {
 
-    /**
-     * The content type of a picture comes from whoever uploaded it. Only these are served, so an upload
-     * labelled text/html or image/svg+xml can never run as a page or script on this site.
-     */
-    static final Set<String> SERVABLE_IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
-
     private final ArticlePictureRepository articlePictureRepository;
     private final ProfilePictureRepository profilePictureRepository;
+    private final PictureFiles pictureFiles;
 
     public MediaServiceImpl(ArticlePictureRepository articlePictureRepository,
-                            ProfilePictureRepository profilePictureRepository) {
+                            ProfilePictureRepository profilePictureRepository,
+                            PictureFiles pictureFiles) {
 
         this.articlePictureRepository = articlePictureRepository;
         this.profilePictureRepository = profilePictureRepository;
+        this.pictureFiles = pictureFiles;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ImageContentDTO> getArticlePicture(Long id) {
+    public Optional<ImageContentDTO> getArticlePicture(Long id, ImageSize size) {
 
         return this.articlePictureRepository
                 .findById(id)
-                .flatMap(picture -> toImage(picture.getType(), picture.getImageData()));
+                .flatMap(picture -> picture.isStoredOnDisk()
+                        ? this.pictureFiles.load(PictureKind.ARTICLE, id, size, picture.getType())
+                        : fromDatabase(picture.getType(), picture.getImageData()));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ImageContentDTO> getProfilePicture(Long id) {
+    public Optional<ImageContentDTO> getProfilePicture(Long id, ImageSize size) {
 
         return this.profilePictureRepository
                 .findById(id)
-                .flatMap(picture -> toImage(picture.getType(), picture.getImageDataBase64()));
+                .flatMap(picture -> picture.isStoredOnDisk()
+                        ? this.pictureFiles.load(PictureKind.PROFILE, id, size, picture.getType())
+                        : fromDatabase(picture.getType(), picture.getImageDataBase64()));
     }
 
-    static Optional<ImageContentDTO> toImage(String type, String base64Data) {
+    /** A picture not yet copied to disk: served from its base64 text, original size, safe image types only. */
+    static Optional<ImageContentDTO> fromDatabase(String type, String base64Data) {
 
-        if (type == null || base64Data == null) {
-            return Optional.empty();
-        }
-
-        String contentType = type.trim().toLowerCase(Locale.ROOT);
-        if (contentType.equals("image/jpg")) {
-            contentType = "image/jpeg";
-        }
-
-        if (!SERVABLE_IMAGE_TYPES.contains(contentType)) {
+        final String contentType = PictureFiles.normalizeType(type);
+        if (contentType == null || base64Data == null || !PictureFiles.SERVABLE_IMAGE_TYPES.contains(contentType)) {
             return Optional.empty();
         }
 
