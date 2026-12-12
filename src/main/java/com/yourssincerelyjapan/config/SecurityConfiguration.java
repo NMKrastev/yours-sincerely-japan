@@ -92,6 +92,9 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/profilePicture").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/password").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/users/articles").hasRole(UserRoleEnum.USER.name())
+                                // Your own data: download it, or delete the account
+                                .requestMatchers(HttpMethod.GET, "/users/profile/export").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers(HttpMethod.DELETE, "/users/profile/account").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/pictures/delete/{id}").hasRole(UserRoleEnum.USER.name())
                                 // Every admin page and action, for every HTTP method, requires the ADMIN role
                                 .requestMatchers("/admin/**").hasRole(UserRoleEnum.ADMIN.name())

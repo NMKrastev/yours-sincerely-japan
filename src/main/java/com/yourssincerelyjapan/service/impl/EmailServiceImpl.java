@@ -164,6 +164,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     @Async
+    public void sendAccountDeletedNotice(String name, String email) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_ACCOUNT_DELETED,
+                PREHEADER_ACCOUNT_DELETED,
+                name,
+                List.of(String.format(TEXT_ACCOUNT_DELETED, this.mailSenderConfiguration.getFromName()),
+                        TEXT_ACCOUNT_DELETED_COME_BACK),
+                null,
+                null,
+                String.format(FOOTER_ACCOUNT_DELETED, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
     public void sendPasswordChangedNotice(String name, String email) {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();

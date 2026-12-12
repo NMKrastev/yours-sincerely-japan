@@ -142,6 +142,31 @@
                         </th:block>
                     </section>
 
+                    <section class="profile-section" id="your-data">
+                        <h5>
+                            Your data:
+                        </h5>
+                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                            <p>Your account, stories and comments as a file.</p>
+                            <a th:href="@{/users/profile/export}" class="open-profile-modal" download>Download my data</a>
+                        </div>
+                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                            <p>Delete your account and everything you've posted.</p>
+                            <a href="#" class="open-profile-modal text-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete my account</a>
+                        </div>
+                        <th:block th:switch="${accountDeletionStatus}">
+                            <div class="alert alert-danger mx-3" th:case="'WRONG_PASSWORD'">
+                                <small>Your password was not correct, so your account was not deleted.</small>
+                            </div>
+                            <div class="alert alert-danger mx-3" th:case="'NOT_CONFIRMED'">
+                                <small>Please tick the box to confirm, so we know you really mean it.</small>
+                            </div>
+                            <div class="alert alert-warning mx-3" th:case="'ADMIN_CANNOT_DELETE_SELF'">
+                                <small>Admin accounts can't delete themselves. Ask another admin to remove your admin role first.</small>
+                            </div>
+                        </th:block>
+                    </section>
+
                 </div>
             </th:block>
         </main>

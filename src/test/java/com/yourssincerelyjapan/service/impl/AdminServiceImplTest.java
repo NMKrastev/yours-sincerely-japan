@@ -10,6 +10,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import com.yourssincerelyjapan.security.UserSignOut;
+import org.springframework.security.core.session.SessionInformation;
+import com.yourssincerelyjapan.service.AccountDeletionService;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
@@ -31,22 +33,10 @@ class AdminServiceImplTest {
     private UserRoleRepository userRoleRepository;
 
     @Mock
-    private ProfilePictureRepository profilePictureRepository;
-
-    @Mock
-    private ArticlePictureRepository articlePictureRepository;
-
-    @Mock
-    private ArticleRepository articleRepository;
-
-    @Mock
-    private ConfirmationRepository confirmationRepository;
-
-    @Mock
-    private CommentRepository commentRepository;
-
-    @Mock
     private UserSignOut userSignOut;
+
+    @Mock
+    private AccountDeletionService accountDeletionService;
 
     @InjectMocks
     private AdminServiceImpl adminService;
@@ -160,33 +150,12 @@ class AdminServiceImplTest {
     }
 
     @Test
-    void deleteUser() {
+    void deleteUserUsesTheSharedAccountDeletion() {
 
-        User user = createdExistingUser();
+        when(this.userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        List<Article> articles = getArticles();
-        List<Comment> comments = getComments();
-        UserProfilePicture userProfilePicture = getUserProfilePicture(user);
-
-        user.setArticles(articles);
-        user.setComments(comments);
-        user.setProfilePicture(userProfilePicture);
-
-        UserAccountConfirmation confirmation = new UserAccountConfirmation(user);
-
-        when(this.userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(this.confirmationRepository.findByUser(user)).thenReturn(Optional.of(confirmation));
-        doNothing().when(this.profilePictureRepository).delete(user.getProfilePicture());
-        doNothing().when(this.articlePictureRepository).delete(any(ArticlePicture.class));
-        doNothing().when(this.articleRepository).delete(any(Article.class));
-        doNothing().when(this.commentRepository).deleteAll(Collections.singleton(any(Comment.class)));
-
-        boolean result = !this.adminService.deleteUser(1L);
-
-        assertTrue(result);
-        verify(this.confirmationRepository).delete(confirmation);
-        verify(this.profilePictureRepository).delete(user.getProfilePicture());
-        verify(this.userSignOut).everywhere(anyString());
+        assertTrue(this.adminService.deleteUser(1L));
+        verify(this.accountDeletionService).deleteAccount(1L);
     }
 
     private List<Article> getArticles() {
