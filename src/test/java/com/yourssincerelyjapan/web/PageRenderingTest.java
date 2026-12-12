@@ -123,6 +123,98 @@ class PageRenderingTest {
     }
 
     @Test
+    void homePageWelcomesVisitorsAndInvitesThemToJoin() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("Share your Japan")))
+                .andExpect(content().string(containsString("Join and share your story")))
+                .andExpect(content().string(not(containsString("Write your story"))))
+                .andExpect(content().string(containsString("Latest stories")))
+                .andExpect(content().string(not(containsString("No stories yet"))));
+    }
+
+    @Test
+    void categoryWithStoriesShowsNoEmptyState() throws Exception {
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("No stories here yet"))));
+    }
+
+    @Test
+    void homePageInvitesSignedInUsersToWrite() throws Exception {
+        this.mockMvc.perform(get("/").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString("Write your story")))
+                .andExpect(content().string(not(containsString("Join and share your story"))));
+    }
+
+    @Test
+    void menuHasNoDeadLinks() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(not(containsString("Travel guide"))))
+                .andExpect(content().string(not(containsString("Wildlife"))))
+                .andExpect(content().string(not(containsString("Interesting facts"))));
+    }
+
+    @Test
+    void myArticlesShowsAFriendlyEmptyState() throws Exception {
+        com.yourssincerelyjapan.model.entity.User newcomer = this.userRepository.save(
+                com.yourssincerelyjapan.model.entity.User.builder()
+                        .email("newcomer-" + java.util.UUID.randomUUID() + "@test.bg")
+                        .fullName("Newcomer")
+                        .password("x")
+                        .enabled(true)
+                        .createdOn(LocalDateTime.now())
+                        .roles(new java.util.ArrayList<>(this.userRoleRepository.findByName(
+                                com.yourssincerelyjapan.model.enums.UserRoleEnum.USER)))
+                        .build());
+
+        this.mockMvc.perform(get("/users/articles").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user(newcomer.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("You haven&#39;t written a story yet")))
+                .andExpect(content().string(containsString("Write a story")));
+    }
+
+    @Test
+    void pagesHaveTheirOwnTitles() throws Exception {
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(containsString("<title>About · Yours sincerely, Japan</title>")));
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Share your Japan</title>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
+    }
+
+    @Test
+    void articlePagesHaveASharePreviewWithTheirPhoto() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(containsString("<title>" + this.travelTitle + " · Yours sincerely, Japan</title>")))
+                .andExpect(content().string(containsString("<meta property=\"og:type\" content=\"article\"/>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/media/articles/"
+                        + this.travelArticlePictureId + "\"/>")))
+                .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"http://localhost:8080/articles/single-article/"
+                        + this.travelArticle.getId() + "\"/>")));
+    }
+
+    @Test
+    void privatePagesAskSearchEnginesNotToIndexThem() throws Exception {
+        this.mockMvc.perform(get("/users/profile").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString("<meta name=\"robots\" content=\"noindex\"/>")));
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(not(containsString("noindex"))));
+    }
+
+    @Test
+    void datesAreShownAsFriendlyTimeElements() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("<time datetime=\"")))
+                .andExpect(content().string(containsString(">just now</time>")));
+    }
+
+    @Test
     void unknownArticleIsNotFound() throws Exception {
         this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());

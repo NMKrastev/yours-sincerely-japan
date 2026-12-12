@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title='All categories')}"></head>
 
 <body>
 
@@ -41,6 +41,12 @@
 
                     <div class="article-container" id="article-container-categories">
 
+                        <p class="category-empty" th:if="${#lists.isEmpty(category.articles)}">
+                            No stories yet.
+                            <a sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Be the first to write one.</a>
+                            <a sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and be the first to write one.</a>
+                        </p>
+
                         <article th:each="article : ${category.articles}" th:object="${article}">
                             <h4 class="article-title">
                                 <a th:href="@{/articles/single-article/{id}(id=${article.id})}">
@@ -54,7 +60,7 @@
                                 </div>
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="${article.user.fullName}"></th:block> on
-                                    <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block></p>
+                                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
                             </div>
                             <div class="article-content">
                                 <div class="article-text">

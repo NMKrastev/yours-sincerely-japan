@@ -86,6 +86,9 @@ public class ArticleController {
 
         modelAndView.addObject("article", article);
         modelAndView.addObject("comments", comments);
+        // The first photo is the article's picture in share previews.
+        modelAndView.addObject("articleImage", article.getPictures() == null || article.getPictures().isEmpty()
+                ? null : "/media/articles/" + article.getPictures().get(0).getId());
 
         modelAndView.setViewName("article");
 

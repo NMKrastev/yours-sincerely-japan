@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title='My articles', noindex=true)}"></head>
 
 <body>
 <div class="site">
@@ -33,7 +33,7 @@
                             </h4>
 
                             <p class="posted-by pt-3">Posted on:
-                                <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block>
+                                <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time>
                             </p>
 
                             <div class="article-content">
@@ -84,6 +84,11 @@
 
             <th:block th:if="${!#lists.isEmpty(userArticles.getContent())}">
                 <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
+            </th:block>
+
+            <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+            <th:block th:if="${#lists.isEmpty(userArticles.getContent())}">
+                <div th:replace="~{fragments/empty-state.html :: empty-state(title='You haven\'t written a story yet', text='Your trip, a tip, a favourite place or the place you dream of: it all counts. Share your first story.')}"></div>
             </th:block>
 
         </main>

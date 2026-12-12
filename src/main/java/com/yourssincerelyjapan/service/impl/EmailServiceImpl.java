@@ -145,6 +145,23 @@ public class EmailServiceImpl implements EmailService {
                 String.format(FOOTER_EMAIL_CHANGED, EmailUtils.siteHost(baseUrl))));
     }
 
+    @Override
+    @Async
+    public void sendPasswordChangedNotice(String name, String email) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_PASSWORD_CHANGED,
+                PREHEADER_PASSWORD_CHANGED,
+                name,
+                List.of(String.format(TEXT_PASSWORD_CHANGED, this.mailSenderConfiguration.getFromName()),
+                        TEXT_PASSWORD_CHANGED_NOT_YOU),
+                BUTTON_CONTACT_US,
+                EmailUtils.siteUrl(baseUrl) + "/contacts",
+                String.format(FOOTER_PASSWORD_CHANGED, EmailUtils.siteHost(baseUrl))));
+    }
+
     /**
      * Sends a templated email as HTML with a plain-text alternative, and records it.
      */

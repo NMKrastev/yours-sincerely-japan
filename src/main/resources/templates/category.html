@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${#strings.capitalize(categoryName)})}"></head>
 
 <body>
 
@@ -53,7 +53,7 @@
                                 </div>
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="${article.user.fullName}"></th:block> on
-                                    <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block></p>
+                                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
                             </div>
                             <div class="article-content">
                                 <div class="article-text">
@@ -74,6 +74,11 @@
 
                 <th:block th:if="${!#lists.isEmpty(allArticlesFromCategory.getContent())}">
                     <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
+                </th:block>
+
+                <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+                <th:block th:if="${#lists.isEmpty(allArticlesFromCategory.getContent())}">
+                    <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories here yet', text='This category is waiting for its first story. Will it be yours?')}"></div>
                 </th:block>
 
             </div>

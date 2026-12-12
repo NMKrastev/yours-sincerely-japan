@@ -177,4 +177,14 @@ class EmailServiceImplTest {
         assertThat(partOfType(message, "text/plain"))
                 .contains("new@example.com", "https://yourssincerelyjapan.com/contacts");
     }
+
+    @Test
+    void passwordChangedNoticeHasAContactLink() throws Exception {
+
+        emailService.sendPasswordChangedNotice("Ana", "ana@example.com");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Your password was changed");
+        assertThat(partOfType(message, "text/plain")).contains("https://yourssincerelyjapan.com/contacts");
+    }
 }
