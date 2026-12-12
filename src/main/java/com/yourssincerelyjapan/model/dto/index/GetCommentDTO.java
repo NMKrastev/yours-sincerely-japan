@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.model.dto.index;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,4 +22,7 @@ public class GetCommentDTO {
     private LocalDateTime createdOn;
 
     private GetUserDTO user;
+
+    /** The oldest first. Replies have none of their own. */
+    private List<GetCommentDTO> replies = new ArrayList<>();
 }

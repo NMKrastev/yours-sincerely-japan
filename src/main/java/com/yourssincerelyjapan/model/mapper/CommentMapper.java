@@ -18,5 +18,7 @@ public interface CommentMapper {
     @Mapping(target = "createdOn", qualifiedBy = LocalDateTimeMapping.class)
     Comment commentDtoToComment(CommentDTO commentDTO);
 
+    // The service adds the replies.
+    @Mapping(target = "replies", ignore = true)
     GetCommentDTO commentToGetCommentDto(Comment comment);
 }

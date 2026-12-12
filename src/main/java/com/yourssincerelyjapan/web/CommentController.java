@@ -64,6 +64,22 @@ public class CommentController {
         return modelAndView;
     }
 
+    @PostMapping("/comment/reply/{id}")
+    public ModelAndView reply(@PathVariable("id") Long id,
+                              @RequestParam("commentContent") String commentContent,
+                              @AuthenticationPrincipal UserDetails principal,
+                              RedirectAttributes redirectAttributes) {
+
+        if (commentContent.isBlank()) {
+            redirectAttributes.addFlashAttribute("emptyReplyTo", id);
+            return new ModelAndView("redirect:" + this.commentService.findLink(id, principal));
+        }
+
+        final Long replyId = this.commentService.reply(id, commentContent, principal);
+
+        return new ModelAndView("redirect:" + this.commentService.findLink(replyId, principal));
+    }
+
     @PatchMapping("/comment/edit/{id}")
     public ModelAndView editComment(ModelAndView modelAndView,
                                     @PathVariable("id") Long id,

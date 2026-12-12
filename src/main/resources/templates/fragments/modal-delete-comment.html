@@ -10,7 +10,7 @@
 <div th:fragment="modal-delete-comment">
 
     <!-- Modal Delete Comment-->
-    <div class="modal fade" th:id="'deleteCommentModal' + ${commentStat.index}" tabindex="-1" th:aria-labelledby="|deleteCommentLabel${comment.id}|" aria-hidden="true">
+    <div class="modal fade" th:id="|deleteCommentModal${comment.id}|" tabindex="-1" th:aria-labelledby="|deleteCommentLabel${comment.id}|" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
@@ -18,7 +18,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Are you sure you want to delete this comment?</p>
+                    <p>Are you sure you want to delete this comment<th:block th:unless="${comment.replies.isEmpty()}"> and the replies to it</th:block>?</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>

@@ -53,7 +53,7 @@
                 <details>
                     <summary class="btn btn-danger" th:text="|Remove the ${type}...|"></summary>
                     <form class="report-remove" th:method="POST" th:action="@{/admin/reports/{type}/{id}/remove(type=${type},id=${item.id()})}">
-                        <p th:text="${type == 'story' ? 'This deletes the story with its photos and comments. It cannot be undone.' : 'This deletes the ' + type + '. It cannot be undone.'}"></p>
+                        <p th:text="${type == 'story' ? 'This deletes the story with its photos and comments. It cannot be undone.' : 'This deletes the ' + type + (type == 'comment' ? ' and any replies to it' : '') + '. It cannot be undone.'}"></p>
                         <label class="form-label" th:for="|why-${type}-${item.id()}|">Reason</label>
                         <select class="form-select mb-3" name="reason" th:id="|why-${type}-${item.id()}|">
                             <option th:each="reason : ${T(com.yourssincerelyjapan.model.enums.ReportReason).values()}" th:value="${reason.name()}"

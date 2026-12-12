@@ -53,7 +53,7 @@ public class ArticleController {
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
                                        HttpServletRequest request,
                                        @AuthenticationPrincipal UserDetails principal,
-                                       @PageableDefault(size = 5) Pageable pageable) {
+                                       @PageableDefault(size = CommentService.COMMENTS_PER_PAGE) Pageable pageable) {
 
         // Only an existing session: asking Spring for an HttpSession parameter would create one for every visitor.
         // The flags below can only be true when a session exists.
@@ -83,6 +83,7 @@ public class ArticleController {
 
         modelAndView.addObject("article", article);
         modelAndView.addObject("comments", comments);
+        modelAndView.addObject("commentCount", this.commentService.countArticleComments(id));
         modelAndView.addObject("marks", this.storyMarkService.findMarks(id, principal)
                 .stream().map(Enum::name).toList());
         modelAndView.addObject("wantToGoCount", this.storyMarkService.countWantToGo(id));
