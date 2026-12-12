@@ -149,7 +149,7 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 
 ## Prepared stories
 
-The app can post prepared stories by itself, one at 09:00 and one at 18:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
+The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
 
 Each story is a folder, and they are posted in name order (`01-...`, `02-...`). A folder holds its photos (JPEG or PNG, the first by name is the cover) and a `story.txt`:
 
@@ -160,7 +160,7 @@ Category: Travel
 The story, as plain text.
 ```
 
-Send a folder of prepared stories from your computer, not right at 09:00 or 18:00:
+Send a folder of prepared stories from your computer, not right at 10:00 or 22:00:
 
 ```bash
 COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'

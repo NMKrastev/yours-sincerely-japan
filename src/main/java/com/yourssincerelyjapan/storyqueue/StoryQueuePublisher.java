@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Posts prepared stories by itself, one at a time, at 09:00 and 18:00. Each story is a folder in
+ * Posts prepared stories by itself, one at a time, at 10:00 and 22:00. Each story is a folder in
  * {@code waiting} (see {@link QueuedStory}); they go in name order, so start the names with 01, 02 and so on.
  * A posted story's folder moves to {@code posted}, one that can't be posted to {@code failed}.
  *
@@ -51,7 +51,7 @@ public class StoryQueuePublisher {
     }
 
     /** Returns whether a story was posted. */
-    @Scheduled(cron = "${yours.sincerely.japan.story-queue.cron:0 0 9,18 * * *}")
+    @Scheduled(cron = "${yours.sincerely.japan.story-queue.cron:0 0 10,22 * * *}")
     public boolean publishNext() {
 
         if (this.author.isEmpty()) {
