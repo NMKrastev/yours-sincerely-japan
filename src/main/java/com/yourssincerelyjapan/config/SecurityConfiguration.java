@@ -102,6 +102,9 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/profilePicture").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/password").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/users/articles").hasRole(UserRoleEnum.USER.name())
+                                // A member's own lists: saved stories and "I want to go"
+                                .requestMatchers("/users/saved", "/users/want-to-go", "/articles/single-article/{id}/saved",
+                                        "/articles/single-article/{id}/want-to-go").hasRole(UserRoleEnum.USER.name())
                                 // Your own data: download it, or delete the account
                                 .requestMatchers(HttpMethod.GET, "/users/profile/export").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.DELETE, "/users/profile/account").hasRole(UserRoleEnum.USER.name())

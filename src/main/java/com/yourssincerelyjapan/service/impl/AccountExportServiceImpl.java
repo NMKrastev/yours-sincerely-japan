@@ -3,8 +3,10 @@ package com.yourssincerelyjapan.service.impl;
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
-import com.yourssincerelyjapan.model.entity.Comment;
+import com.yourssincerelyjapan.model.entity.StoryMark;
 import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.StoryMarkKind;
+import com.yourssincerelyjapan.repository.StoryMarkRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.AccountExportService;
 import com.yourssincerelyjapan.utils.EmailUtils;
@@ -25,10 +27,13 @@ public class AccountExportServiceImpl implements AccountExportService {
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     private final UserRepository userRepository;
+    private final StoryMarkRepository storyMarkRepository;
     private final SiteConfiguration siteConfiguration;
 
-    public AccountExportServiceImpl(UserRepository userRepository, SiteConfiguration siteConfiguration) {
+    public AccountExportServiceImpl(UserRepository userRepository, StoryMarkRepository storyMarkRepository,
+                                    SiteConfiguration siteConfiguration) {
         this.userRepository = userRepository;
+        this.storyMarkRepository = storyMarkRepository;
         this.siteConfiguration = siteConfiguration;
     }
 
@@ -65,9 +70,11 @@ public class AccountExportServiceImpl implements AccountExportService {
             entry.put("comment", comment.getCommentContent());
             entry.put("createdOn", text(comment.getCreatedOn()));
             entry.put("modifiedOn", text(comment.getModifiedOn()));
-            entry.put("onArticle", articleRef(site, comment));
+            entry.put("onArticle", articleRef(site, comment.getArticle()));
             return entry;
         }).toList();
+
+        final List<StoryMark> marks = this.storyMarkRepository.findByUser_IdOrderByCreatedOnDesc(user.getId());
 
         final Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedOn", text(LocalDateTime.now()));
@@ -77,6 +84,8 @@ public class AccountExportServiceImpl implements AccountExportService {
         export.put("account", account);
         export.put("articles", articles);
         export.put("comments", comments);
+        export.put("savedStories", list(site, marks, StoryMarkKind.SAVED));
+        export.put("wantToGo", list(site, marks, StoryMarkKind.WANT_TO_GO));
 
         return JSON.writeValueAsBytes(export);
     }
@@ -88,13 +97,22 @@ public class AccountExportServiceImpl implements AccountExportService {
         return article.getPictures().stream().map(ArticlePicture::getId).map(id -> site + "/media/articles/" + id).toList();
     }
 
-    private static Map<String, Object> articleRef(String site, Comment comment) {
-        if (comment.getArticle() == null) {
+    private static List<Map<String, Object>> list(String site, List<StoryMark> marks, StoryMarkKind kind) {
+        return marks.stream().filter(mark -> mark.getKind() == kind).map(mark -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("addedOn", text(mark.getCreatedOn()));
+            entry.put("story", articleRef(site, mark.getArticle()));
+            return entry;
+        }).toList();
+    }
+
+    private static Map<String, Object> articleRef(String site, Article article) {
+        if (article == null) {
             return null;
         }
         final Map<String, Object> ref = new LinkedHashMap<>();
-        ref.put("title", comment.getArticle().getTitle());
-        ref.put("url", site + "/articles/single-article/" + comment.getArticle().getId());
+        ref.put("title", article.getTitle());
+        ref.put("url", site + "/articles/single-article/" + article.getId());
         return ref;
     }
 

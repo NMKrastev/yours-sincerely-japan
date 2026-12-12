@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Pages of a member's stories</title>
+</head>
+<body>
+
+<!--/* Pass: stories (a Page), path (the list's address). */-->
+<nav class="mt-5" aria-label="Pages" th:fragment="pagination-stories(stories, path)">
+    <ul class="pagination justify-content-center">
+        <li class="page-item" th:classappend="${stories.isFirst()} ? 'disabled' : ''">
+            <a th:unless="${stories.isFirst()}" class="page-link"
+               th:href="@{${path}(page=0)}"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
+            <span th:if="${stories.isFirst()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></span>
+        </li>
+        <li class="page-item" th:classappend="${stories.hasPrevious()} ? '' : 'disabled'">
+            <a th:if="${stories.hasPrevious()}" class="page-link"
+               th:href="@{${path}(page=${stories.getNumber() - 1})}"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
+            <span th:unless="${stories.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
+        </li>
+        <th:block th:each="pageNumber : ${#numbers.sequence(1, stories.getTotalPages())}">
+            <li class="page-item" th:classappend="${pageNumber == stories.getNumber() + 1} ? 'active' : ''">
+                <a class="page-link" th:href="@{${path}(page=${pageNumber - 1})}"
+                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == stories.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
+            </li>
+        </th:block>
+        <li class="page-item" th:classappend="${stories.hasNext()} ? '' : 'disabled'">
+            <a th:if="${stories.hasNext()}" class="page-link"
+               th:href="@{${path}(page=${stories.getNumber() + 1})}"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
+            <span th:unless="${stories.hasNext()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></span>
+        </li>
+        <li class="page-item" th:classappend="${stories.isLast()} ? 'disabled' : ''">
+            <a th:unless="${stories.isLast()}" class="page-link"
+               th:href="@{${path}(page=${stories.getTotalPages() - 1})}"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
+            <span th:if="${stories.isLast()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></span>
+        </li>
+    </ul>
+</nav>
+
+</body>
+</html>
