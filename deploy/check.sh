@@ -1,0 +1,131 @@
+#!/bin/bash
+# Looks after the server: backups, off-server copies, disk space, HTTPS certificate and the site's health.
+#
+#   ./check.sh          email the site's inbox if something is wrong (cron runs this every morning);
+#                       on Mondays also when all is well, so silence never hides a broken check
+#   ./check.sh email    the same, but always send the email
+#   ./check.sh show     only print the result, send nothing
+#
+# Uses the email settings of the site, from .env. It can't report that the whole server is down:
+# an outside monitoring service does that (see "Monitoring" in README.md).
+set -uo pipefail
+cd "$(dirname "$0")"
+
+BACKUPS="${BACKUPS:-$HOME/backups}"
+ENV_FILE="${ENV_FILE:-.env}"
+MAX_AGE_HOURS=26
+MAX_DISK_PERCENT=85
+MIN_CERTIFICATE_DAYS=14
+
+problems=()
+fine=()
+
+setting() {
+  local value
+  value=$(grep -m1 "^$1=" "$ENV_FILE" | cut -d= -f2-)
+  value="${value%$'\r'}"
+  # Quotes around a value are not part of it.
+  if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
+  printf '%s' "$value"
+}
+
+# check_age <name> <file or empty>
+check_age() {
+  local age
+  if [ -z "$2" ] || [ ! -f "$2" ]; then problems+=("$1: none found"); return; fi
+  age=$(( ($(date +%s) - $(stat -c %Y "$2")) / 3600 ))
+  if [ "$age" -gt "$MAX_AGE_HOURS" ]; then
+    problems+=("$1: the newest is $age hours old (see ~/backups/backup.log)")
+  else
+    fine+=("$1: $age hours old")
+  fi
+}
+
+newest() { ls -t "$BACKUPS"/$1 2>/dev/null | head -1; }
+
+check_everything() {
+  local database used domain end days health
+
+  database=$(newest 'yours-sincerely-japan-*.sql.gz')
+  check_age "Database backup" "$database"
+  if [ -n "$database" ] && ! gzip -t "$database" 2>/dev/null; then problems+=("Database backup: the file is damaged"); fi
+  if [ -n "$database" ] && [ "$(stat -c %s "$database")" -lt 1000 ]; then problems+=("Database backup: the file is almost empty"); fi
+  check_age "Picture backup" "$(newest 'media-*.tar.gz')"
+  if [ -f .offsite.env ]; then
+    check_age "Off-server copy" "$BACKUPS/offsite-last-success"
+  else
+    problems+=("Off-server copy: not set up (./offsite.sh setup)")
+  fi
+
+  used=$(df --output=pcent / | tail -1 | tr -dc '0-9')
+  if [ "$used" -gt "$MAX_DISK_PERCENT" ]; then problems+=("Disk: $used% full"); else fine+=("Disk: $used% full"); fi
+
+  domain=$(setting SITE_DOMAIN)
+  end=$(echo | timeout 20 openssl s_client -servername "$domain" -connect "$domain:443" 2>/dev/null \
+    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+  if [ -z "$end" ]; then
+    problems+=("HTTPS certificate: couldn't be read from $domain")
+  else
+    days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+    if [ "$days" -lt "$MIN_CERTIFICATE_DAYS" ]; then
+      problems+=("HTTPS certificate: $days days left; Caddy should have renewed it")
+    else
+      fine+=("HTTPS certificate: $days days left")
+    fi
+  fi
+
+  health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
+  if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
+}
+
+report() {
+  if [ ${#problems[@]} -gt 0 ]; then
+    echo "Needs attention:"
+    printf -- '- %s\n' "${problems[@]}"
+    echo
+  fi
+  if [ ${#fine[@]} -gt 0 ]; then
+    echo "Fine:"
+    printf -- '- %s\n' "${fine[@]}"
+  fi
+}
+
+# send <subject>, text on stdin
+send() {
+  local host port user password from to url escaped text
+  host=$(setting EMAIL_HOST); port=$(setting EMAIL_PORT); user=$(setting EMAIL_USERNAME); password=$(setting EMAIL_PASSWORD)
+  from=$(setting MAIL_FROM); from="${from:-$user}"
+  to=$(setting MAIL_CONTACT_INBOX); to="${to:-$user}"
+  if [ -z "$host" ] || [ -z "$user" ] || [ -z "$password" ]; then echo "No email sent: the email settings are missing in .env" >&2; return 1; fi
+  # The part after the last slash is the name this server introduces itself with.
+  if [ "$port" = 465 ]; then url="smtps://$host:$port"; else url="smtp://$host:$port"; fi
+
+  text=$(mktemp) || return 1
+  { printf 'From: "Yours sincerely, Japan server" <%s>\r\nTo: <%s>\r\nSubject: %s\r\nDate: %s\r\n' "$from" "$to" "$1" "$(date -R)"
+    printf 'MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'
+    sed 's/$/\r/'; } > "$text"
+
+  # The password goes through stdin, so it never appears in the list of running commands.
+  escaped=$(printf '%s:%s' "$user" "$password" | sed 's/[\\"]/\\&/g')
+  printf 'user = "%s"\n' "$escaped" | curl -sS -K - --ssl-reqd --connect-timeout 20 -m 60 --retry 3 --retry-delay 20 \
+    --url "$url/$(setting SITE_DOMAIN)" --mail-from "$from" --mail-rcpt "$to" --upload-file "$text"
+  local code=$?
+  rm -f "$text"
+  return $code
+}
+
+mode="${1:-}"
+case "$mode" in ''|email|show) ;; *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+
+check_everything
+echo "$(date -Is) ${#problems[@]} problem(s)"
+report
+
+if [ "$mode" != show ]; then
+  if [ ${#problems[@]} -gt 0 ]; then
+    report | send "Your server needs attention" || { echo "The email could not be sent" >&2; exit 2; }
+  elif [ "$mode" = email ] || [ "$(date +%u)" = 1 ]; then
+    report | send "Your server is fine" || { echo "The email could not be sent" >&2; exit 2; }
+  fi
+fi
+[ ${#problems[@]} -eq 0 ]
