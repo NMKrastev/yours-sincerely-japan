@@ -35,24 +35,22 @@
                         <option th:each="story : ${ownStories}" th:value="${story.id}" th:text="${story.title}"
                                 th:selected="${story.id == dream.storyId()}"></option>
                     </select>
-                    <button type="submit" class="btn btn-primary" th:text="${dream.cameTrueOn() == null} ? 'Yes, it came true' : 'Save the story'"></button>
+                    <div class="form-buttons">
+                        <button type="submit" class="btn btn-soft" form="not-yet" th:if="${dream.cameTrueOn() != null}">Not yet after all</button>
+                        <button type="submit" class="btn btn-primary" th:text="${dream.cameTrueOn() == null} ? 'Yes, it came true' : 'Save'"></button>
+                    </div>
                 </form>
-                <form method="post" class="mt-3" th:if="${dream.cameTrueOn() != null}" th:action="@{/dreams/{id}/came-true(id=${dream.id()})}">
+                <!--/* Its button stands next to the other one, inside the form above. */-->
+                <form method="post" id="not-yet" th:if="${dream.cameTrueOn() != null}" th:action="@{/dreams/{id}/came-true(id=${dream.id()})}">
                     <input type="hidden" name="on" value="false"/>
-                    <button type="submit" class="btn btn-sm btn-soft">Not yet after all</button>
                 </form>
             </section>
 
             <div class="dream-actions">
                 <a class="btn btn-soft" th:href="@{/dreams}">All dreams</a>
                 <a class="report-link" rel="nofollow" th:unless="${dream.mine() or dream.hidden()}" th:href="@{/report/dream/{id}(id=${dream.id()})}">Report this dream</a>
-                <details th:if="${dream.mine() or #authorization.expression('hasRole(''ADMIN'')')}">
-                    <summary class="btn btn-danger">Delete...</summary>
-                    <form th:method="DELETE" th:action="@{/dreams/{id}(id=${dream.id()})}">
-                        <p class="mt-3">This deletes the dream with its photo. It cannot be undone.</p>
-                        <button type="submit" class="btn btn-danger">Yes, delete it</button>
-                    </form>
-                </details>
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteDreamModal"
+                        th:if="${dream.mine() or #authorization.expression('hasRole(''ADMIN'')')}">Delete dream</button>
             </div>
         </div>
     </main>
@@ -60,6 +58,11 @@
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
+
+<!-- Only the writer or an admin can delete, so only they get this form -->
+<th:block th:if="${dream.mine() or #authorization.expression('hasRole(''ADMIN'')')}">
+    <div th:replace="~{fragments/modal-delete-dream.html :: modal-delete-dream}"></div>
+</th:block>
 
 <script th:src="@{/js/inPlace.js}"></script>
 

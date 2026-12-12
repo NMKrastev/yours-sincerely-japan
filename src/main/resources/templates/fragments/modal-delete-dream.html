@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="modal-delete-dream">
+    <div class="modal fade" id="deleteDreamModal" tabindex="-1" aria-labelledby="deleteDreamModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="deleteDreamModalLabel">Delete dream</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="|Are you sure you want to delete ${dream.mine() ? 'your' : dream.writer() + '''s'} dream${dream.pictureId() == null ? '' : ' and its photo'}? This cannot be undone.|"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>
+                    <form th:action="@{/dreams/{id}(id=${dream.id()})}" th:method="DELETE">
+                        <button type="submit" class="btn btn-primary">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
