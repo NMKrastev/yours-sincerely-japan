@@ -55,7 +55,7 @@
                                     </div>
                                     <p class="posted-by">Posted by:
                                         <th:block th:text="${article.user.fullName}"></th:block> on
-                                        <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block></p>
+                                        <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
                                 </div>
                                 <div class="article-content">
                                     <div class="article-text">

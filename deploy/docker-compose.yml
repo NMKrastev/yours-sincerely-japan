@@ -1,9 +1,17 @@
 # Runs the site on the server: MySQL, the app, and Caddy for HTTPS.
 # Secrets and settings come from the .env file next to this file (see .env.example); it is never committed.
 
+# Container logs rotate at 10 MB, three files each, so they can never fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: mysql:8.4
+    logging: *logging
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: yours_sincerely_japan
@@ -20,6 +28,7 @@ services:
 
   app:
     image: ghcr.io/nmkrastev/yours-sincerely-japan:${APP_TAG:-latest}
+    logging: *logging
     restart: unless-stopped
     env_file: .env
     environment:
@@ -36,6 +45,7 @@ services:
 
   caddy:
     image: caddy:2
+    logging: *logging
     restart: unless-stopped
     ports:
       - "80:80"
