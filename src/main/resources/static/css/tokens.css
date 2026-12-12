@@ -1,6 +1,7 @@
 /*
  * The "Letters" look in one place: colours and fonts. Every other stylesheet uses these
  * variables, so a different look starts here (and with the font link in fragments/styles.html).
+ * The night version is at the end; js/theme.js decides which one a visitor sees.
  */
 /*
  * The two Japanese display fonts draw Cyrillic letters as wide as kanji, which spaces Bulgarian
@@ -30,9 +31,25 @@
     --sky-deep: #c3dfea;
     --ink: #1b2a4a;
     --ink-soft: #3c4a68;
+    /* For text, icons and outlines. */
     --red: #bc002d;
-    --red-dark: #96001f;
+    --red-strong: #96001f;
     --navy: #24407a;
+    --placeholder: #5f6d88;
+
+    /* For areas with white text on them. */
+    --red-fill: #bc002d;
+    --red-fill-strong: #96001f;
+    --navy-fill: #24407a;
+    --navy-fill-strong: #1b2a4a;
+    --footer: #24407a;
+
+    /* Stamps and the airmail stripe are the same print day and night; only the paper dims. */
+    --print-red: #bc002d;
+    --print-navy: #24407a;
+    --stamp-paper: #ffffff;
+    --stamp-edge: #c3dfea;
+
     --line: #c3dfea;
     --field-line: #6f82a3;
 
@@ -46,8 +63,8 @@
 
     /* The striped edge of an airmail envelope. */
     --airmail: repeating-linear-gradient(115deg,
-            var(--red) 0 26px, var(--paper) 26px 46px,
-            var(--navy) 46px 72px, var(--paper) 72px 92px);
+            var(--print-red) 0 26px, var(--stamp-paper) 26px 46px,
+            var(--print-navy) 46px 72px, var(--stamp-paper) 72px 92px);
 
     /* Bootstrap reads these. */
     --bs-body-font-family: var(--font-text);
@@ -56,8 +73,43 @@
     --bs-body-color: var(--ink);
     --bs-body-bg: var(--sky);
     --bs-secondary-bg: var(--sky);
+    --bs-border-color: var(--line);
     --bs-link-color: var(--red);
     --bs-link-color-rgb: 188, 0, 45;
-    --bs-link-hover-color: var(--red-dark);
+    --bs-link-hover-color: var(--red-strong);
     --bs-link-hover-color-rgb: 150, 0, 31;
+}
+
+/*
+ * Night: Kyoto at dusk. Plum-black paper, warm light text, and the red lifted to coral,
+ * because the brand red is too dark to read on dark paper.
+ */
+[data-bs-theme="dark"] {
+    --paper: #2e1d23;
+    --sky: #1d1216;
+    --sky-deep: #3d272f;
+    --ink: #fbe6e1;
+    --ink-soft: #e0c3bf;
+    --line: #513540;
+    --field-line: #a88790;
+
+    --red: #f9a08c;
+    --red-strong: #ffc2b3;
+    --navy: #f2c4b8;
+    --placeholder: #bd9ea0;
+
+    --red-fill: #c2321a;
+    --red-fill-strong: #a12713;
+    --navy-fill: #6e3f50;
+    --navy-fill-strong: #824c60;
+    --footer: #130b0e;
+
+    --stamp-paper: #f3e1db;
+    --stamp-edge: #2e1d23;
+
+    --sheet-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+
+    --bs-tertiary-bg: #3d272f;
+    --bs-link-color-rgb: 249, 160, 140;
+    --bs-link-hover-color-rgb: 255, 194, 179;
 }

@@ -101,20 +101,20 @@ summary:focus-visible {
 }
 
 .btn-primary {
-    --bs-btn-bg: var(--red);
-    --bs-btn-hover-bg: var(--red-dark);
-    --bs-btn-active-bg: var(--red-dark);
-    --bs-btn-disabled-bg: var(--red);
+    --bs-btn-bg: var(--red-fill);
+    --bs-btn-hover-bg: var(--red-fill-strong);
+    --bs-btn-active-bg: var(--red-fill-strong);
+    --bs-btn-disabled-bg: var(--red-fill);
     --bs-btn-focus-shadow-rgb: 36, 64, 122;
 }
 
 .btn-navy {
     --bs-btn-color: #fff;
-    --bs-btn-bg: var(--navy);
+    --bs-btn-bg: var(--navy-fill);
     --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-bg: var(--navy-fill-strong);
     --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--ink);
+    --bs-btn-active-bg: var(--navy-fill-strong);
 }
 
 .btn-paper {
@@ -142,11 +142,11 @@ summary:focus-visible {
     --bs-btn-bg: var(--paper);
     --bs-btn-border-color: var(--red);
     --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--red);
-    --bs-btn-hover-border-color: var(--red);
+    --bs-btn-hover-bg: var(--red-fill);
+    --bs-btn-hover-border-color: var(--red-fill);
     --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--red-dark);
-    --bs-btn-active-border-color: var(--red-dark);
+    --bs-btn-active-bg: var(--red-fill-strong);
+    --bs-btn-active-border-color: var(--red-fill-strong);
 }
 
 .form-control {
@@ -168,11 +168,11 @@ summary:focus-visible {
 .form-select:focus,
 .form-check-input:focus {
     border-color: var(--navy);
-    box-shadow: 0 0 0 3px rgba(36, 64, 122, 0.25);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 30%, transparent);
 }
 
 .form-control::placeholder {
-    color: #5f6d88;
+    color: var(--placeholder);
 }
 
 .form-label,
@@ -189,8 +189,8 @@ summary:focus-visible {
 }
 
 .form-check-input:checked {
-    background-color: var(--red);
-    border-color: var(--red);
+    background-color: var(--red-fill);
+    border-color: var(--red-fill);
 }
 
 .form-check-label {
@@ -222,8 +222,9 @@ summary:focus-visible {
 }
 
 .page-item.active .page-link {
-    background: var(--navy);
-    border-color: var(--navy);
+    color: #fff;
+    background: var(--navy-fill);
+    border-color: var(--navy-fill);
 }
 
 .empty-state {

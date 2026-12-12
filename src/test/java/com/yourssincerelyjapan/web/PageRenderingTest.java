@@ -110,6 +110,15 @@ class PageRenderingTest {
                 .andExpect(content().string(not(containsString("jquery"))));
     }
 
+    /** The theme must be picked before the styles draw the page, or a dark page flashes white. */
+    @Test
+    void themeIsPickedBeforeTheStylesAndCanBeSwitched() throws Exception {
+        String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(html)
+                .containsSubsequence("<script src=\"/js/theme.js\"></script>", "/css/bootstrap.min.css", "theme-switch");
+        this.mockMvc.perform(get("/js/theme.js")).andExpect(status().isOk());
+    }
+
     @Test
     void everyLinkedStylesheetExists() throws Exception {
         String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();

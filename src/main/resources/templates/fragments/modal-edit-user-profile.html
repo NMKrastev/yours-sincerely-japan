@@ -157,7 +157,7 @@
                                 aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="text-black">
+                        <div>
                             <h6><label for="currentPassword">Current password</label></h6>
                         </div>
                         <input type="password"
@@ -166,7 +166,7 @@
                                name="currentPassword"
                                autocomplete="current-password"
                                required/>
-                        <div class="text-black pt-3">
+                        <div class="pt-3">
                             <h6><label for="password">New password</label></h6>
                         </div>
                         <input type="password"
@@ -176,7 +176,7 @@
                                autocomplete="new-password"
                                required/>
                         <div class="invalid-feedback alert alert-danger" id="password-alert"></div>
-                        <div class="text-black pt-3">
+                        <div class="pt-3">
                             <h6><label for="confirmPassword">Confirm password</label></h6>
                         </div>
                         <input type="password"
@@ -185,7 +185,7 @@
                                name="confirmPassword"
                                autocomplete="new-password"
                                required/>
-                        <p class="text-muted small mt-3 mb-0">
+                        <p class="text-body-secondary small mt-3 mb-0">
                             8–20 characters with a lower case letter, an upper case letter, a number and one of
                             ! @ # % &amp; $ *. Other devices signed in to your account will be signed out.
                         </p>
@@ -216,12 +216,12 @@
                                 data-bs-dismiss="modal"
                                 aria-label="Close"></button>
                     </div>
-                    <div class="modal-body text-black">
+                    <div class="modal-body">
                         <p>
                             This permanently deletes your account, your stories with their photos and comments,
                             your comments on other stories and your profile picture. It can't be undone.
                         </p>
-                        <p class="small text-muted">
+                        <p class="small text-body-secondary">
                             Want a copy first? <a th:href="@{/users/profile/export}" download>Download your data</a>.
                         </p>
                         <h6><label for="deleteAccountPassword">Your password</label></h6>
