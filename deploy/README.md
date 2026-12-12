@@ -147,6 +147,27 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 - Restart: `docker compose restart app`
 - Roll back to an earlier version: set `APP_TAG` in `.env` to an older commit SHA, then `docker compose up -d`
 
+## Prepared stories
+
+The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
+
+Each story is a folder, and they are posted in name order (`01-...`, `02-...`). A folder holds its photos (JPEG or PNG, the first by name is the cover) and a `story.txt`:
+
+```
+Title: The station with no way out
+Category: Travel
+
+The story, as plain text.
+```
+
+Send a folder of prepared stories from your computer, not right at 10:00 or 22:00:
+
+```bash
+COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'
+```
+
+Posted stories move to `story-queue/posted`. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
+
 ## Backups
 
 The database lives only on the server. Add a nightly dump with `crontab -e`:
