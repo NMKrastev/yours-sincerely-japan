@@ -16,3 +16,10 @@ docker compose exec -T app tar czf - -C /data/media . > ~/backups/media-$day.tar
 mv ~/backups/media-$day.tar.gz.part ~/backups/media-$day.tar.gz
 
 echo "$(date -Is) backup done: $(du -h ~/backups/yours-sincerely-japan-$day.sql.gz ~/backups/media-$day.tar.gz | awk '{print $2" "$1}' | tr '\n' ' ')"
+
+# Encrypted copy to another place, once set up with ./offsite.sh setup.
+if [ -f .offsite.env ]; then
+  ./offsite.sh backup
+else
+  echo "$(date -Is) no off-server copy: not set up (./offsite.sh setup)"
+fi
