@@ -1,4 +1,5 @@
 .admin-table {
+    position: relative; /* keeps the buttons' hidden names inside, or they widen the page on a phone */
     overflow-x: auto;
     padding: 1rem;
     background: var(--paper);
