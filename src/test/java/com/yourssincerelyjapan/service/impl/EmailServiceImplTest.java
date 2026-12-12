@@ -121,7 +121,10 @@ class EmailServiceImplTest {
 
         ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
         verify(emailRepository).save(saved.capture());
-        assertThat(saved.getValue().getEmailContent()).isEqualTo(text.replace("\r\n", "\n"));
+        // The saved copy is the plain text without the secret link.
+        assertThat(saved.getValue().getEmailContent())
+                .isEqualTo(text.replace("\r\n", "\n").replace(link, "[link removed from the saved copy]"))
+                .doesNotContain("tok-123");
         assertThat(saved.getValue().getEmailContent().length()).isLessThan(5000);
     }
 
@@ -186,5 +189,22 @@ class EmailServiceImplTest {
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(message.getSubject()).isEqualTo("Your password was changed");
         assertThat(partOfType(message, "text/plain")).contains("https://yourssincerelyjapan.com/contacts");
+    }
+
+    @Test
+    void passwordResetEmailHasTheLinkButTheSavedCopyDoesNot() throws Exception {
+
+        emailService.sendPasswordResetLink("Ana", "ana@example.com", "secret-abc");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Reset your password");
+        assertThat(partOfType(message, "text/plain"))
+                .contains("https://yourssincerelyjapan.com/users/password/reset?token=secret-abc");
+        assertThat(partOfType(message, "text/html"))
+                .contains("href=\"https://yourssincerelyjapan.com/users/password/reset?token=secret-abc\"");
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emailRepository).save(saved.capture());
+        assertThat(saved.getValue().getEmailContent()).doesNotContain("secret-abc").contains("[link removed");
     }
 }
