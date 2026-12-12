@@ -1,0 +1,108 @@
+package com.yourssincerelyjapan.storyqueue;
+
+import com.yourssincerelyjapan.model.dto.ArticleDTO;
+import com.yourssincerelyjapan.service.ArticleService;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+class StoryQueuePublisherTest {
+
+    private static final String AUTHOR = "author@test.bg";
+    private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
+
+    @TempDir
+    private Path queue;
+    private ArticleService articleService;
+    private StoryQueuePublisher publisher;
+
+    @BeforeEach
+    void setUp() {
+        this.articleService = mock(ArticleService.class);
+        this.publisher = publisherFor(AUTHOR);
+    }
+
+    @Test
+    void postsOneStoryPerRunInNameOrder() throws IOException {
+        story("02-second", "Title: Second\nCategory: Food\n\nThe second story is long enough.");
+        story("01-first", "Title: First\nCategory: Travel, Tips\n\nFirst paragraph, long enough.\n\nSecond paragraph.\n");
+        Files.write(this.queue.resolve("waiting/01-first/photo-2.jpg"), new byte[]{2});
+        Files.write(this.queue.resolve("waiting/01-first/photo-1.jpg"), new byte[]{1});
+        Files.write(this.queue.resolve("waiting/01-first/.DS_Store"), new byte[]{9});
+
+        assertThat(this.publisher.publishNext()).isTrue();
+
+        final ArgumentCaptor<ArticleDTO> posted = ArgumentCaptor.forClass(ArticleDTO.class);
+        verify(this.articleService, times(1)).createArticle(posted.capture(), eq(AUTHOR));
+        assertThat(posted.getValue().getTitle()).isEqualTo("First");
+        assertThat(posted.getValue().getSelected()).containsExactly("TRAVEL", "TIPS");
+        assertThat(posted.getValue().getContent()).isEqualTo("First paragraph, long enough.\n\nSecond paragraph.");
+        assertThat(posted.getValue().getUploadImages())
+                .extracting(MultipartFile::getOriginalFilename).containsExactly("photo-1.jpg", "photo-2.jpg");
+        assertThat(this.queue.resolve("posted/01-first")).isDirectory();
+        assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+
+        assertThat(this.publisher.publishNext()).isTrue();
+        assertThat(this.publisher.publishNext()).isFalse();
+        verify(this.articleService, times(2)).createArticle(any(), any());
+    }
+
+    @Test
+    void setsAsideAStoryThatBreaksTheSiteRulesAndGoesOnWithTheNext() throws IOException {
+        story("01-long-title", "Title: " + "x".repeat(51) + "\nCategory: Food\n\nThis story is long enough.");
+        story("02-no-category", "Title: Fine\n\nThis story is long enough.");
+        story("03-good", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.publisher.publishNext()).isFalse();
+        verifyNoInteractions(this.articleService);
+        assertThat(this.queue.resolve("failed/01-long-title")).isDirectory();
+        assertThat(this.queue.resolve("failed/02-no-category")).isDirectory();
+
+        assertThat(this.publisher.publishNext()).isTrue();
+    }
+
+    @Test
+    void setsAsideAStoryTheSiteCouldNotSave() throws IOException {
+        story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+        when(this.articleService.createArticle(any(), any())).thenThrow(new IllegalArgumentException("no such user"));
+
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.queue.resolve("failed/01-story")).isDirectory();
+        assertThat(this.queue.resolve("posted/01-story")).doesNotExist();
+    }
+
+    @Test
+    void doesNothingWithoutAnAuthorOrAQueue() throws IOException {
+        assertThat(this.publisher.publishNext()).isFalse();
+
+        story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+        assertThat(publisherFor("").publishNext()).isFalse();
+        assertThat(this.queue.resolve("waiting/01-story")).isDirectory();
+        verifyNoInteractions(this.articleService);
+    }
+
+    private StoryQueuePublisher publisherFor(String author) {
+        return new StoryQueuePublisher(this.articleService, VALIDATOR,
+                new TransactionTemplate(mock(PlatformTransactionManager.class)), this.queue, author);
+    }
+
+    private void story(String folder, String text) throws IOException {
+        Files.writeString(Files.createDirectories(this.queue.resolve("waiting").resolve(folder)).resolve("story.txt"), text);
+    }
+}
