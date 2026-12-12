@@ -72,7 +72,8 @@ class NewsDataServiceImplTest {
         when(newsDataConfiguration.getHost()).thenReturn("example.com");
         when(newsDataConfiguration.getPath()).thenReturn("/news");
         when(newsDataConfiguration.getApikey()).thenReturn("api-key");
-        when(newsDataConfiguration.getCountry()).thenReturn("us");
+        when(newsDataConfiguration.getWords()).thenReturn(List.of("Japan", "Tokyo"));
+        when(newsDataConfiguration.getExcludeCategories()).thenReturn("sports");
         when(newsDataConfiguration.getLanguage()).thenReturn("en");
         doReturn(uriSpec).when(restClient).get();
         doReturn(headersSpec).when(uriSpec).uri(any(String.class), any(Map.class));
@@ -94,11 +95,11 @@ class NewsDataServiceImplTest {
 
         final FetchNewsDataDTO withoutDescription = new FetchNewsDataDTO();
         withoutDescription.setArticle_id("a1");
-        withoutDescription.setTitle("No description");
+        withoutDescription.setTitle("Japan, no description");
 
         final FetchNewsDataDTO withDescription = new FetchNewsDataDTO();
         withDescription.setArticle_id("a2");
-        withDescription.setTitle("With description");
+        withDescription.setTitle("Tokyo, with description");
         withDescription.setDescription("Tokyo news…");
 
         stubNewsApi(new FetchNewsDataWrapperDTO(List.of(withoutDescription, withDescription)));
@@ -136,6 +137,28 @@ class NewsDataServiceImplTest {
     }
 
     @Test
+    void fetchNewsAsksForNewsAboutJapanAndSavesNothingElse() {
+
+        final FetchNewsDataDTO football = article("football");
+        football.setTitle("Inter Milan defender dropped from squad");
+        final FetchNewsDataDTO noTitle = article("no-title");
+        noTitle.setTitle(null);
+        final FetchNewsDataDTO tokyo = article("tokyo");
+        tokyo.setTitle("Snow in TOKYO");
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(football, noTitle, tokyo)));
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of());
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(new NewsData());
+
+        newsDataService.fetchNews();
+
+        verify(uriSpec).uri(argThat((String url) -> url.contains("&qInTitle={words}") && !url.contains("country")),
+                argThat((Map<String, ?> values) -> "Japan OR Tokyo".equals(values.get("words"))));
+        verify(newsDataMapper, times(1)).newsDataDtoToNewsData(tokyo);
+        verify(newsDataRepository).saveAll(argThat(saved -> ((List<?>) saved).size() == 1));
+    }
+
+    @Test
     void fetchNewsDropsArticlesOlderThanKeepDaysAndDeletesOldNews() {
 
         stubNewsApi(new FetchNewsDataWrapperDTO(List.of(article("ancient"))));
@@ -155,6 +178,7 @@ class NewsDataServiceImplTest {
     private static FetchNewsDataDTO article(String id) {
         final FetchNewsDataDTO dto = new FetchNewsDataDTO();
         dto.setArticle_id(id);
+        dto.setTitle("A day in Japan");
         dto.setDescription("Text");
         return dto;
     }
@@ -166,7 +190,8 @@ class NewsDataServiceImplTest {
         when(newsDataConfiguration.getHost()).thenReturn("example.com");
         when(newsDataConfiguration.getPath()).thenReturn("/news");
         when(newsDataConfiguration.getApikey()).thenReturn("api-key");
-        when(newsDataConfiguration.getCountry()).thenReturn("jp");
+        when(newsDataConfiguration.getWords()).thenReturn(List.of("Japan", "Tokyo"));
+        when(newsDataConfiguration.getExcludeCategories()).thenReturn("sports");
         when(newsDataConfiguration.getLanguage()).thenReturn("en");
         doReturn(uriSpec).when(restClient).get();
         doReturn(headersSpec).when(uriSpec).uri(any(String.class), any(Map.class));
@@ -177,7 +202,7 @@ class NewsDataServiceImplTest {
     @Test
     void getLatestNews() {
 
-        when(newsDataRepository.findTop10ByOrderByIdDesc()).thenReturn(List.of(new NewsData()));
+        when(newsDataRepository.findTop10ByOrderByCreatedOnDesc()).thenReturn(List.of(new NewsData()));
 
         // Mock newsDataMapper newsDataToNewsDataDto method
         when(newsDataMapper.newsDataToNewsDataDto(any(NewsData.class))).thenReturn(new NewsDataDTO());

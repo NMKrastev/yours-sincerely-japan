@@ -3,10 +3,12 @@ package com.yourssincerelyjapan.service;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.Category;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface ArticleService {
@@ -25,6 +27,9 @@ public interface ArticleService {
 
     /** Up to three other stories to read next: from the story's first category, then the newest ones. */
     List<GetArticleDTO> findMoreStories(Long id);
+
+    /** The three newest stories in any of these categories. */
+    List<GetArticleDTO> findNewestStories(Collection<CategoryEnum> categories);
 
     Page<GetArticleDTO> findUserArticles(Pageable pageable, UserDetails principal);
 

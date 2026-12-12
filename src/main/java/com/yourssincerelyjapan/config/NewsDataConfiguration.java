@@ -6,6 +6,8 @@ import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.List;
+
 @Getter
 @Setter
 @ToString
@@ -17,7 +19,9 @@ public class NewsDataConfiguration {
     private String host;
     private String path;
     private String apikey;
-    private String country;
+    /** News is about Japan when its title has one of these words. Joined with " OR " they may have 100 characters. */
+    private List<String> words = List.of();
+    private String excludeCategories;
     private String language;
     private String image;
     private String timeframe;

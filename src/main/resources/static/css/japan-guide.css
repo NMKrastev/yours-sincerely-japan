@@ -1,4 +1,4 @@
-/* The fixed pages about Japan: regions, seasons, manners, phrases, good to know. */
+/* The fixed pages about Japan: regions, seasons, manners, phrases, good to know, history. */
 .guide {
     line-height: 1.7;
 }
@@ -20,6 +20,30 @@
     margin: 0;
     font-size: 1.15rem;
     color: var(--ink-soft);
+}
+
+.guide-photo {
+    margin: 0 0 2rem;
+}
+
+.guide-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: cover;
+    background: var(--sky);
+}
+
+.guide-photo figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.guide-credit {
+    white-space: nowrap;
 }
 
 .guide h2 {

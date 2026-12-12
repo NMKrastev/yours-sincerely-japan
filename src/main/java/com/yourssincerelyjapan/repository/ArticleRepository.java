@@ -5,11 +5,13 @@ import org.springframework.data.jpa.repository.Query;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -34,6 +36,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("select a from Article a join a.categories c left join a.user u "
             + "where c = :category and (u is null or u.postsHidden = false) order by a.createdOn desc limit 10")
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(@Param("category") Category category);
+
+    /** The three newest stories in any of these categories; a story in two of them comes once. */
+    @Query("select a from Article a left join a.user u where (u is null or u.postsHidden = false) "
+            + "and exists (select c.id from Article b join b.categories c where b = a and c.name in :categories) "
+            + "order by a.createdOn desc limit 3")
+    List<Article> findNewestInCategories(@Param("categories") Collection<CategoryEnum> categories);
 
     @Query("select count(a) > 0 from Article a join a.pictures p where p.id = :pictureId and a.user.postsHidden = true")
     boolean isPictureHidden(@Param("pictureId") Long pictureId);

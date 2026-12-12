@@ -188,6 +188,20 @@ class PageRenderingTest {
         org.assertj.core.api.Assertions.assertThat(found).isEqualTo(7);
     }
 
+    @Test
+    void guidesShowTheirPhotoAndTheNewestFittingStories() throws Exception {
+        for (String guide : List.of("regions", "seasons", "manners", "phrases", "good-to-know", "history")) {
+            final String photo = "/images/guide-" + guide + ".jpg";
+            this.mockMvc.perform(get(photo)).andExpect(status().isOk());
+            this.mockMvc.perform(get("/japan/" + guide))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<img src=\"" + photo + "\"")));
+        }
+        // A travel and food story: it fits the regions, but not the phrases.
+        this.mockMvc.perform(get("/japan/regions")).andExpect(content().string(containsString(this.travelTitle)));
+        this.mockMvc.perform(get("/japan/phrases")).andExpect(content().string(not(containsString(this.travelTitle))));
+    }
+
     /** Screen reader users jump between headings, and the keyboard's first stop is a way past the menu. */
     @Test
     void pagesCanBeUsedWithAKeyboardAndAScreenReader() throws Exception {
