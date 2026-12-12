@@ -1,7 +1,9 @@
 package com.yourssincerelyjapan.storyqueue;
 
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
+import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.service.ArticleService;
+import com.yourssincerelyjapan.service.UserService;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,11 +32,14 @@ class StoryQueuePublisherTest {
     @TempDir
     private Path queue;
     private ArticleService articleService;
+    private UserService userService;
     private StoryQueuePublisher publisher;
 
     @BeforeEach
     void setUp() {
         this.articleService = mock(ArticleService.class);
+        this.userService = mock(UserService.class);
+        when(this.userService.findUserByEmail(AUTHOR)).thenReturn(Optional.of(new User()));
         this.publisher = publisherFor(AUTHOR);
     }
 
@@ -80,7 +86,7 @@ class StoryQueuePublisherTest {
     @Test
     void setsAsideAStoryTheSiteCouldNotSave() throws IOException {
         story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
-        when(this.articleService.createArticle(any(), any())).thenThrow(new IllegalArgumentException("no such user"));
+        when(this.articleService.createArticle(any(), any())).thenThrow(new IllegalArgumentException("could not save"));
 
         assertThat(this.publisher.publishNext()).isFalse();
         assertThat(this.queue.resolve("failed/01-story")).isDirectory();
@@ -97,8 +103,18 @@ class StoryQueuePublisherTest {
         verifyNoInteractions(this.articleService);
     }
 
+    @Test
+    void keepsTheStoriesWaitingWhileTheAuthorHasNoAccount() throws IOException {
+        story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+
+        assertThat(publisherFor("missing@test.bg").publishNext()).isFalse();
+
+        assertThat(this.queue.resolve("waiting/01-story")).isDirectory();
+        verifyNoInteractions(this.articleService);
+    }
+
     private StoryQueuePublisher publisherFor(String author) {
-        return new StoryQueuePublisher(this.articleService, VALIDATOR,
+        return new StoryQueuePublisher(this.articleService, this.userService, VALIDATOR,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), this.queue, author);
     }
 

@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.storyqueue;
 
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.service.ArticleService;
+import com.yourssincerelyjapan.service.UserService;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -31,15 +32,18 @@ public class StoryQueuePublisher {
     private static final Logger LOGGER = LoggerFactory.getLogger(StoryQueuePublisher.class);
 
     private final ArticleService articleService;
+    private final UserService userService;
     private final Validator validator;
     private final TransactionTemplate transaction;
     private final Path queue;
     private final String author;
 
-    public StoryQueuePublisher(ArticleService articleService, Validator validator, TransactionTemplate transaction,
+    public StoryQueuePublisher(ArticleService articleService, UserService userService, Validator validator,
+                               TransactionTemplate transaction,
                                @Value("${yours.sincerely.japan.story-queue.dir:media/story-queue}") Path queue,
                                @Value("${yours.sincerely.japan.story-queue.author:}") String author) {
         this.articleService = articleService;
+        this.userService = userService;
         this.validator = validator;
         this.transaction = transaction;
         this.queue = queue;
@@ -56,7 +60,15 @@ public class StoryQueuePublisher {
 
         try {
             final Optional<Path> next = next();
-            return next.isPresent() && publish(next.get());
+            if (next.isEmpty()) {
+                return false;
+            }
+            // Every story would fail the same way, so they wait until the account is there.
+            if (this.userService.findUserByEmail(this.author).isEmpty()) {
+                LOGGER.error("Prepared stories are waiting: no account has the email in STORY_QUEUE_AUTHOR");
+                return false;
+            }
+            return publish(next.get());
         } catch (IOException e) {
             LOGGER.error("The story queue could not be read: {}", e.toString());
             return false;
