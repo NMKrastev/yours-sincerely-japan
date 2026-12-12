@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.service.MediaService;
@@ -32,16 +33,16 @@ public class MediaController {
 
     /** The large version: article pages, share previews. */
     @GetMapping("/articles/{id}")
-    public ResponseEntity<byte[]> articlePicture(@PathVariable("id") Long id) {
+    public ResponseEntity<byte[]> articlePicture(@PathVariable("id") Long id, HttpServletRequest request) {
 
-        return toResponse(this.mediaService.getArticlePicture(id, ImageSize.LARGE));
+        return this.articlePicture(id, ImageSize.LARGE, request);
     }
 
     /** The card version (640 px): article lists. */
     @GetMapping("/articles/{id}/thumb")
-    public ResponseEntity<byte[]> articleThumbnail(@PathVariable("id") Long id) {
+    public ResponseEntity<byte[]> articleThumbnail(@PathVariable("id") Long id, HttpServletRequest request) {
 
-        return toResponse(this.mediaService.getArticlePicture(id, ImageSize.THUMB));
+        return this.articlePicture(id, ImageSize.THUMB, request);
     }
 
     /** The large version (800 px): the profile page. */
@@ -58,12 +59,29 @@ public class MediaController {
         return toResponse(this.mediaService.getProfilePicture(id, ImageSize.SMALL));
     }
 
+    private ResponseEntity<byte[]> articlePicture(Long id, ImageSize size, HttpServletRequest request) {
+
+        if (!this.mediaService.isArticlePictureHidden(id)) {
+            return toResponse(this.mediaService.getArticlePicture(id, size), CACHE_FOREVER);
+        }
+
+        // Hidden from readers: only for admins, and never kept in a cache.
+        return request.isUserInRole("ADMIN")
+                ? toResponse(this.mediaService.getArticlePicture(id, size), CacheControl.noStore())
+                : ResponseEntity.notFound().build();
+    }
+
     private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image) {
+
+        return toResponse(image, CACHE_FOREVER);
+    }
+
+    private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image, CacheControl cacheControl) {
 
         return image
                 .map(i -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(i.contentType()))
-                        .cacheControl(CACHE_FOREVER)
+                        .cacheControl(cacheControl)
                         .body(i.data()))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

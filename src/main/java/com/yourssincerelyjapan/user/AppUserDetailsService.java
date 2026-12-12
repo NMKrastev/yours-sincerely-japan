@@ -35,7 +35,7 @@ public class AppUserDetailsService implements UserDetailsService {
 
         boolean accountNonExpired = true;
         boolean credentialsNonExpired = true;
-        boolean accountNonLocked = true;
+        boolean accountNonLocked = !user.isBlocked();
 
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),

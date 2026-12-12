@@ -23,4 +23,8 @@ public interface EmailService {
     /** To the writer: an admin removed their story or comment. */
     void sendRemovedNotice(String name, String email, String what, String reason);
 
+    void sendBlockedNotice(String name, String email, String reason, boolean postsHidden);
+
+    void sendUnblockedNotice(String name, String email);
+
 }

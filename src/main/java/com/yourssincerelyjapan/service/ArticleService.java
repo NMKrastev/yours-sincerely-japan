@@ -14,6 +14,7 @@ public interface ArticleService {
     /** Saves a new story and returns its id. */
     Long createArticle(ArticleDTO newArticleDTO, String username);
 
+    /** The story as readers see it: one whose writer's posts are hidden is "not found". */
     GetArticleDTO getSingleArticle(Long id);
 
     /** The story for its edit form. Only its author or an admin gets it. */

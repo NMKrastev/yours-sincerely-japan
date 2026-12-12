@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title='Block a member', noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page">
+        <div class="sheet sheet-reading">
+            <h1 class="mb-3" th:text="|Block ${member.fullName}|"></h1>
+            <p>They are signed out everywhere and can't sign in, write or comment. Nothing is deleted, and you can
+                unblock them at any time under <a th:href="@{/admin/users/all}">All users</a>.</p>
+
+            <form th:action="@{/admin/users/{id}/block(id=${member.id})}" th:method="POST">
+                <div class="mb-4">
+                    <label for="reason" class="form-label">Reason</label>
+                    <select class="form-select" id="reason" name="reason" required>
+                        <option value="">Choose a reason</option>
+                        <option th:each="reason : ${T(com.yourssincerelyjapan.model.enums.ReportReason).values()}"
+                                th:value="${reason.name()}" th:text="${reason.label}"></option>
+                    </select>
+                </div>
+                <fieldset class="mb-4">
+                    <legend class="form-label">Their stories and comments</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="hidePosts" id="posts-visible" value="false" checked/>
+                        <label class="form-check-label" for="posts-visible">Stay visible</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="hidePosts" id="posts-hidden" value="true"/>
+                        <label class="form-check-label" for="posts-hidden">Hide them from readers until you unblock the member</label>
+                    </div>
+                </fieldset>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" name="tellMember" id="tell-member" value="true" checked/>
+                    <label class="form-check-label" for="tell-member">Email them the reason</label>
+                </div>
+                <div class="form-buttons">
+                    <a class="btn btn-soft" th:href="@{/admin/users/all}">Cancel</a>
+                    <button type="submit" class="btn btn-danger">Block this member</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+</body>
+</html>

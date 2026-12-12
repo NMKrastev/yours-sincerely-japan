@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.config;
 
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.DisabledException;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
@@ -57,6 +60,7 @@ public class SecurityConfiguration {
                     // pages use to sign out a user they edit or delete.
                     session.sessionConcurrency(s -> s
                             .maximumSessions(-1)
+                            .expiredUrl("/users/login")
                             .sessionRegistry(sessionRegistry()));
                 })
                 .authorizeHttpRequests(
@@ -152,6 +156,29 @@ public class SecurityConfiguration {
         // This service translates the application users and roles
         // to representation which spring security understands.
         return new AppUserDetailsService(userRepository);
+    }
+
+    /**
+     * Checks the password before saying that a member is blocked (Spring's default says so first), so nobody can
+     * find out whose account is blocked by trying email addresses.
+     */
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+                                                            PasswordEncoder passwordEncoder) {
+
+        final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPreAuthenticationChecks(user -> {
+            if (!user.isEnabled()) {
+                throw new DisabledException("The email address is not confirmed");
+            }
+        });
+        provider.setPostAuthenticationChecks(user -> {
+            if (!user.isAccountNonLocked()) {
+                throw new LockedException("The member is blocked");
+            }
+        });
+        return provider;
     }
 
     /** Announces sign-in successes and failures, which the sign-in limits count. */

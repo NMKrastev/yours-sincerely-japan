@@ -17,6 +17,9 @@
         <div class="alert alert-success story-posted" role="status" th:if="${storyPosted}"
              th:data-draft="|story-draft-${#authentication.name.hashCode()}|">Your story is posted. Thank you for writing!</div>
 
+        <div class="alert alert-warning report-sent" role="status" th:if="${article.user != null and article.user.postsHidden}">
+            Only admins can see this story, because its writer is blocked.</div>
+
         <article class="sheet story-sheet" th:with="category=*{#lists.isEmpty(categories) ? null : categories[0].name}">
 
             <header class="story-head">
@@ -87,7 +90,7 @@
                     <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
                     <span class="share-label">Share</span>
                 </button>
-                <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}"
+                <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}" th:if="${article.user == null or !article.user.postsHidden}"
                    th:unless="${#authentication != null and article.user != null and article.user.email == #authentication.name}">Report this story</a>
                 <th:block sec:authorize="hasRole('USER')">
                     <div th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
@@ -118,7 +121,7 @@
                         </span>
                     </p>
                     <p class="comment-words" th:text="${comment.commentContent}"></p>
-                    <a class="report-link" rel="nofollow" th:href="@{/report/comment/{id}(id=${comment.id})}"
+                    <a class="report-link" rel="nofollow" th:href="@{/report/comment/{id}(id=${comment.id})}" th:if="${article.user == null or !article.user.postsHidden}"
                        th:unless="${#authentication != null and comment.user != null and comment.user.email == #authentication.name}">Report<span class="visually-hidden" th:text="| this comment by ${comment.user?.fullName}|"></span></a>
 
                     <th:block sec:authorize="hasRole('USER')">

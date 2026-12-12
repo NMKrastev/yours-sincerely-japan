@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.utils.SecurityUtils;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
@@ -47,6 +48,7 @@ public class ArticleController {
                                        @SessionAttribute(value = "badCommentEditContent", required = false) boolean badCommentEditContent,
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
                                        HttpServletRequest request,
+                                       @AuthenticationPrincipal UserDetails principal,
                                        @PageableDefault(size = 5) Pageable pageable) {
 
         // Only an existing session: asking Spring for an HttpSession parameter would create one for every visitor.
@@ -69,7 +71,10 @@ public class ArticleController {
             session.removeAttribute("commentId");
         }
 
-        final GetArticleDTO article = this.articleService.getSingleArticle(id);
+        // Admins also see stories that are hidden from readers.
+        final GetArticleDTO article = SecurityUtils.isAdmin(principal)
+                ? this.articleService.getArticleToEdit(id, principal)
+                : this.articleService.getSingleArticle(id);
         final Page<GetCommentDTO> comments = this.commentService.getArticleComments(pageable, id);
 
         modelAndView.addObject("article", article);
