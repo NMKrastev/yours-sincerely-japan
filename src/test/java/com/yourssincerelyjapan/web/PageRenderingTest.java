@@ -105,7 +105,7 @@ class PageRenderingTest {
     void pagesLinkTheirStylesheetsDirectlyAndNeedNoJquery() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/bootstrap.min.css\"/>")))
-                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/responsive.css\"/>")))
+                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/tokens.css\"/>")))
                 .andExpect(content().string(not(containsString("site.css"))))
                 .andExpect(content().string(not(containsString("jquery"))));
     }
@@ -125,10 +125,10 @@ class PageRenderingTest {
     @Test
     void homePageWelcomesVisitorsAndInvitesThemToJoin() throws Exception {
         this.mockMvc.perform(get("/"))
-                .andExpect(content().string(containsString("Share your Japan")))
+                .andExpect(content().string(containsString("Write home about Japan")))
                 .andExpect(content().string(containsString("Join and share your story")))
                 .andExpect(content().string(not(containsString("Write your story"))))
-                .andExpect(content().string(containsString("Latest stories")))
+                .andExpect(content().string(containsString("Just arrived")))
                 .andExpect(content().string(not(containsString("No stories yet"))));
     }
 
@@ -345,9 +345,12 @@ class PageRenderingTest {
     }
 
     @Test
-    void homePageCategoriesFollowTheNewestArticleAndDropEmptyOnes() throws Exception {
-        final Article workArticle = saveArticle("Office life " + UUID.randomUUID(), CategoryEnum.WORK);
-        assertEquals(CategoryEnum.WORK, latestCategoryNames().get(0));
+    void homePageShowsTheNewestStoriesAndDropsDeletedOnes() throws Exception {
+        final Article workArticle = saveArticle("Office life " + UUID.randomUUID().toString().substring(0, 8), CategoryEnum.WORK);
+
+        this.mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(workArticle.getTitle())));
 
         this.mockMvc.perform(delete("/articles/delete/" + workArticle.getId())
                         .with(user(this.author.getEmail()).roles("USER"))
@@ -356,11 +359,30 @@ class PageRenderingTest {
                 .andExpect(redirectedUrl("/"));
 
         assertTrue(this.articleRepository.findById(workArticle.getId()).isEmpty());
-        assertFalse(latestCategoryNames().contains(CategoryEnum.WORK));
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(not(containsString(workArticle.getTitle()))));
     }
 
-    private List<CategoryEnum> latestCategoryNames() {
-        return this.categoryRepository.findFiveLatestCategories().stream().map(Category::getName).toList();
+    @Test
+    void storyCardsCarryTheirCategoryStamp() throws Exception {
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(content().string(containsString("stamp-travel")))
+                .andExpect(content().string(containsString("旅")));
+    }
+
+    @Test
+    void storyPageIsSignedByItsAuthorAndHidesAnEmptyPhotoBox() throws Exception {
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(containsString("Yours sincerely,<br/>" + this.author.getFullName())))
+                .andExpect(content().string(containsString("articlePicturesCarousel")));
+
+        final Article noPhoto = saveArticle("No photo " + UUID.randomUUID().toString().substring(0, 8), CategoryEnum.LIFE);
+        this.transactionTemplate.executeWithoutResult(status ->
+                this.articleRepository.findById(noPhoto.getId()).orElseThrow().getPictures().clear());
+
+        this.mockMvc.perform(get("/articles/single-article/" + noPhoto.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("articlePicturesCarousel"))));
     }
 
     @Test
@@ -430,10 +452,10 @@ class PageRenderingTest {
 
     @Test
     void newArticleFormIsOnlyForSignedInUsers() throws Exception {
-        this.mockMvc.perform(get("/"))
+        this.mockMvc.perform(get("/categories/travel"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"new-post-form\""))));
 
-        this.mockMvc.perform(get("/").with(user(this.author.getEmail()).roles("USER")))
+        this.mockMvc.perform(get("/categories/travel").with(user(this.author.getEmail()).roles("USER")))
                 .andExpect(content().string(containsString("id=\"new-post-form\"")));
     }
 

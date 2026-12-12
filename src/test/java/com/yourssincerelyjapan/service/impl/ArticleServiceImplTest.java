@@ -67,6 +67,15 @@ class ArticleServiceImplTest {
     }
 
     @Test
+    void findLatestStoriesReturnsTheNewestFirst() {
+
+        when(articleRepository.findTop6ByOrderByCreatedOnDesc()).thenReturn(java.util.List.of(new Article()));
+        when(articleMapper.articleToGetArticleDto(any(Article.class))).thenReturn(createTestGetArticleDTO());
+
+        org.junit.jupiter.api.Assertions.assertEquals(1, articleService.findLatestStories().size());
+    }
+
+    @Test
     void createArticle() {
 
         ArticleDTO articleDTO = createTestArticleDTO();

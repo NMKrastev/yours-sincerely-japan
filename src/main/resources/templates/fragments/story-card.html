@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* One category's postage stamp. Decorative: pages name the category in words as well. Pass: category, size ('' or 'stamp-large'). */-->
+<span class="stamp" aria-hidden="true" th:fragment="stamp(category, size)"
+      th:classappend="|${@categoryStamps.cssClass(category)} ${size}|"><span class="stamp-face" lang="ja" th:text="${@categoryStamps.kanji(category)}">旅</span></span>
+
+<!--/* A story in a list. Pass: article (GetArticleDTO). */-->
+<article class="story-card" th:fragment="story-card(article)"
+         th:with="photo=${#lists.isEmpty(article.pictures) ? null : article.pictures[0]},
+                  category=${#lists.isEmpty(article.categories) ? null : article.categories[0].name}">
+    <!--/* The title next to it says what this is, so the photo needs no text of its own. */-->
+    <img class="story-card-photo" loading="lazy" alt="" th:if="${photo != null}"
+         th:src="@{/media/articles/{id}/thumb(id=${photo.id})}"/>
+    <p class="story-card-note" th:unless="${photo != null}" th:text="${@pageMeta.excerpt(article.content)}"></p>
+    <div class="story-card-body">
+        <div class="story-card-text">
+            <h3 class="story-card-title"><a th:href="@{/articles/single-article/{id}(id=${article.id})}" th:text="${article.title}"></a></h3>
+            <p class="story-card-excerpt" th:if="${photo != null}" th:text="${@pageMeta.excerpt(article.content)}"></p>
+            <p class="story-card-from">
+                <img class="avatar" loading="lazy" alt="" th:if="${article.user.profilePicture != null}"
+                     th:src="@{/media/profiles/{id}/small(id=${article.user.profilePicture.id})}"/>
+                <span>
+                    <th:block th:text="${article.user.fullName}"></th:block> ·
+                    <th:block th:if="${category != null}"><th:block th:text="${#strings.capitalize(#strings.toLowerCase(category))}"></th:block> ·</th:block>
+                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time>
+                </span>
+            </p>
+        </div>
+        <span th:replace="~{fragments/story-card.html :: stamp(${category}, '')}"></span>
+    </div>
+</article>
+
+</body>
+</html>

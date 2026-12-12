@@ -1,98 +1,35 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head(title='My articles', noindex=true)}"></head>
+<head th:replace="~{fragments/head.html :: head(title='My stories', noindex=true)}"></head>
 
 <body>
 <div class="site">
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main-user-posts">
-        <main class="user-posts-site-content">
-            <div class="mt-2 mb-4 pb-2 border-bottom border-3 border-danger-subtle">
-                <h2 class="fst-italic">My articles</h2>
-            </div>
+    <main class="page">
 
-            <th:block th:if="${!#lists.isEmpty(userArticles.getContent())}">
-                <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
+        <div class="page-title">
+            <h1>My stories</h1>
+        </div>
+
+        <div class="story-grid">
+            <th:block th:each="article : ${userArticles}">
+                <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
             </th:block>
+        </div>
 
-            <div class="user-posts-main-section-content">
+        <!--/* th:replace runs before th:if, so the conditions sit on wrappers. */-->
+        <th:block th:if="${userArticles.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
+        </th:block>
 
-                <section class="user-posts-section-category">
+        <th:block th:if="${#lists.isEmpty(userArticles.getContent())}">
+            <div th:replace="~{fragments/empty-state.html :: empty-state(title='You haven\'t written a story yet', text='Your trip, a tip, a favourite place or the place you dream of: it all counts. Share your first story.')}"></div>
+        </th:block>
 
-                    <div class="article-container">
-
-                        <article th:each="article, articleStat : ${userArticles}" th:object="${article}">
-
-                            <h4 class="article-title">
-                                <a th:href="@{/articles/single-article/{id}(id=${article.id})}">
-                                    <th:block th:text="*{title}"></th:block>
-                                </a>
-                            </h4>
-
-                            <p class="posted-by pt-3">Posted on:
-                                <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time>
-                            </p>
-
-                            <div class="article-content">
-                                <div class="article-text">
-                                    <p class="text-start">
-                                        <th:block th:text="${#strings.abbreviate(article.content, 150)}"></th:block>
-                                        <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
-                                    </p>
-
-                                    <div th:id="'myArticleCarousel_' + ${articleStat.index}" class="carousel slide carousel-fade p-4">
-
-                                        <div class="carousel-inner">
-                                            <div class="carousel-item fullscreen-image"
-                                                 th:each="picture, pictureStat : *{pictures}"
-                                                 th:classappend="${pictureStat.index == 0} ? 'active' : ''">
-                                                <img loading="lazy" th:src="@{/media/articles/{id}(id=${picture.id})}"
-                                                     th:alt="${picture.name}" class="d-block w-100">
-                                            </div>
-
-                                            <div class="carousel-indicators">
-                                                <button type="button" data-bs-target="#myArticleCarouselIndicators"
-                                                        th:each="picture, pictureStat : *{pictures}"
-                                                        th:data-bs-slide-to="${pictureStat.index}" class="active" aria-current="true"
-                                                        th:aria-label="'Slide ' + ${pictureStat.index + 1}"></button>
-                                            </div>
-                                        </div>
-
-                                        <th:block th:if="*{pictures.size() > 1}">
-                                            <button class="carousel-control-prev" type="button"
-                                                    th:data-bs-target="'#myArticleCarousel_' + ${articleStat.index}" data-bs-slide="prev">
-                                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                                <span class="visually-hidden">Previous</span>
-                                            </button>
-                                            <button class="carousel-control-next" type="button"
-                                                    th:data-bs-target="'#myArticleCarousel_' + ${articleStat.index}" data-bs-slide="next">
-                                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                                <span class="visually-hidden">Next</span>
-                                            </button>
-                                        </th:block>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-
-                    </div>
-                </section>
-            </div>
-
-            <th:block th:if="${!#lists.isEmpty(userArticles.getContent())}">
-                <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
-            </th:block>
-
-            <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
-            <th:block th:if="${#lists.isEmpty(userArticles.getContent())}">
-                <div th:replace="~{fragments/empty-state.html :: empty-state(title='You haven\'t written a story yet', text='Your trip, a tip, a favourite place or the place you dream of: it all counts. Share your first story.')}"></div>
-            </th:block>
-
-        </main>
-    </div>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

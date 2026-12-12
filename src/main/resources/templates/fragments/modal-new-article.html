@@ -29,7 +29,7 @@
                       enctype="multipart/form-data" id="new-post-form">
                     <div class="modal-header">
                         <h1 class="modal-title fs-5" id="createNewPostLabel">
-                            Create new article
+                            Write a letter
                         </h1>
                         <button type="button"
                                 class="btn-close"
@@ -38,7 +38,7 @@
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="articleTitle" class="form-label">Title:</label>
+                            <label for="articleTitle" class="form-label">Title</label>
                             <input type="text"
                                     class="form-control"
                                     id="articleTitle"
@@ -47,7 +47,7 @@
                             <div class="invalid-feedback alert alert-danger" id="new-post-alert"></div>
                         </div>
                         <div class="mb-3">
-                            <label for="articleContent" class="form-label">Story:</label>
+                            <label for="articleContent" class="form-label">Story</label>
                             <textarea   class="form-control"
                                         id="articleContent"
                                         name="content"
@@ -56,11 +56,11 @@
                             <div class="invalid-feedback alert alert-danger" id="article-content-alert"></div>
                         </div>
                         <div class="mb-3">
-                            <label for="uploadImages" class="form-label">Choose images:</label>
+                            <label for="uploadImages" class="form-label">Photos</label>
                             <input class="form-control" type="file" id="uploadImages" name="uploadImages" multiple accept="image/png, image/jpeg, image/jpg image/webp">
                         </div>
                         <fieldset class="border rounded-2 p-3" id="fieldset">
-                            <legend class="float-none w-auto px-2">Categories:</legend>
+                            <legend class="float-none w-auto px-2">Categories</legend>
                             <div class="form-check form-check-inline"
                                  th:each="categoryName : ${allCategoriesNames}"
                                  th:object="${categoryName}">
@@ -77,11 +77,11 @@
 
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-soft" data-bs-dismiss="modal">
                             Close
                         </button>
                         <button type="submit" class="btn btn-primary">
-                            Create post
+                            Post your story
                         </button>
                     </div>
                 </form>

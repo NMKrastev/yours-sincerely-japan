@@ -21,7 +21,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     List<Article> findAllByUser(User user);
 
-    List<Article> findTop5ByCategoriesOrderByCreatedOnDesc(Category category);
+    List<Article> findTop6ByOrderByCreatedOnDesc();
 
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(Category category);
 

@@ -10,21 +10,19 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main" id="main-registration">
+    <main class="page">
 
-        <main class="site-registration">
+            <div class="sheet sheet-narrow letter-form">
 
-            <div class="mt-2 mb-4 pb-2 text-center border-bottom border-3 border-danger-subtle">
-                <h2>Update user info:</h2>
-            </div>
+            <h1 class="mb-4">Update user info</h1>
 
-            <form class="pb-5 mx-auto w-auto h-auto bg-blur needs-validation" id="edit-form"
+            <form class="needs-validation" id="edit-form"
                   th:action="@{/admin/users/edit/{id}(id=${userDTO.getId()})}" th:method="PATCH"
                   th:object="${userDTO}" novalidate>
 
                 <div class="form-group pb-3">
-                    <div class="label-holder text-white text-center justify-content-center">
-                        <h3><label for="fullName">Full name:</label></h3>
+                    <div class="label-holder">
+                        <label for="fullName">Full name</label>
                     </div>
                     <input type="text"
                            class="form-control"
@@ -45,8 +43,8 @@
                 </div>
 
                 <div class="form-group pb-3">
-                    <div class="label-holder text-white text-center justify-content-center">
-                        <h3><label for="email">Email:</label></h3>
+                    <div class="label-holder">
+                        <label for="email">Email</label>
                     </div>
                     <input type="text"
                            class="form-control"
@@ -64,8 +62,8 @@
                 </div>
 
                 <div class="form-group pb-3">
-                    <div class="label-holder text-white text-center justify-content-center">
-                        <h3><label>Roles:</label></h3>
+                    <div class="label-holder">
+                        <span class="form-label">Roles</span>
                     </div>
                     <fieldset id="fieldset">
                     <div class="form-check form-check-inline" th:each="role : ${allRoles}">
@@ -86,8 +84,8 @@
                 </div>
 
                 <div class="form-group pb-3">
-                    <div class="label-holder text-white text-center justify-content-center">
-                        <h3><label for="enabled">Is enabled:</label></h3>
+                    <div class="label-holder">
+                        <label for="enabled">Is enabled</label>
                     </div>
                     <select id="enabled"
                             name="enabled"
@@ -112,16 +110,16 @@
                     </div>
                 </th:block>
 
-                <div class="button-holder d-flex justify-content-center">
+                <div class="button-holder">
                     <input type="submit"
                            value="Update"
-                           class="btn btn-lg btn-primary mt-3 mb-2 border">
+                           class="btn btn-lg btn-primary mt-3">
                 </div>
 
             </form>
 
+            </div>
         </main>
-    </div>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

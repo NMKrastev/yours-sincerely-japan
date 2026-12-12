@@ -10,70 +10,62 @@
 
 <header class="site-header" th:fragment="header">
 
-    <div class="h1-container">
-        <a th:href="@{/}" class="text-decoration-none"><h1 class="header-title">Yours sincerely, Japan</h1></a>
-    </div>
+    <div class="airmail-edge" aria-hidden="true"></div>
 
-    <div class="nav-container">
+    <nav class="navbar navbar-expand-lg" aria-label="Main">
 
-        <nav class="navigation">
+        <a class="site-name" th:href="@{/}">Yours sincerely, Japan</a>
 
-            <ul>
-                <li sec:authorize="isAuthenticated()">
-                    <a href="#"><i class="fa-regular fa-user"></i></a>
-                    <ul>
-                        <li><a th:href="@{/users/profile}">Settings</a></li>
-                        <li><a th:href="@{/users/articles}">My articles</a></li>
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#siteMenu"
+                aria-controls="siteMenu" aria-expanded="false">Menu</button>
+
+        <div class="collapse navbar-collapse" id="siteMenu">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item dropdown">
+                    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Stories</button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/categories/all}">All stories</a></li>
+                        <li th:each="category : ${allCategoriesNames}" th:object="${category}">
+                            <a class="dropdown-item" th:href="@{/categories/{category}(category=*{#strings.toLowerCase(name)})}"
+                               th:text="*{#strings.capitalize(#strings.toLowerCase(name))}"></a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Japan</button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/japan/news}">News</a></li>
+                        <li><a class="dropdown-item" th:href="@{/japan/history}">History</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/users/all}">All users</a>
+                </li>
+                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                    <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">My account</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/users/articles}">My stories</a></li>
+                        <li><a class="dropdown-item" th:href="@{/users/profile}">Settings</a></li>
                         <li>
-                            <form id="logout"
-                                  th:method="POST"
-                                  th:action="@{/users/logout}">
-                                <a href="#" onclick="formLogoutSubmit()">Logout</a>
+                            <form id="logout" th:method="POST" th:action="@{/users/logout}">
+                                <button type="submit" class="dropdown-item">Sign out</button>
                             </form>
                         </li>
                     </ul>
                 </li>
-                <li sec:authorize="hasRole('ADMIN')">
-                    <a href="#">Admin</a>
-                    <ul>
-                        <li><a th:href="@{/admin/users/all}">All Users</a></li>
-                    </ul>
+                <li class="nav-item" sec:authorize="!isAuthenticated()">
+                    <a class="nav-link" th:href="@{/users/login}">Sign in</a>
                 </li>
-                <li>
-                    <a href="#">Japan</a>
-                    <ul>
-                        <li><a id="news" th:href="@{/japan/news}">News</a></li>
-                        <li><a th:href="@{/japan/history}">History</a></li>
-                    </ul>
+                <li class="nav-item nav-cta" sec:authorize="isAuthenticated()">
+                    <a class="btn btn-primary" th:href="@{/articles/new}">Write a letter</a>
                 </li>
-                <li>
-                    <a href="#" class="section">Categories</a>
-                    <ul>
-                        <li><a th:href="@{/categories/all}">All Categories</a></li>
-                        <th:block th:each="category : ${allCategoriesNames}" th:object="${category}">
-                            <li><a th:href="@{/categories/{category}(category=*{#strings.toLowerCase(name)})}"
-                                   th:text="*{#strings.capitalize(#strings.toLowerCase(name))}"></a></li>
-                        </th:block>
-                    </ul>
+                <li class="nav-item nav-cta" sec:authorize="!isAuthenticated()">
+                    <a class="btn btn-primary" th:href="@{/users/registration}">Join</a>
                 </li>
-                <li sec:authorize="isAuthenticated()"><a th:href="@{/articles/new}">New article</a></li>
-                <li sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Login</a></li>
-                <li sec:authorize="!isAuthenticated()"><a th:href="@{/users/registration}">Sign up</a></li>
-                <!--<li class="nav-item" sec:authorize="isAuthenticated()">
-                    <div class="form-inline my-2 my-lg-0 border px-3">
-                        <div class="logged-user">
-                            Welcome, <th:block sec:authentication="name"></th:block>!
-                        </div>
-                        <form th:method="POST"
-                              th:action="@{/users/logout}">
-                            <input type="submit" class="btn btn-link" value="Logout"/>
-                        </form>
-                    </div>
-                </li>-->
             </ul>
-        </nav>
-    </div>
-    <script th:src="@{/js/formLogoutSubmitButton.js}"></script>
+        </div>
+    </nav>
 </header>
 
 </body>

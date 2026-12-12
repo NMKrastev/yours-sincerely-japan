@@ -1,0 +1,201 @@
+/* Full-width bands, with the content lined up with the header. */
+.band {
+    padding: clamp(2.5rem, 6vw, 3.75rem) 0;
+}
+
+.band-inner {
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+.band-deep {
+    background: var(--sky-deep);
+}
+
+.band-deep .stamp {
+    --edge: var(--sky-deep);
+}
+
+.band-paper {
+    background: var(--paper);
+}
+
+.home-hero .band-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2rem 3rem;
+}
+
+.home-hero-text {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+
+.home-hero h1 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+    line-height: 1.08;
+}
+
+.home-hero-lead {
+    max-width: 30em;
+    margin: 0 0 1.5rem;
+    font-size: 1.2rem;
+}
+
+.home-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.postcard {
+    flex: 1.35 1 25rem;
+    min-width: 0;
+    margin: 0.75rem 0.5rem;
+    padding: 1rem;
+    background: var(--paper);
+    box-shadow: 0 24px 50px rgba(27, 42, 74, 0.25);
+    transform: rotate(2.2deg);
+}
+
+.postcard-photo {
+    display: block;
+    width: 100%;
+    height: clamp(13rem, 34vw, 26.5rem);
+    object-fit: cover;
+    object-position: 82% 50%;
+}
+
+.postcard-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 5.75rem;
+}
+
+.postcard-words {
+    font-family: var(--font-pen);
+    font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+    font-weight: 600;
+}
+
+.postcard-marks {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.postcard-marks .stamp {
+    margin: -2.75rem 0 0 -0.9rem;
+    transform: rotate(3deg);
+}
+
+.postmark {
+    width: 5.75rem;
+    height: 5.75rem;
+    color: var(--navy);
+}
+
+.category-stamps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-stamps a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.category-stamps a:hover {
+    color: var(--red);
+}
+
+.category-stamps a:hover .stamp {
+    transform: rotate(-4deg);
+}
+
+.first-lines .band-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem 2.5rem;
+}
+
+.first-lines-text {
+    flex: 1 1 18rem;
+}
+
+.first-lines-text h2 {
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+}
+
+.first-lines-text p {
+    max-width: 28em;
+    margin: 0;
+}
+
+.first-lines ul {
+    flex: 1.4 1 22rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.first-lines li a {
+    display: block;
+    padding: 1rem 0.25rem;
+    font-family: var(--font-pen);
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--navy);
+    text-decoration: none;
+    border-bottom: 2px solid var(--sky-deep);
+}
+
+.first-lines li a:hover {
+    color: var(--red);
+    border-color: var(--red);
+}
+
+@media (max-width: 575.98px) {
+    .postcard {
+        padding: 0.7rem;
+        transform: rotate(-1.4deg);
+    }
+
+    .postcard .postmark {
+        display: none;
+    }
+
+    .postcard-foot {
+        min-height: 3.5rem;
+    }
+
+    .postcard-marks .stamp {
+        width: 4.4rem;
+        height: 5.5rem;
+        margin-top: -3.25rem;
+    }
+
+    .postcard-marks .stamp-face {
+        font-size: 1.4rem;
+    }
+
+    .category-stamps {
+        justify-content: space-between;
+        gap: 1rem;
+    }
+}

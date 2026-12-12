@@ -1,0 +1,12 @@
+.admin-table {
+    overflow-x: auto;
+    padding: 1rem;
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+}
+
+.admin-table .table {
+    --bs-table-bg: var(--paper);
+    margin: 0;
+    vertical-align: middle;
+}

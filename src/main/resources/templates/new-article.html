@@ -1,24 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head(title='Write an article', noindex=true)}"></head>
+<head th:replace="~{fragments/head.html :: head(title='Write a letter', noindex=true)}"></head>
 
 <body>
 <div class="site">
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main-create-post">
-        <main class="create-post-site-content">
-            <div class="mt-2 mb-4 pb-2 fst-italic border-bottom border-3 border-danger-subtle">
-                <h2>Create new article</h2>
-            </div>
+    <main class="page">
 
-            <div class="create-post-main-section-content">
+            <div class="sheet sheet-reading">
+                <h1 class="mb-4">Write a letter</h1>
 
-                <section class="create-post-section-category">
-
-                    <div class="form-container">
 
                         <form th:method="POST" th:action="@{/articles/new}" th:object="${newArticleDTO}"
                               enctype="multipart/form-data" id="new-post-form">
@@ -29,8 +23,8 @@
                                 </div>
                             </th:block>
 
-                            <div class="mb-3 text-start">
-                                <label for="articleTitle" class="form-label text-start">Title:</label>
+                            <div class="mb-3">
+                                <label for="articleTitle" class="form-label">Title</label>
                                 <input type="text"
                                        class="form-control"
                                        id="articleTitle"
@@ -44,12 +38,12 @@
                                               th:errors="*{title}"></th:block>
                                 </div>
                             </div>
-                            <div class="mb-3 text-start">
-                                <label for="articleContent" class="form-label">Story:</label>
+                            <div class="mb-3">
+                                <label for="articleContent" class="form-label">Story</label>
                                 <textarea class="form-control"
                                           id="articleContent"
                                           name="content"
-                                          rows="5"
+                                          rows="12"
                                           th:errorclass="is-invalid"
                                           th:field="*{content}"
                                           placeholder="Your story is waiting to be told..."></textarea>
@@ -59,12 +53,12 @@
                                               th:errors="*{content}"></th:block>
                                 </div>
                             </div>
-                            <div class="mb-3 text-start">
-                                <label for="uploadImages" class="form-label">Choose images:</label>
+                            <div class="mb-3">
+                                <label for="uploadImages" class="form-label">Photos</label>
                                 <input class="form-control" type="file" id="uploadImages" name="uploadImages" multiple accept="image/png, image/jpeg, image/jpg image/webp">
                             </div>
-                            <fieldset class="border rounded-2 p-3 d-flex" id="fieldset">
-                                <legend class="float-none w-auto px-2 text-start">Categories:</legend>
+                            <fieldset class="border rounded-2 p-3" id="fieldset">
+                                <legend class="float-none w-auto px-2">Categories</legend>
                                 <div class="form-check form-check-inline"
                                      th:each="categoryName : ${allCategoriesNames}"
                                      th:object="${categoryName}">
@@ -79,18 +73,15 @@
                             </fieldset>
                             <div class="invalid-feedback alert alert-danger" id="checkbox-alert"></div>
 
-                            <div class="modal-footer justify-content-around border-top mt-3">
-                                <button type="button" class="btn btn-secondary mt-3" onclick="redirectToHome()">
+                            <div class="form-buttons">
+                                <button type="button" class="btn btn-soft" onclick="redirectToHome()">
                                     Cancel
                                 </button>
-                                <button type="submit" class="btn btn-primary mt-3">Create article</button>
+                                <button type="submit" class="btn btn-primary">Post your story</button>
                             </div>
                         </form>
-                    </div>
-                </section>
             </div>
         </main>
-    </div>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
