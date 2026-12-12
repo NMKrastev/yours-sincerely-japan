@@ -1,0 +1,29 @@
+package com.yourssincerelyjapan.service;
+
+import com.yourssincerelyjapan.model.dto.ReportDTO;
+import com.yourssincerelyjapan.model.dto.ReportedItemDTO;
+import com.yourssincerelyjapan.model.enums.ReportReason;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.util.List;
+
+/** Reports about stories and comments. Everywhere, story says whether the id is a story's or a comment's. */
+public interface ReportService {
+
+    /** What is about to be reported, to show it on the form. */
+    ReportedItemDTO findItem(boolean story, Long id);
+
+    /** Saves a report (a person's second one about the same thing is ignored) and emails the site about the first. */
+    void report(boolean story, Long id, ReportDTO report, UserDetails principal);
+
+    /** Everything reported and not dealt with yet, the longest waiting first. */
+    List<ReportedItemDTO> findReportedItems();
+
+    long countReportedItems();
+
+    /** The admin decided it may stay: its reports are deleted. */
+    void keep(boolean story, Long id);
+
+    /** Deletes the story or comment with its reports and, if asked to, tells its writer why. */
+    void remove(boolean story, Long id, ReportReason reason, boolean tellWriter, UserDetails admin);
+}

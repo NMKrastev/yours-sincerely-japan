@@ -15,7 +15,7 @@
             <h1 class="mb-3" th:text="${storyId == null ? 'Write a story' : 'Edit your story'}"></h1>
             <p class="editor-note">
                 Please write in English, so that everyone here can read your story. It doesn't have to be perfect:
-                simple words are welcome.
+                simple words are welcome. The <a th:href="@{/house-rules}">house rules</a> are short.
             </p>
 
             <div class="alert alert-info draft-note" id="draft-note" role="status" hidden>

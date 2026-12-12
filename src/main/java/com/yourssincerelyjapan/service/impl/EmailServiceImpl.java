@@ -196,6 +196,38 @@ public class EmailServiceImpl implements EmailService {
                 String.format(FOOTER_PASSWORD_CHANGED, EmailUtils.siteHost(baseUrl))));
     }
 
+    @Override
+    @Async
+    public void sendReportNotice(String what, String reason) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(this.mailSenderConfiguration.getContactInbox(), new EmailMessage(
+                SUBJECT_REPORT,
+                PREHEADER_REPORT,
+                "there",
+                List.of(String.format(TEXT_REPORT, what), String.format(TEXT_REPORT_REASON, reason)),
+                BUTTON_REPORT,
+                EmailUtils.siteUrl(baseUrl) + "/admin/reports",
+                String.format(FOOTER_REPORT, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
+    public void sendRemovedNotice(String name, String email, String what, String reason) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_REMOVED,
+                PREHEADER_REMOVED,
+                name,
+                List.of(String.format(TEXT_REMOVED, what, reason), TEXT_REMOVED_MISTAKE),
+                BUTTON_HOUSE_RULES,
+                EmailUtils.siteUrl(baseUrl) + "/house-rules",
+                String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl))));
+    }
+
     /**
      * Sends a templated email as HTML with a plain-text alternative, and records it.
      */

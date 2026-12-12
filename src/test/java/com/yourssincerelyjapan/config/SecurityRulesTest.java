@@ -82,7 +82,7 @@ class SecurityRulesTest {
     // --- Public and protected pages ---
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/about", "/contacts", "/privacy-policy", "/categories/all",
+    @ValueSource(strings = {"/", "/about", "/contacts", "/house-rules", "/privacy-policy", "/categories/all",
             "/users/login", "/users/registration"})
     void publicPagesOpenWithoutSigningIn(String url) throws Exception {
         this.mockMvc.perform(get(url))
@@ -90,7 +90,7 @@ class SecurityRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/users/profile", "/users/articles", "/articles/new", "/admin/users/all"})
+    @ValueSource(strings = {"/users/profile", "/users/articles", "/articles/new", "/admin/users/all", "/admin/reports"})
     void protectedPagesSendAnonymousVisitorsToSignIn(String url) throws Exception {
         this.mockMvc.perform(get(url))
                 .andExpect(status().is3xxRedirection())
