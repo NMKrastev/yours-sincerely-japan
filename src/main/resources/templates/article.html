@@ -12,6 +12,9 @@
 
     <main class="page">
 
+        <div class="alert alert-success story-posted" role="status" th:if="${storyPosted}"
+             th:data-draft="|story-draft-${#authentication.name.hashCode()}|">Your story is posted. Thank you for writing!</div>
+
         <article class="sheet story-sheet" th:with="category=*{#lists.isEmpty(categories) ? null : categories[0].name}">
 
             <header class="story-head">
@@ -84,7 +87,7 @@
                 </button>
                 <th:block sec:authorize="hasRole('USER')">
                     <div th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                        <button type="button" class="btn btn-soft" data-bs-toggle="modal" data-bs-target="#editPost">Edit story</button>
+                        <a class="btn btn-soft" th:href="@{/articles/edit/{id}(id=*{id})}">Edit story</a>
                         <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteArticleModal">Delete story</button>
                     </div>
                 </th:block>
@@ -185,11 +188,9 @@
 
 </div>
 
-<!-- Only the author or an admin can edit or delete, so only they get these forms -->
+<!-- Only the author or an admin can delete, so only they get this form -->
 <th:block sec:authorize="hasRole('USER')">
     <th:block th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-        <div th:replace="~{fragments/modal-edit-article.html :: modal-edit-article}"></div>
-
         <div th:replace="~{fragments/modal-delete-article.html :: modal-delete-article}"></div>
     </th:block>
 </th:block>
@@ -199,6 +200,11 @@
 <script th:src="@{/js/validateCommentForm.js}"></script>
 
 <script th:src="@{/js/shareArticle.js}"></script>
+
+<!-- Posted, so the draft on this device isn't needed any more -->
+<script th:if="${storyPosted}">
+    localStorage.removeItem(document.querySelector('.story-posted').dataset.draft);
+</script>
 
 </body>
 </html>

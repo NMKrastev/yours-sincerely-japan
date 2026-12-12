@@ -14,17 +14,19 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Locale;
 
 @Controller
 @RequestMapping("/articles")
 public class ArticleController {
+
+    private static final String EDITOR_VIEW = "story-editor";
 
     private final ArticleService articleService;
     private final CommentService commentService;
@@ -33,12 +35,6 @@ public class ArticleController {
 
         this.articleService = articleService;
         this.commentService = commentService;
-    }
-
-    @ModelAttribute("newArticleDTO")
-    public void initNewArticleDTO(Model model) {
-
-        model.addAttribute("newArticleDTO", new ArticleDTO());
     }
 
     /**
@@ -100,102 +96,68 @@ public class ArticleController {
         return modelAndView;
     }
 
+    /** The empty editor. "Write in this category" opens it with that category ticked. */
     @GetMapping("/new")
-    public ModelAndView createNewArticle(ModelAndView modelAndView) {
+    public ModelAndView createNewArticle(@RequestParam(value = "category", required = false) String category) {
 
-        modelAndView.setViewName("new-article");
+        final ArticleDTO story = new ArticleDTO();
+        story.setSelected(category == null ? List.of() : List.of(category));
 
-        return modelAndView;
+        return new ModelAndView(EDITOR_VIEW, "story", story);
     }
 
     @PostMapping("/new")
-    public ModelAndView createNewArticle(ModelAndView modelAndView,
-                                         @Valid ArticleDTO newArticleDTO,
+    public ModelAndView createNewArticle(@Valid @ModelAttribute("story") ArticleDTO story,
                                          BindingResult bindingResult,
                                          RedirectAttributes redirectAttributes,
                                          @AuthenticationPrincipal UserDetails principal) {
 
+        // The same page again, not a redirect, so nothing the writer typed is lost.
         if (bindingResult.hasErrors()) {
-
-            redirectAttributes.addFlashAttribute("newArticleDTO", newArticleDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.newArticleDTO", bindingResult);
-
-            modelAndView.setViewName("redirect:/articles/new");
-
-            return modelAndView;
+            return new ModelAndView(EDITOR_VIEW);
         }
 
-        final boolean isArticleCreated = this.articleService.createArticle(newArticleDTO, principal.getUsername());
+        final Long id = this.articleService.createArticle(story, principal.getUsername());
 
-        if (isArticleCreated) {
+        redirectAttributes.addFlashAttribute("storyPosted", true);
 
-            modelAndView.setViewName("redirect:/");
-
-        } else {
-
-            modelAndView.setViewName("redirect:/articles/new?articleNotCreated=true");
-
-        }
-
-        return modelAndView;
+        return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
     }
 
     @GetMapping("/edit/{id}")
-    public ModelAndView editArticle(ModelAndView modelAndView,
-                                    @PathVariable("id") Long id,
-                                    @SessionAttribute(value = "badCredentials", required = false) boolean badCredentials) {
+    public ModelAndView editArticle(@PathVariable("id") Long id,
+                                    @AuthenticationPrincipal UserDetails principal) {
 
-        if (badCredentials) {
+        final GetArticleDTO article = this.articleService.getArticleToEdit(id, principal);
 
-            modelAndView.addObject("badCredentials", true);
+        final ArticleDTO story = new ArticleDTO();
+        story.setTitle(article.getTitle());
+        story.setContent(article.getContent());
+        story.setSelected(article.getCategories()
+                .stream()
+                .map(category -> category.getName().toLowerCase(Locale.ROOT))
+                .toList());
 
-        }
-
-        final GetArticleDTO articleDTO = this.articleService.getSingleArticle(id);
-
-        modelAndView.addObject("articleDTO", articleDTO);
-
-        modelAndView.setViewName("edit-article");
-
-        return modelAndView;
+        return new ModelAndView(EDITOR_VIEW, "story", story)
+                .addObject("storyId", id)
+                .addObject("pictures", article.getPictures());
     }
 
     @PatchMapping("/edit/{id}")
-    public ModelAndView editArticle(ModelAndView modelAndView,
-                                    @PathVariable("id") Long id,
-                                    @Valid ArticleDTO articleDTO,
+    public ModelAndView editArticle(@PathVariable("id") Long id,
+                                    @Valid @ModelAttribute("story") ArticleDTO story,
                                     BindingResult bindingResult,
-                                    RedirectAttributes redirectAttributes,
-                                    @AuthenticationPrincipal UserDetails principal,
-                                    HttpSession session) {
+                                    @AuthenticationPrincipal UserDetails principal) {
 
         if (bindingResult.hasErrors()) {
-
-            redirectAttributes.addFlashAttribute("articleDTO", articleDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.articleDTO", bindingResult);
-
-            modelAndView.setViewName("redirect:/articles/new");
-
-            return modelAndView;
+            return new ModelAndView(EDITOR_VIEW)
+                    .addObject("storyId", id)
+                    .addObject("pictures", this.articleService.getArticleToEdit(id, principal).getPictures());
         }
 
-        final boolean isArticleSaved = this.articleService.saveEditedArticle(id, articleDTO, principal);
+        this.articleService.saveEditedArticle(id, story, principal);
 
-        if (isArticleSaved) {
-
-            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d", id));
-
-        } else {
-
-            session.setAttribute("badCredentials", true);
-
-            modelAndView.setViewName(String.format("redirect:/articles/edit/%d", id));
-
-        }
-
-        return modelAndView;
+        return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
     }
 
     @DeleteMapping("/delete/{id}")

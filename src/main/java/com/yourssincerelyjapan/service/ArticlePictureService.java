@@ -12,4 +12,6 @@ public interface ArticlePictureService {
     List<ArticlePicture> saveArticlePictures(List<MultipartFile> uploadImages);
 
     void deleteArticlePictures(Article article);
+
+    void deletePictures(List<ArticlePicture> pictures);
 }

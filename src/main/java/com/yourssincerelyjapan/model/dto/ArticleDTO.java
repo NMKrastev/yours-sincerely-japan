@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,15 +19,18 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 @Builder
 public class ArticleDTO {
 
-    @NotEmpty(message = FIELD_MUST_NOT_BE_EMPTY)
+    @NotBlank(message = ARTICLE_TITLE_LENGTH)
     @Size(min = 1, max = 50, message = ARTICLE_TITLE_LENGTH)
     private String title;
 
-    @NotEmpty(message = FIELD_MUST_NOT_BE_EMPTY)
+    @NotBlank(message = ARTICLE_CONTENT_LENGTH)
     @Size(min = 20, message = ARTICLE_CONTENT_LENGTH)
     private String content;
 
     private List<MultipartFile> uploadImages;
+
+    /** When editing: the ids of the story's photos to take out. */
+    private List<Long> removePictures;
 
     @NotEmpty(message = ARTICLE_CATEGORIES_SELECT)
     @NotNull
