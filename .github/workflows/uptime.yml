@@ -1,0 +1,85 @@
+# Watches the live site. A failed run makes GitHub email the repository owner
+# (for scheduled workflows: whoever last changed the schedule below).
+#   every 10 minutes: the home page answers and /actuator/health says UP (database reachable)
+#   every morning:    the HTTPS certificate has 14+ days left, last night's backup exists, the disk has room
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Home page and health
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          # Three tries a minute apart, so a deploy or a short blip doesn't send an alert.
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE_URL/" || true)
+            health=$(curl -s -m 20 "$SITE_URL/actuator/health" || true)
+            echo "try $i: home $code, health $health"
+            if [ "$code" = "200" ] && [[ "$health" == *'"UP"'* ]]; then exit 0; fi
+            [ $i -lt 3 ] && sleep 60
+          done
+          echo "::error::$SITE_URL is down or unhealthy (home $code, health $health)"
+          exit 1
+
+  daily:
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event.schedule == '30 6 * * *' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: HTTPS certificate
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          host=${SITE_URL#https://}; host=${host%%/*}
+          end=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+          echo "certificate for $host ends $end ($days days left)"
+          if [ "$days" -lt 14 ]; then echo "::error::The HTTPS certificate expires in $days days; Caddy should have renewed it"; exit 1; fi
+
+      - name: Backup and disk
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "$TARGET" 'bash -s' <<'SCRIPT'
+          set -u
+          failed=0
+          newest=$(ls -t ~/backups/yours-sincerely-japan-*.sql.gz 2>/dev/null | head -1)
+          if [ -z "$newest" ]; then
+            echo "::error::No database backup found in ~/backups"; failed=1
+          else
+            age=$(( ($(date +%s) - $(stat -c %Y "$newest")) / 3600 ))
+            size=$(stat -c %s "$newest")
+            echo "newest backup: $newest, $age hours old, $size bytes"
+            if [ "$age" -gt 26 ]; then echo "::error::The newest database backup is $age hours old"; failed=1; fi
+            if [ "$size" -lt 1000 ]; then echo "::error::The newest database backup is only $size bytes"; failed=1; fi
+          fi
+          media=$(ls -t ~/backups/media-*.tar.gz 2>/dev/null | head -1)
+          if [ -n "$media" ]; then
+            age=$(( ($(date +%s) - $(stat -c %Y "$media")) / 3600 ))
+            echo "newest picture backup: $media, $age hours old"
+            if [ "$age" -gt 26 ]; then echo "::error::The newest picture backup is $age hours old"; failed=1; fi
+          fi
+          used=$(df --output=pcent / | tail -1 | tr -dc '0-9')
+          echo "disk used: $used%"
+          if [ "$used" -gt 85 ]; then echo "::error::The server disk is $used% full"; failed=1; fi
+          exit $failed
+          SCRIPT

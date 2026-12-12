@@ -118,8 +118,9 @@ jobs:
         run: |
           for i in $(seq 1 36); do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/" || true)
-            echo "attempt $i: $code"
-            [ "$code" = "200" ] && exit 0
+            health=$(curl -s "$SITE_URL/actuator/health" || true)
+            echo "attempt $i: home $code, health $health"
+            [ "$code" = "200" ] && [[ "$health" == *'"UP"'* ]] && exit 0
             sleep 5
           done
           echo "The site did not answer with 200 within 3 minutes. Check: docker compose logs app" >&2
