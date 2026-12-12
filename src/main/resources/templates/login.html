@@ -15,7 +15,7 @@
 
             <h1 class="mb-4">Sign in</h1>
 
-            <form class="needs-validation" id="login-form"
+            <form class="needs-validation" id="login-form" data-enter-sends
                   th:action="@{/users/login}" th:method="POST"
                   novalidate>
 
@@ -29,6 +29,7 @@
                            id="email"
                            name="email"
                            placeholder="email@example.com"
+                           autocomplete="username"
                            size="40"
                            required/>
                     <div class="invalid-feedback alert alert-danger" id="email-alert">
@@ -44,6 +45,7 @@
                            class="form-control"
                            id="password"
                            name="password"
+                           autocomplete="current-password"
                            required/>
                     <div class="invalid-feedback alert alert-danger" id="password-alert">
 
@@ -142,6 +144,8 @@
 </svg>
 
 <script th:src="@{/js/validateLoginForm.js}"></script>
+
+<script th:src="@{/js/enterSendsForm.js}"></script>
 
 </body>
 </html>

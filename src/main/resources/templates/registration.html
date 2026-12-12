@@ -15,7 +15,7 @@
 
             <h1 class="mb-4">Create account</h1>
 
-            <form class="needs-validation" id="registration-form"
+            <form class="needs-validation" id="registration-form" data-enter-sends
                   novalidate th:action="@{/users/registration}" th:method="POST" th:object="${userRegistrationDTO}" enctype="multipart/form-data">
 
                 <div class="form-group pb-3">
@@ -27,6 +27,7 @@
                            id="fullName"
                            name="fullName"
                            placeholder="John Doe"
+                           autocomplete="name"
                            minlength="1"
                            maxlength="50"
                            th:errorclass="is-invalid"
@@ -49,6 +50,7 @@
                            id="email"
                            name="email"
                            placeholder="name@example.com"
+                           autocomplete="email"
                            th:errorclass="is-invalid"
                            th:field="*{email}"
                            required/>
@@ -67,6 +69,7 @@
                            class="form-control"
                            id="password"
                            name="password"
+                           autocomplete="new-password"
                            th:errorclass="is-invalid"
                            th:field="*{password}"
                            required/>
@@ -85,6 +88,7 @@
                            class="form-control"
                            id="confirmPassword"
                            name="confirmPassword"
+                           autocomplete="new-password"
                            th:errorclass="is-invalid"
                            th:field="*{confirmPassword}"
                            required/>
@@ -125,6 +129,8 @@
 </div>
 
 <script th:src="@{/js/validateRegistrationForm.js}"></script>
+
+<script th:src="@{/js/enterSendsForm.js}"></script>
 
 <!-- SO reCAPTCHA -->
 

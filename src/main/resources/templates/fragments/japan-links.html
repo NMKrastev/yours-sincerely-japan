@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* Every page about Japan: the Japan menu, and the links at the end of each page. Pass: the links' class. */-->
+<ul th:fragment="links(linkClass)" th:class="${linkClass == 'dropdown-item' ? 'dropdown-menu' : null}">
+    <li><a th:class="${linkClass}" th:href="@{/japan/regions}">Regions</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/seasons}">Seasons and holidays</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/manners}">Everyday manners</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/phrases}">Useful phrases</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/good-to-know}">Good to know</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/history}">History</a></li>
+    <li><a th:class="${linkClass}" th:href="@{/japan/news}">News</a></li>
+</ul>
+
+</body>
+</html>

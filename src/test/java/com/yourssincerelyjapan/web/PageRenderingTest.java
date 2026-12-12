@@ -135,8 +135,8 @@ class PageRenderingTest {
     void homePageWelcomesVisitorsAndInvitesThemToJoin() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString("Write home about Japan")))
-                .andExpect(content().string(containsString("Join and share your story")))
-                .andExpect(content().string(not(containsString("Write your story"))))
+                .andExpect(content().string(containsString("Join and share a story")))
+                .andExpect(content().string(not(containsString("Write a story"))))
                 .andExpect(content().string(containsString("Just arrived")))
                 .andExpect(content().string(not(containsString("No stories yet"))));
     }
@@ -153,8 +153,35 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/").with(
                         org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
                                 .user(this.author.getEmail()).roles("USER")))
-                .andExpect(content().string(containsString("Write your story")))
-                .andExpect(content().string(not(containsString("Join and share your story"))));
+                .andExpect(content().string(containsString("Write a story")))
+                .andExpect(content().string(not(containsString("Join and share a story"))));
+    }
+
+    @Test
+    void writingAStoryIsCalledTheSameEverywhere() throws Exception {
+        for (String page : java.util.List.of("/", "/articles/new", "/categories/all")) {
+            this.mockMvc.perform(get(page).with(
+                            org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                    .user(this.author.getEmail()).roles("USER")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Write a story")))
+                    .andExpect(content().string(not(containsString("Write a letter"))));
+        }
+    }
+
+    @Test
+    void everyPageInTheJapanMenuOpensForVisitors() throws Exception {
+        String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher links = java.util.regex.Pattern
+                .compile("class=\"dropdown-item\" href=\"(/japan/[^\"]+)\"").matcher(html);
+        int found = 0;
+        while (links.find()) {
+            found++;
+            this.mockMvc.perform(get(links.group(1)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<h1")));
+        }
+        org.assertj.core.api.Assertions.assertThat(found).isEqualTo(7);
     }
 
     @Test

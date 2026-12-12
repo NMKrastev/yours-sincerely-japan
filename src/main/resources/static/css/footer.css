@@ -68,3 +68,17 @@
 .site-footer a:focus-visible {
     outline-color: #fff;
 }
+
+@media (max-width: 767.98px) {
+    .footer-inner {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+    }
+
+    .footer-links,
+    .footer-social {
+        justify-content: center;
+    }
+}
