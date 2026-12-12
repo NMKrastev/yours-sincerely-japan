@@ -86,6 +86,11 @@
                 <nav th:replace="~{fragments/pagination-user-articles.html :: pagination-user-articles}"></nav>
             </th:block>
 
+            <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+            <th:block th:if="${#lists.isEmpty(userArticles.getContent())}">
+                <div th:replace="~{fragments/empty-state.html :: empty-state(title='You haven\'t written a story yet', text='Your trip, a tip, a favourite place or the place you dream of: it all counts. Share your first story.')}"></div>
+            </th:block>
+
         </main>
     </div>
 
