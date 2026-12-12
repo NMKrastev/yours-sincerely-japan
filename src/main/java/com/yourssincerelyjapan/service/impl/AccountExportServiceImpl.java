@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.StoryMarkKind;
 import com.yourssincerelyjapan.repository.DreamMeTooRepository;
 import com.yourssincerelyjapan.repository.DreamRepository;
+import com.yourssincerelyjapan.repository.FollowRepository;
 import com.yourssincerelyjapan.repository.StoryMarkRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.AccountExportService;
@@ -31,15 +32,18 @@ public class AccountExportServiceImpl implements AccountExportService {
     private final UserRepository userRepository;
     private final StoryMarkRepository storyMarkRepository;
     private final DreamRepository dreamRepository;
+    private final FollowRepository followRepository;
     private final DreamMeTooRepository meTooRepository;
     private final SiteConfiguration siteConfiguration;
 
     public AccountExportServiceImpl(UserRepository userRepository, StoryMarkRepository storyMarkRepository,
                                     DreamRepository dreamRepository, DreamMeTooRepository meTooRepository,
+                                    FollowRepository followRepository,
                                     SiteConfiguration siteConfiguration) {
         this.userRepository = userRepository;
         this.storyMarkRepository = storyMarkRepository;
         this.dreamRepository = dreamRepository;
+        this.followRepository = followRepository;
         this.meTooRepository = meTooRepository;
         this.siteConfiguration = siteConfiguration;
     }
@@ -57,6 +61,7 @@ public class AccountExportServiceImpl implements AccountExportService {
         account.put("createdOn", text(user.getCreatedOn()));
         account.put("modifiedOn", text(user.getModifiedOn()));
         account.put("roles", user.getRoles().stream().map(role -> role.getName().name()).toList());
+        account.put("about", user.getAbout());
         account.put("profilePicture", user.getProfilePicture() == null ? null
                 : site + "/media/profiles/" + user.getProfilePicture().getId());
 
@@ -101,6 +106,14 @@ public class AccountExportServiceImpl implements AccountExportService {
             return entry;
         }).toList();
 
+        final List<Map<String, Object>> following = this.followRepository.findByFollower_IdOrderByCreatedOnDesc(user.getId()).stream().map(follow -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("followedOn", text(follow.getCreatedOn()));
+            entry.put("member", follow.getMember().getFullName());
+            entry.put("url", site + "/members/" + follow.getMember().getId());
+            return entry;
+        }).toList();
+
         final Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedOn", text(LocalDateTime.now()));
         export.put("site", site);
@@ -111,6 +124,7 @@ public class AccountExportServiceImpl implements AccountExportService {
         export.put("comments", comments);
         export.put("dreams", dreams);
         export.put("dreamsYouShare", meToos);
+        export.put("following", following);
         export.put("savedStories", list(site, marks, StoryMarkKind.SAVED));
         export.put("wantToGo", list(site, marks, StoryMarkKind.WANT_TO_GO));
 

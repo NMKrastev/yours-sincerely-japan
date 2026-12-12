@@ -20,6 +20,8 @@ import java.util.List;
 @Table(name = "users")
 public class User extends BaseEntity {
 
+    public static final int MAX_ABOUT_LENGTH = 300;
+
     @Column(nullable = false)
     private String fullName;
 
@@ -85,6 +87,10 @@ public class User extends BaseEntity {
     /** Their stories, comments and dreams are shown to admins only. */
     @Column(name = "posts_hidden", nullable = false)
     private boolean postsHidden;
+
+    /** A few words about themselves, on their public page. */
+    @Column(name = "about", length = MAX_ABOUT_LENGTH)
+    private String about;
 
     public boolean isBlocked() {
         return this.blockedOn != null;

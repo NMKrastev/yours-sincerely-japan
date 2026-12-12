@@ -43,4 +43,6 @@ public class UserDTO {
     private ReportReason blockedReason;
 
     private boolean postsHidden;
+
+    private String about;
 }

@@ -20,6 +20,8 @@ public interface DreamRepository extends JpaRepository<Dream, Long> {
 
     List<Dream> findByUser_IdOrderByCreatedOnDesc(Long userId);
 
+    List<Dream> findTop6ByUser_IdOrderByCreatedOnDesc(Long userId);
+
     @Query("select count(d) > 0 from Dream d where d.picture.id = :pictureId and d.user.postsHidden = true")
     boolean isPictureHidden(@Param("pictureId") Long pictureId);
 }

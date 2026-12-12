@@ -29,7 +29,7 @@
     box-shadow: var(--sheet-shadow);
 }
 
-.dream h2 {
+.dream-title {
     margin: 0;
     font-size: 1.25rem;
     overflow-wrap: anywhere;

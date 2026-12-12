@@ -127,6 +127,23 @@
                         </th:block>
                     </section>
 
+                    <section class="profile-section" id="about">
+                        <h2>About me</h2>
+                        <form th:action="@{/users/profile/about}" th:method="PATCH">
+                            <label class="form-label" for="aboutText">A few words for <a th:href="@{/users/page}">your page</a>, which everyone can see</label>
+                            <textarea class="form-control" id="aboutText" name="about" rows="4" maxlength="300"
+                                      placeholder="Where are you from, and what draws you to Japan?" th:text="*{about}"></textarea>
+                            <div class="profile-row mt-3">
+                                <p class="editor-hint">Up to 300 characters. Please leave out your address, phone number and other private details.</p>
+                                <button type="submit" class="btn btn-sm btn-soft">Save</button>
+                            </div>
+                        </form>
+                        <th:block th:if="${aboutSaved != null}">
+                            <div class="alert alert-success" role="status" th:if="${aboutSaved}"><small>Saved.</small></div>
+                            <div class="alert alert-danger" role="alert" th:unless="${aboutSaved}"><small>That was longer than 300 characters, so it wasn't saved.</small></div>
+                        </th:block>
+                    </section>
+
                     <section class="profile-section" id="your-data">
                         <h2>Your data</h2>
                         <div class="profile-row">

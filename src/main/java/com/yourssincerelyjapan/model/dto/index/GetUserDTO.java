@@ -11,6 +11,8 @@ import lombok.Setter;
 @AllArgsConstructor
 public class GetUserDTO {
 
+    private Long id;
+
     private String fullName;
 
     private String email;

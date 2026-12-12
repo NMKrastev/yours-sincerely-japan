@@ -33,7 +33,7 @@
                         <img class="avatar exclude" loading="lazy" alt="" th:if="${article.user.profilePicture != null}"
                              th:src="@{/media/profiles/{id}/small(id=${article.user.profilePicture.id})}"/>
                         <span>
-                            From <strong th:text="*{user.fullName}"></strong> ·
+                            From <strong><a class="member-link" th:href="@{/members/{id}(id=*{user.id})}" th:text="*{user.fullName}"></a></strong> ·
                             <time th:datetime="*{@friendlyDates.machine(createdOn)}" th:title="*{@friendlyDates.full(createdOn)}" th:text="*{@friendlyDates.relative(createdOn)}"></time>
                         </span>
                     </p>
@@ -142,7 +142,7 @@
                         <img class="avatar exclude" loading="lazy" alt="" th:if="${comment.user.profilePicture != null}"
                              th:src="@{/media/profiles/{id}/small(id=${comment.user.profilePicture.id})}"/>
                         <span>
-                            <strong th:text="${comment.user.fullName}"></strong> ·
+                            <strong><a class="member-link" th:href="@{/members/{id}(id=${comment.user.id})}" th:text="${comment.user.fullName}"></a></strong> ·
                             <time th:datetime="${@friendlyDates.machine(comment.createdOn)}" th:title="${@friendlyDates.full(comment.createdOn)}" th:text="${@friendlyDates.relative(comment.createdOn)}"></time>
                         </span>
                     </p>

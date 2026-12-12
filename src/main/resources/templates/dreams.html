@@ -24,13 +24,9 @@
         </div>
 
         <div class="dream-grid">
-            <article class="dream" th:each="dream : ${dreams}" th:attr="aria-labelledby=|dream-${dream.id()}|">
-                <img class="dream-photo" loading="lazy" alt="" th:if="${dream.pictureId() != null}"
-                     th:src="@{/media/articles/{id}/thumb(id=${dream.pictureId()})}"/>
-                <h2 th:id="|dream-${dream.id()}|"><a th:href="@{/dreams/{id}(id=${dream.id()})}" th:text="|${dream.writer()}'s dream|"></a></h2>
-                <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
-                <div th:replace="~{fragments/dream.html :: me-too(${dream})}"></div>
-            </article>
+            <th:block th:each="dream : ${dreams}">
+                <article th:replace="~{fragments/dream.html :: card(${dream}, 'h2')}"></article>
+            </th:block>
         </div>
 
         <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->

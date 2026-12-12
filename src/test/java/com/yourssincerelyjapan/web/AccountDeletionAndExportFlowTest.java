@@ -66,6 +66,7 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private com.yourssincerelyjapan.repository.StoryMarkRepository storyMarkRepository;
     @Autowired private com.yourssincerelyjapan.repository.DreamRepository dreamRepository;
+    @Autowired private com.yourssincerelyjapan.repository.FollowRepository followRepository;
     @Autowired private com.yourssincerelyjapan.repository.DreamMeTooRepository meTooRepository;
     @Autowired private ProfilePictureRepository profilePictureRepository;
     @Autowired private EmailRepository emailRepository;
@@ -140,6 +141,11 @@ class AccountDeletionAndExportFlowTest {
                 .user(user).dream(dream).createdOn(LocalDateTime.now()).build()).getId();
     }
 
+    private Long follow(User follower, User member) {
+        return this.followRepository.save(com.yourssincerelyjapan.model.entity.Follow.builder()
+                .follower(follower).member(member).createdOn(LocalDateTime.now()).build()).getId();
+    }
+
     private Long mark(User user, Article article) {
         return this.storyMarkRepository.save(com.yourssincerelyjapan.model.entity.StoryMark.builder()
                 .user(user).article(article).kind(com.yourssincerelyjapan.model.enums.StoryMarkKind.WANT_TO_GO)
@@ -189,8 +195,12 @@ class AccountDeletionAndExportFlowTest {
         final com.yourssincerelyjapan.model.entity.Dream othersDream = dream(this.other, null, null);
         final Long ownersMeToo = meToo(this.owner, othersDream);
 
+        final Long follows = follow(this.owner, this.other);
+        final Long followed = follow(this.other, this.owner);
+
         deleteAs(this.owner, PASSWORD, true, "/?accountDeleted=true");
 
+        assertThat(this.followRepository.findAllById(java.util.List.of(follows, followed))).isEmpty();
         assertThat(this.dreamRepository.findById(ownersDream)).isEmpty();
         assertThat(this.articlePictureRepository.findById(dreamPhoto.getId())).isEmpty();
         assertThat(this.meTooRepository.findById(ownersMeToo)).isEmpty();
@@ -272,6 +282,7 @@ class AccountDeletionAndExportFlowTest {
         mark(this.owner, this.othersArticle);
         dream(this.owner, null, this.ownersArticle);
         meToo(this.owner, dream(this.other, null, null));
+        follow(this.owner, this.other);
 
         final MockHttpServletResponse response = this.mockMvc.perform(get("/users/profile/export")
                         .with(user(this.owner.getEmail()).roles("USER")))
@@ -298,6 +309,7 @@ class AccountDeletionAndExportFlowTest {
         assertThat(json.get("dreams").get(0).get("dream").asString()).isEqualTo("Snow monkeys in winter");
         assertThat(json.get("dreams").get(0).get("story").get("title").asString()).isEqualTo("Owner's story about Kyoto");
         assertThat(json.get("dreamsYouShare")).hasSize(1);
+        assertThat(json.get("following").get(0).get("member").asString()).isEqualTo(this.other.getFullName());
         assertThat(json.get("wantToGo").get(0).get("story").get("title").asString()).isEqualTo("Someone else's story");
         assertThat(json.get("comments")).hasSize(1);
         assertThat(json.get("comments").get(0).get("comment").asString()).isEqualTo("Lovely, I went there too.");
