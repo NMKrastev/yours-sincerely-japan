@@ -78,6 +78,17 @@ jobs:
             echo "newest picture backup: $media, $age hours old"
             if [ "$age" -gt 26 ]; then echo "::error::The newest picture backup is $age hours old"; failed=1; fi
           fi
+          if [ -f ~/yours-sincerely-japan/.offsite.env ]; then
+            if [ -f ~/backups/offsite-last-success ]; then
+              age=$(( ($(date +%s) - $(stat -c %Y ~/backups/offsite-last-success)) / 3600 ))
+              echo "newest off-server copy: $age hours old"
+              if [ "$age" -gt 26 ]; then echo "::error::The newest off-server copy is $age hours old; see ~/backups/backup.log"; failed=1; fi
+            else
+              echo "::error::Off-server copies are set up but none has worked yet"; failed=1
+            fi
+          else
+            echo "off-server copies: not set up"
+          fi
           used=$(df --output=pcent / | tail -1 | tr -dc '0-9')
           echo "disk used: $used%"
           if [ "$used" -gt 85 ]; then echo "::error::The server disk is $used% full"; failed=1; fi

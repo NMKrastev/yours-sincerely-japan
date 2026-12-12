@@ -228,3 +228,6 @@ run-local.sh
 
 # Pictures stored when the app runs locally
 /media/
+
+# Storage keys for off-server backups (only ever on the server)
+.offsite.env*
