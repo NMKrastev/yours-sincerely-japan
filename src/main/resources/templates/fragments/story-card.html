@@ -4,7 +4,7 @@
 
 <!--/* One category's postage stamp. Decorative: pages name the category in words as well. Pass: category, size ('' or 'stamp-large'). */-->
 <span class="stamp" aria-hidden="true" th:fragment="stamp(category, size)"
-      th:classappend="|${@categoryStamps.cssClass(category)} ${size}|"><span class="stamp-face" lang="ja" th:text="${@categoryStamps.kanji(category)}">旅</span></span>
+      th:classappend="|${@categoryStamps.cssClass(category)} ${size}|"><span class="stamp-face" lang="ja" th:text="${@categoryStamps.word(category)}">旅</span></span>
 
 <!--/* A story in a list. Pass: article (GetArticleDTO). */-->
 <article class="story-card" th:fragment="story-card(article)"
