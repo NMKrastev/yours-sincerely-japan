@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title='All categories')}"></head>
 
 <body>
 
@@ -60,7 +60,7 @@
                                 </div>
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="${article.user.fullName}"></th:block> on
-                                    <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block></p>
+                                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
                             </div>
                             <div class="article-content">
                                 <div class="article-text">

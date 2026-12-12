@@ -255,20 +255,6 @@ class UserServiceImplTest {
         assertTrue(result);
     }
 
-    @Test
-    void updatePassword() {
-
-        UserDetails principal = createUserDetails();
-
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        when(userRepository.save(any(User.class))).thenReturn(new User());
-        when(passwordEncoder.encode("Qwerty1@")).thenReturn("encoded_password");
-
-        boolean result = !userService.updatePassword(principal, "Qwerty1@");
-
-        assertTrue(result);
-    }
-
     private static UserProfilePicture getProfilePicture() {
         return UserProfilePicture.builder()
                 .name("test.jpg")

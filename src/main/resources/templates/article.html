@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns="http://www.w3.org/1999/html">
 
-<head th:replace="~{fragments/head.html :: head}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, type='article')}"></head>
 
 <body>
 <div class="site" th:object="${article}">
@@ -35,7 +35,7 @@
                                 <p class="posted-by">Posted by:
                                     <th:block th:text="*{user.fullName}"></th:block>
                                     on
-                                    <th:block th:text="*{#temporals.format(createdOn, 'dd-MM-yyyy')}"></th:block>
+                                    <time th:datetime="*{@friendlyDates.machine(createdOn)}" th:title="*{@friendlyDates.full(createdOn)}" th:text="*{@friendlyDates.relative(createdOn)}"></time>
                                 </p>
                             </div>
 
@@ -133,7 +133,7 @@
                                     <p class="posted-by">Posted by:
                                         <th:block th:text="${comment.user.fullName}"></th:block>
                                         on
-                                        <th:block th:text="${#temporals.format(comment.createdOn, 'dd-MM-yyyy')}"></th:block>
+                                        <time th:datetime="${@friendlyDates.machine(comment.createdOn)}" th:title="${@friendlyDates.full(comment.createdOn)}" th:text="${@friendlyDates.relative(comment.createdOn)}"></time>
                                     </p>
                                 </div>
                                 <div class="comment-content">

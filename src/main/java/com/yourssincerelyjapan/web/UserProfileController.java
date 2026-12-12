@@ -2,7 +2,9 @@ package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
+import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
 import com.yourssincerelyjapan.service.EmailChangeService;
+import com.yourssincerelyjapan.service.PasswordChangeService;
 import com.yourssincerelyjapan.service.UserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,11 +23,14 @@ public class UserProfileController {
 
     private final UserService userService;
     private final EmailChangeService emailChangeService;
+    private final PasswordChangeService passwordChangeService;
 
-    public UserProfileController(UserService userService, EmailChangeService emailChangeService) {
+    public UserProfileController(UserService userService, EmailChangeService emailChangeService,
+                                 PasswordChangeService passwordChangeService) {
 
         this.userService = userService;
         this.emailChangeService = emailChangeService;
+        this.passwordChangeService = passwordChangeService;
     }
 
     @GetMapping("/profile")
@@ -35,7 +40,6 @@ public class UserProfileController {
                                        @SessionAttribute(name = "badNameData", required = false) boolean badNameData,
                                        @SessionAttribute(name = "badProfilePictureData", required = false) boolean badProfilePictureData,
                                        @SessionAttribute(name = "badProfilePictureDelete", required = false) boolean badProfilePictureDelete,
-                                       @SessionAttribute(name = "badPasswordData", required = false) boolean badPasswordData,
                                        HttpSession session) {
 
         if (badNameData) {
@@ -51,11 +55,6 @@ public class UserProfileController {
         if (badProfilePictureDelete) {
             modelAndView.addObject("badProfilePictureDelete", true);
             session.removeAttribute("badProfilePictureDelete");
-        }
-
-        if (badPasswordData) {
-            modelAndView.addObject("badPasswordData", true);
-            session.removeAttribute("badPasswordData");
         }
 
         final UserDTO userDTO = this.userService.getUserDtoByEmail(principal);
@@ -153,21 +152,17 @@ public class UserProfileController {
     @PatchMapping("/profile/password")
     public ModelAndView updatePassword(ModelAndView modelAndView,
                                        @AuthenticationPrincipal UserDetails principal,
+                                       @RequestParam(name = "currentPassword", required = false) String currentPassword,
                                        @RequestParam("password") String password,
-                                       HttpSession session) {
+                                       @RequestParam(name = "confirmPassword", required = false) String confirmPassword,
+                                       HttpSession session,
+                                       RedirectAttributes redirectAttributes) {
 
-        final boolean isPasswordUpdated = this.userService.updatePassword(principal, password);
+        final PasswordChangeStatus status = this.passwordChangeService
+                .changePassword(principal, currentPassword, password, confirmPassword, session.getId());
 
-        if (isPasswordUpdated) {
-
-            modelAndView.setViewName("redirect:/users/profile");
-
-        } else {
-
-            session.setAttribute("badPasswordData", true);
-            modelAndView.setViewName("redirect:/users/profile");
-
-        }
+        redirectAttributes.addFlashAttribute("passwordChangeStatus", status.name());
+        modelAndView.setViewName("redirect:/users/profile");
 
         return modelAndView;
     }
