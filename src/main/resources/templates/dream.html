@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title=|${dream.writer()}'s dream|, description=${dream.words()}, image=${dream.pictureId() == null ? null : '/media/articles/' + dream.pictureId()})}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="sheet sheet-reading dream-page">
+
+            <div class="alert alert-success" role="status" th:if="${done}" th:text="${done}"></div>
+            <div class="alert alert-success" role="status" th:if="${reportSent}">Thank you for telling us. We'll look at it.</div>
+            <div class="alert alert-warning" role="status" th:if="${dream.hidden()}">Only admins can see this dream, because its writer is blocked.</div>
+
+            <h1 th:text="|${dream.writer()}'s dream|"></h1>
+
+            <img class="dream-photo" th:if="${dream.pictureId() != null}" th:alt="|Photo with ${dream.writer()}'s dream|"
+                 th:src="@{/media/articles/{id}(id=${dream.pictureId()})}"/>
+            <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
+            <div th:replace="~{fragments/dream.html :: me-too(${dream})}"></div>
+            <p sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> or
+                <a th:href="@{/users/registration}">join</a> to say &ldquo;Me too&rdquo;.</p>
+
+            <section class="dream-own" aria-labelledby="own-heading" th:if="${dream.mine()}">
+                <h2 id="own-heading" th:text="${dream.cameTrueOn() == null} ? 'Did it come true?' : 'It came true'"></h2>
+                <form method="post" th:action="@{/dreams/{id}/came-true(id=${dream.id()})}">
+                    <input type="hidden" name="on" value="true"/>
+                    <label class="form-label" for="storyId">Your story about it (optional)</label>
+                    <select class="form-select mb-3" id="storyId" name="storyId">
+                        <option value="">No story yet</option>
+                        <option th:each="story : ${ownStories}" th:value="${story.id}" th:text="${story.title}"
+                                th:selected="${story.id == dream.storyId()}"></option>
+                    </select>
+                    <div class="form-buttons">
+                        <button type="submit" class="btn btn-soft" form="not-yet" th:if="${dream.cameTrueOn() != null}">Not yet after all</button>
+                        <button type="submit" class="btn btn-primary" th:text="${dream.cameTrueOn() == null} ? 'Yes, it came true' : 'Save'"></button>
+                    </div>
+                </form>
+                <!--/* Its button stands next to the other one, inside the form above. */-->
+                <form method="post" id="not-yet" th:if="${dream.cameTrueOn() != null}" th:action="@{/dreams/{id}/came-true(id=${dream.id()})}">
+                    <input type="hidden" name="on" value="false"/>
+                </form>
+            </section>
+
+            <div class="dream-actions">
+                <a class="btn btn-soft" th:href="@{/dreams}">All dreams</a>
+                <a class="report-link" rel="nofollow" th:unless="${dream.mine() or dream.hidden()}" th:href="@{/report/dream/{id}(id=${dream.id()})}">Report this dream</a>
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteDreamModal"
+                        th:if="${dream.mine() or #authorization.expression('hasRole(''ADMIN'')')}">Delete dream</button>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+<!-- Only the writer or an admin can delete, so only they get this form -->
+<th:block th:if="${dream.mine() or #authorization.expression('hasRole(''ADMIN'')')}">
+    <div th:replace="~{fragments/modal-delete-dream.html :: modal-delete-dream}"></div>
+</th:block>
+
+<script th:src="@{/js/inPlace.js}"></script>
+
+</body>
+</html>

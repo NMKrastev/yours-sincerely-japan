@@ -65,6 +65,8 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private CommentRepository commentRepository;
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private com.yourssincerelyjapan.repository.StoryMarkRepository storyMarkRepository;
+    @Autowired private com.yourssincerelyjapan.repository.DreamRepository dreamRepository;
+    @Autowired private com.yourssincerelyjapan.repository.DreamMeTooRepository meTooRepository;
     @Autowired private ProfilePictureRepository profilePictureRepository;
     @Autowired private EmailRepository emailRepository;
     @Autowired private EmailCopyCleanup emailCopyCleanup;
@@ -128,6 +130,16 @@ class AccountDeletionAndExportFlowTest {
         return this.categoryRepository.save(category);
     }
 
+    private com.yourssincerelyjapan.model.entity.Dream dream(User user, ArticlePicture picture, Article story) {
+        return this.dreamRepository.save(com.yourssincerelyjapan.model.entity.Dream.builder()
+                .user(user).words("Snow monkeys in winter").picture(picture).story(story).createdOn(LocalDateTime.now()).build());
+    }
+
+    private Long meToo(User user, com.yourssincerelyjapan.model.entity.Dream dream) {
+        return this.meTooRepository.save(com.yourssincerelyjapan.model.entity.DreamMeToo.builder()
+                .user(user).dream(dream).createdOn(LocalDateTime.now()).build()).getId();
+    }
+
     private Long mark(User user, Article article) {
         return this.storyMarkRepository.save(com.yourssincerelyjapan.model.entity.StoryMark.builder()
                 .user(user).article(article).kind(com.yourssincerelyjapan.model.enums.StoryMarkKind.WANT_TO_GO)
@@ -170,8 +182,19 @@ class AccountDeletionAndExportFlowTest {
         final Long ownersMark = mark(this.owner, this.othersArticle);
         final Long othersMark = mark(this.other, this.ownersArticle);
 
+        // A dream with a photo and a link to their story, and their "Me too" on somebody else's.
+        final ArticlePicture dreamPhoto = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("snow.jpg").type("image/jpeg").imageData("AAAA").build());
+        final Long ownersDream = dream(this.owner, dreamPhoto, this.ownersArticle).getId();
+        final com.yourssincerelyjapan.model.entity.Dream othersDream = dream(this.other, null, null);
+        final Long ownersMeToo = meToo(this.owner, othersDream);
+
         deleteAs(this.owner, PASSWORD, true, "/?accountDeleted=true");
 
+        assertThat(this.dreamRepository.findById(ownersDream)).isEmpty();
+        assertThat(this.articlePictureRepository.findById(dreamPhoto.getId())).isEmpty();
+        assertThat(this.meTooRepository.findById(ownersMeToo)).isEmpty();
+        assertThat(this.dreamRepository.findById(othersDream.getId())).isPresent();
         assertThat(this.storyMarkRepository.findAllById(List.of(ownersMark, othersMark))).isEmpty();
 
         // "Keep me signed in" browsers are signed out too.
@@ -247,6 +270,8 @@ class AccountDeletionAndExportFlowTest {
     void downloadingYourDataGivesAJsonFileWithYourAccountStoriesAndComments() throws Exception {
 
         mark(this.owner, this.othersArticle);
+        dream(this.owner, null, this.ownersArticle);
+        meToo(this.owner, dream(this.other, null, null));
 
         final MockHttpServletResponse response = this.mockMvc.perform(get("/users/profile/export")
                         .with(user(this.owner.getEmail()).roles("USER")))
@@ -270,6 +295,9 @@ class AccountDeletionAndExportFlowTest {
         assertThat(json.get("articles").get(0).get("photos").get(0).asString())
                 .endsWith("/media/articles/" + this.photo.getId());
         assertThat(json.get("savedStories")).isEmpty();
+        assertThat(json.get("dreams").get(0).get("dream").asString()).isEqualTo("Snow monkeys in winter");
+        assertThat(json.get("dreams").get(0).get("story").get("title").asString()).isEqualTo("Owner's story about Kyoto");
+        assertThat(json.get("dreamsYouShare")).hasSize(1);
         assertThat(json.get("wantToGo").get(0).get("story").get("title").asString()).isEqualTo("Someone else's story");
         assertThat(json.get("comments")).hasSize(1);
         assertThat(json.get("comments").get(0).get("comment").asString()).isEqualTo("Lovely, I went there too.");

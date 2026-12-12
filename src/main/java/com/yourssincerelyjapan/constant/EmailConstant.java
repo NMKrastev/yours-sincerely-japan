@@ -58,15 +58,15 @@ public enum EmailConstant {
     public static final String FOOTER_PASSWORD_RESET = "Didn't ask for this? You can ignore this email: your password "
             + "stays the same. It was sent from %s.";
     public static final String SUBJECT_ACCOUNT_DELETED = "Your account was deleted";
-    public static final String PREHEADER_ACCOUNT_DELETED = "Your stories, comments and pictures have been removed.";
+    public static final String PREHEADER_ACCOUNT_DELETED = "Your stories, comments, dreams and pictures have been removed.";
     public static final String TEXT_ACCOUNT_DELETED = "As you asked, your %s account has been deleted, together with "
-            + "your stories, comments and pictures.";
+            + "your stories, comments, dreams and pictures.";
     public static final String TEXT_ACCOUNT_DELETED_COME_BACK = "Thank you for sharing your Japan with us. "
             + "You're always welcome back.";
     public static final String FOOTER_ACCOUNT_DELETED = "This is the last email you'll receive from %s about this account.";
 
     public static final String SUBJECT_REPORT = "Something was reported";
-    public static final String PREHEADER_REPORT = "A reader asks you to look at a story or comment.";
+    public static final String PREHEADER_REPORT = "A reader asks you to look at a story, comment or dream.";
     public static final String TEXT_REPORT = "A reader reported the %s.";
     public static final String TEXT_REPORT_REASON = "Reason: %s. More reports about it are added to the same "
             + "entry, without another email.";
@@ -85,14 +85,14 @@ public enum EmailConstant {
     public static final String PREHEADER_BLOCKED = "Why it was blocked, and what you can do.";
     public static final String TEXT_BLOCKED = "We blocked your %s account, because something posted from it goes against "
             + "our house rules. Reason: %s. You can't sign in while it is blocked.";
-    public static final String TEXT_BLOCKED_POSTS_HIDDEN = "Your stories and comments are kept, but readers can't see them.";
-    public static final String TEXT_BLOCKED_POSTS_VISIBLE = "Your stories and comments stay on the site.";
+    public static final String TEXT_BLOCKED_POSTS_HIDDEN = "Your stories, comments and dreams are kept, but readers can't see them.";
+    public static final String TEXT_BLOCKED_POSTS_VISIBLE = "Your stories, comments and dreams stay on the site.";
     public static final String TEXT_BLOCKED_MISTAKE = "If you think this is a mistake, or want a copy of your data or "
             + "your account deleted, write to us through the contact page.";
     public static final String SUBJECT_UNBLOCKED = "You can sign in again";
     public static final String PREHEADER_UNBLOCKED = "Your account isn't blocked any more.";
     public static final String TEXT_UNBLOCKED = "Your %s account isn't blocked any more. You can sign in and write again, "
-            + "and readers can see your stories and comments.";
+            + "and readers can see your stories, comments and dreams.";
     public static final String TEXT_UNBLOCKED_RULES = "Please keep to the house rules. The link is at the bottom of every page.";
     public static final String BUTTON_SIGN_IN = "Sign in";
 }

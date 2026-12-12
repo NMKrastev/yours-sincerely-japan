@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title='Dreams', description='The trips to Japan our members dream of, in a few words each. Share yours, and find people with the same dream.')}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="alert alert-success" role="status" th:if="${done}" th:text="${done}"></div>
+
+        <div class="page-title">
+            <h1>Dreams</h1>
+        </div>
+        <div class="dreams-intro">
+            <p>Trips our members long for, in a few words each.
+                <th:block sec:authorize="isAuthenticated()">When you press Me too, your name appears under the dream.</th:block>
+                <th:block sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to add yours, or to say &ldquo;Me too&rdquo;.</th:block></p>
+            <a class="btn btn-primary" sec:authorize="hasRole('USER')" th:href="@{/dreams/new}">Share a dream</a>
+            <a class="btn btn-primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share a dream</a>
+        </div>
+
+        <div class="dream-grid">
+            <article class="dream" th:each="dream : ${dreams}" th:attr="aria-labelledby=|dream-${dream.id()}|">
+                <img class="dream-photo" loading="lazy" alt="" th:if="${dream.pictureId() != null}"
+                     th:src="@{/media/articles/{id}/thumb(id=${dream.pictureId()})}"/>
+                <h2 th:id="|dream-${dream.id()}|"><a th:href="@{/dreams/{id}(id=${dream.id()})}" th:text="|${dream.writer()}'s dream|"></a></h2>
+                <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
+                <div th:replace="~{fragments/dream.html :: me-too(${dream})}"></div>
+            </article>
+        </div>
+
+        <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+        <th:block th:if="${dreams.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${dreams}, '/dreams')}"></nav>
+        </th:block>
+
+        <div class="empty-state" th:if="${dreams.getTotalElements() == 0}">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h2 class="empty-state-title">No dreams yet</h2>
+            <p class="empty-state-text">Snow monkeys in winter, a night in a temple, one perfect bowl of ramen: what is yours?</p>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+<script th:src="@{/js/inPlace.js}"></script>
+
+</body>
+</html>

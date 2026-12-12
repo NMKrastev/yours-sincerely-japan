@@ -17,15 +17,15 @@
             <a th:if="${writerId != null}" th:href="@{/admin/users/{id}/block(id=${writerId})}">Block the writer too</a>
         </div>
 
-        <p th:if="${#lists.isEmpty(items)}">Nothing to look at. When a reader reports a story or comment, it appears here
+        <p th:if="${#lists.isEmpty(items)}">Nothing to look at. When a reader reports a story, comment or dream, it appears here
             and you get an email.</p>
 
         <article class="sheet report-item" th:each="item : ${items}"
-                 th:with="type=${item.story() ? 'story' : 'comment'}" th:attr="aria-labelledby=|${type}-${item.id()}|">
+                 th:with="type=${item.type().word()}" th:attr="aria-labelledby=|${type}-${item.id()}|">
 
             <h2 th:id="|${type}-${item.id()}|">
-                <th:block th:text="${item.story() ? 'Story: ' : 'Comment on '}"></th:block><a
-                    th:href="@{/articles/single-article/{id}(id=${item.storyId()})}" th:text="${item.storyTitle()}"></a>
+                <th:block th:text="${type == 'story' ? 'Story: ' : type == 'comment' ? 'Comment on ' : ''}"></th:block><a
+                    th:href="@{${item.link()}}" th:text="${type == 'dream' ? 'Dream' : item.storyTitle()}"></a>
             </h2>
             <p class="editor-hint">
                 <th:block th:text="|Written by ${item.author() ?: 'somebody who left'}|"></th:block>
@@ -33,7 +33,7 @@
             </p>
 
             <details class="reported-text">
-                <summary th:text="${item.story() ? 'Read the whole text' : 'Read the comment'}"></summary>
+                <summary th:text="${type == 'story' ? 'Read the whole text' : 'Read the ' + type}"></summary>
                 <p class="comment-words" th:text="${item.text()}"></p>
             </details>
 
@@ -53,7 +53,7 @@
                 <details>
                     <summary class="btn btn-danger" th:text="|Remove the ${type}...|"></summary>
                     <form class="report-remove" th:method="POST" th:action="@{/admin/reports/{type}/{id}/remove(type=${type},id=${item.id()})}">
-                        <p th:text="${item.story() ? 'This deletes the story with its photos and comments. It cannot be undone.' : 'This deletes the comment. It cannot be undone.'}"></p>
+                        <p th:text="${type == 'story' ? 'This deletes the story with its photos and comments. It cannot be undone.' : 'This deletes the ' + type + '. It cannot be undone.'}"></p>
                         <label class="form-label" th:for="|why-${type}-${item.id()}|">Reason</label>
                         <select class="form-select mb-3" name="reason" th:id="|why-${type}-${item.id()}|">
                             <option th:each="reason : ${T(com.yourssincerelyjapan.model.enums.ReportReason).values()}" th:value="${reason.name()}"

@@ -20,10 +20,16 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     boolean existsByComment_IdAndReporter_Id(Long commentId, Long reporterId);
 
+    boolean existsByDream_Id(Long dreamId);
+
+    boolean existsByDream_IdAndReporter_Id(Long dreamId, Long reporterId);
+
     void deleteByArticle_Id(Long articleId);
 
     void deleteByComment_Id(Long commentId);
 
-    @Query("select count(distinct r.article.id) + count(distinct r.comment.id) from Report r")
+    void deleteByDream_Id(Long dreamId);
+
+    @Query("select count(distinct r.article.id) + count(distinct r.comment.id) + count(distinct r.dream.id) from Report r")
     long countReportedItems();
 }

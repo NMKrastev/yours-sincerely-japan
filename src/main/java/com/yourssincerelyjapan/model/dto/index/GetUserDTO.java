@@ -17,6 +17,6 @@ public class GetUserDTO {
 
     private GetUserProfilePictureDTO profilePicture;
 
-    /** Their stories and comments are shown to admins only. */
+    /** Their stories, comments and dreams are shown to admins only. */
     private boolean postsHidden;
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title=${item.story() ? 'Report a story' : 'Report a comment'}, noindex=true)}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${'Report a ' + item.type().word()}, noindex=true)}"></head>
 
 <body>
 <div class="site">
@@ -10,16 +10,16 @@
 
     <main class="page" id="main" tabindex="-1">
 
-        <div class="sheet sheet-reading" th:with="type=${item.story() ? 'story' : 'comment'}">
+        <div class="sheet sheet-reading" th:with="type=${item.type().word()}">
             <h1 class="mb-3" th:text="|Report a ${type}|"></h1>
             <p>Is something wrong here? Tell us, and a person will look at it. The writer isn't told who reported it.</p>
 
             <blockquote class="reported-text">
-                <p class="reported-title" th:if="${item.story()}" th:text="${item.storyTitle()}"></p>
+                <p class="reported-title" th:if="${type == 'story'}" th:text="${item.storyTitle()}"></p>
                 <p th:text="${@pageMeta.excerpt(item.text())}"></p>
                 <footer>
                     <th:block th:if="${item.author() != null}" th:text="|From ${item.author()}|"></th:block>
-                    <th:block th:unless="${item.story()}" th:text="|on &ldquo;${item.storyTitle()}&rdquo;|"></th:block>
+                    <th:block th:if="${type == 'comment'}" th:text="|on &ldquo;${item.storyTitle()}&rdquo;|"></th:block>
                 </footer>
             </blockquote>
 
@@ -44,7 +44,7 @@
                     <p class="field-error" role="alert" th:if="${#fields.hasErrors('note')}" th:text="${#fields.errors('note')[0]}"></p>
                 </div>
                 <div class="form-buttons">
-                    <a class="btn btn-soft" th:href="@{/articles/single-article/{id}(id=${item.storyId()})}">Cancel</a>
+                    <a class="btn btn-soft" th:href="@{${item.link()}}">Cancel</a>
                     <button type="submit" class="btn btn-primary">Send report</button>
                 </div>
             </form>

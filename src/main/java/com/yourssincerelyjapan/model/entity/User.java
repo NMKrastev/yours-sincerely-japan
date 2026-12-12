@@ -82,7 +82,7 @@ public class User extends BaseEntity {
     @Column(name = "blocked_reason", length = 20)
     private ReportReason blockedReason;
 
-    /** Their stories and comments are shown to admins only. */
+    /** Their stories, comments and dreams are shown to admins only. */
     @Column(name = "posts_hidden", nullable = false)
     private boolean postsHidden;
 

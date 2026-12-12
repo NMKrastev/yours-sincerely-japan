@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
@@ -18,16 +19,19 @@ import java.util.Optional;
 public class MediaServiceImpl implements MediaService {
 
     private final ArticleRepository articleRepository;
+    private final DreamRepository dreamRepository;
     private final ArticlePictureRepository articlePictureRepository;
     private final ProfilePictureRepository profilePictureRepository;
     private final PictureFiles pictureFiles;
 
     public MediaServiceImpl(ArticleRepository articleRepository,
+                            DreamRepository dreamRepository,
                             ArticlePictureRepository articlePictureRepository,
                             ProfilePictureRepository profilePictureRepository,
                             PictureFiles pictureFiles) {
 
         this.articleRepository = articleRepository;
+        this.dreamRepository = dreamRepository;
         this.articlePictureRepository = articlePictureRepository;
         this.profilePictureRepository = profilePictureRepository;
         this.pictureFiles = pictureFiles;
@@ -48,7 +52,8 @@ public class MediaServiceImpl implements MediaService {
     @Transactional(readOnly = true)
     public boolean isArticlePictureHidden(Long id) {
 
-        return this.articleRepository.isPictureHidden(id);
+        // Photos of dreams are kept together with those of stories.
+        return this.articleRepository.isPictureHidden(id) || this.dreamRepository.isPictureHidden(id);
     }
 
     @Override

@@ -83,7 +83,7 @@
                 <button type="button" class="btn btn-sm btn-soft" id="photos-fullscreen" hidden>Full screen</button>
             </div>
 
-            <div class="story-keep" id="keep" th:if="${article.user == null or !article.user.postsHidden}">
+            <div class="story-keep" id="keep" data-in-place th:if="${article.user == null or !article.user.postsHidden}">
                 <th:block sec:authorize="hasRole('USER')">
                     <form method="post" th:action="@{/articles/single-article/{id}/saved(id=*{id})}" th:with="on=${#lists.contains(marks, 'SAVED')}">
                         <input type="hidden" name="on" th:value="${!on}"/>
@@ -236,7 +236,7 @@
 
 <script th:src="@{/js/shareArticle.js}"></script>
 
-<script th:src="@{/js/keepStory.js}"></script>
+<script th:src="@{/js/inPlace.js}"></script>
 
 <!-- Posted, so the draft on this device isn't needed any more -->
 <script th:if="${storyPosted}">

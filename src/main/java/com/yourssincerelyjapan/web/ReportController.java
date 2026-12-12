@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.dto.ReportDTO;
+import com.yourssincerelyjapan.model.enums.ReportedType;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.ReportService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,11 +16,11 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Reporting a story or a comment, open to everyone. The form has its own page, so the story pages hold only a
+ * Reporting a story, a comment or a dream, open to everyone. The form has its own page, so the story pages hold only a
  * link and still need no session for visitors.
  */
 @Controller
-@RequestMapping("/report/{type:story|comment}/{id}")
+@RequestMapping("/report/{type:story|comment|dream}/{id}")
 public class ReportController {
 
     private final ReportService reportService;
@@ -58,15 +59,15 @@ public class ReportController {
             return page;
         }
 
-        final Long storyId = this.reportService.findItem("story".equals(type), id).storyId();
-        this.reportService.report("story".equals(type), id, report, principal);
+        final String reportedPage = this.reportService.findItem(ReportedType.of(type), id).link();
+        this.reportService.report(ReportedType.of(type), id, report, principal);
         redirectAttributes.addFlashAttribute("reportSent", true);
 
-        return new ModelAndView(String.format("redirect:/articles/single-article/%d", storyId));
+        return new ModelAndView("redirect:" + reportedPage);
     }
 
     private ModelAndView page(String type, Long id) {
 
-        return new ModelAndView("report", "item", this.reportService.findItem("story".equals(type), id));
+        return new ModelAndView("report", "item", this.reportService.findItem(ReportedType.of(type), id));
     }
 }

@@ -207,11 +207,11 @@ class PageRenderingTest {
     void pagesCanBeUsedWithAKeyboardAndAScreenReader() throws Exception {
         for (String page : List.of("/", "/categories/all", "/categories/travel", "/about", "/contacts", "/house-rules",
                 "/privacy-policy", "/users/login", "/users/registration", "/users/password/forgot",
-                "/japan/history", "/japan/news", "/japan/regions", "/japan/seasons", "/japan/phrases",
+                "/japan/history", "/japan/news", "/japan/regions", "/japan/seasons", "/japan/phrases", "/dreams",
                 "/articles/single-article/" + this.travelArticle.getId())) {
             assertIsAccessible(page, this.mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn());
         }
-        for (String page : List.of("/users/profile", "/users/articles", "/articles/new",
+        for (String page : List.of("/users/profile", "/users/articles", "/articles/new", "/dreams", "/dreams/new",
                 "/articles/single-article/" + this.travelArticle.getId())) {
             assertIsAccessible(page, this.mockMvc.perform(get(page).with(user(this.author.getEmail()).roles("USER")))
                     .andExpect(status().isOk()).andReturn());

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* The words of a dream, when it was written, and whether it came true. The page's heading names the writer. Pass: dream (DreamDTO). */-->
+<th:block th:fragment="words(dream)">
+    <p class="dream-words" th:text="${dream.words()}"></p>
+    <p class="byline">
+        <img class="avatar" loading="lazy" alt="" th:if="${dream.writerPictureId() != null}"
+             th:src="@{/media/profiles/{id}/small(id=${dream.writerPictureId()})}"/>
+        <time th:datetime="${@friendlyDates.machine(dream.createdOn())}" th:title="${@friendlyDates.full(dream.createdOn())}" th:text="${@friendlyDates.relative(dream.createdOn())}"></time>
+    </p>
+    <p class="dream-came-true" th:if="${dream.cameTrueOn() != null}">
+        <i class="fa-solid fa-star" aria-hidden="true"></i> It came true!
+        <a th:if="${dream.storyId() != null}" th:href="@{/articles/single-article/{id}(id=${dream.storyId()})}">Read the story<span class="visually-hidden" th:text="|: ${dream.storyTitle()}|"></span></a>
+    </p>
+</th:block>
+
+<!--/* "Me too", and who else pressed it. inPlace.js swaps this part by its id. Pass: dream (DreamDTO). */-->
+<div class="dream-me-too" th:fragment="me-too(dream)" th:id="|me-too-${dream.id()}|" data-in-place>
+    <th:block sec:authorize="hasRole('USER')">
+        <form method="post" th:unless="${dream.mine() or dream.hidden()}" th:action="@{/dreams/{id}/me-too(id=${dream.id()})}">
+            <input type="hidden" name="on" th:value="${!dream.meToo()}"/>
+            <button type="submit" class="btn btn-sm btn-soft" th:classappend="${dream.meToo()} ? 'is-on'">
+                <i th:class="${dream.meToo()} ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i>
+                Me too<span class="visually-hidden" th:text="${dream.meToo()} ? ', you share this dream, press to stop' : |, I share ${dream.writer()}'s dream|"></span>
+            </button>
+        </form>
+    </th:block>
+    <span th:text="${dream.meTooWords()}"></span>
+</div>
+
+</body>
+</html>
