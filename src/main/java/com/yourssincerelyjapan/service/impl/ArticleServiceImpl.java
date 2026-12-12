@@ -28,7 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
 
@@ -97,6 +100,27 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleRepository
                 .findTop6ByOrderByCreatedOnDesc()
                 .stream()
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GetArticleDTO> findMoreStories(Long id) {
+
+        final Article article = this.articleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+
+        final Stream<Article> sameCategory = article.getCategories().isEmpty()
+                ? Stream.empty()
+                : this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(article.getCategories().get(0)).stream();
+
+        final Set<Long> seen = new HashSet<>(Set.of(id));
+
+        return Stream.concat(sameCategory, this.articleRepository.findTop6ByOrderByCreatedOnDesc().stream())
+                .filter(story -> seen.add(story.getId()))
+                .limit(3)
                 .map(this.articleMapper::articleToGetArticleDto)
                 .toList();
     }

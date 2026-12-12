@@ -10,14 +10,14 @@
 <div th:fragment="modal-edit-comment">
 
     <!-- Modal Edit Comment -->
-    <div class="modal fade" th:id="'editComment' + ${commentStat.index}" tabindex="-1" aria-labelledby="editCommentLabel" aria-hidden="true">
+    <div class="modal fade" th:id="'editComment' + ${commentStat.index}" tabindex="-1" th:aria-labelledby="|editCommentLabel${comment.id}|" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
-                <form id="edit-comment-form"
+                <form class="comment-form"
                       th:action="@{/articles/single-article/comment/edit/{id}(id=${comment.id})}"
                       th:method="PATCH">
                     <div class="modal-header">
-                        <h2 class="modal-title fs-5" id="editCommentLabel">
+                        <h2 class="modal-title fs-5" th:id="|editCommentLabel${comment.id}|">
                             Edit comment
                         </h2>
                         <button type="button"
@@ -27,11 +27,11 @@
                     </div>
                     <div class="modal-body">
                         <textarea class="form-control m-auto mw-90"
-                                  id="editCommentContent"
+                                  th:aria-labelledby="|editCommentLabel${comment.id}|"
                                   name="commentContent"
                                   rows="5"
                                   th:text="${comment.commentContent}"></textarea>
-                        <div class="invalid-feedback alert alert-danger" id="edit-comment-content-alert"></div>
+                        <div class="invalid-feedback alert alert-danger mt-2" role="alert">Write a few words first.</div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>
@@ -41,8 +41,6 @@
             </div>
         </div>
     </div>
-
-    <script th:src="@{/js/validateEditCommentForm.js}"></script>
 
 </div>
 

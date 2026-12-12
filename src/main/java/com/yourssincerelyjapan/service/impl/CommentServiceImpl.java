@@ -104,7 +104,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Long articleId = comment.getArticle().getId();
 
-        if (commentContent.isEmpty()) {
+        if (commentContent.isBlank()) {
             return articleId;
         }
 

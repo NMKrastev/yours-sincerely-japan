@@ -50,7 +50,6 @@ public class ArticleController {
                                        @SessionAttribute(value = "badCommentContent", required = false) boolean badCommentContent,
                                        @SessionAttribute(value = "badCommentEditContent", required = false) boolean badCommentEditContent,
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
-                                       @SessionAttribute(value = "badCommentDeletion", required = false) boolean badCommentDeletion,
                                        HttpServletRequest request,
                                        @PageableDefault(size = 5) Pageable pageable) {
 
@@ -74,18 +73,12 @@ public class ArticleController {
             session.removeAttribute("commentId");
         }
 
-        if (badCommentDeletion) {
-
-            modelAndView.addObject("badCommentDeletion", true);
-
-            session.removeAttribute("badCommentDeletion");
-        }
-
         final GetArticleDTO article = this.articleService.getSingleArticle(id);
         final Page<GetCommentDTO> comments = this.commentService.getArticleComments(pageable, id);
 
         modelAndView.addObject("article", article);
         modelAndView.addObject("comments", comments);
+        modelAndView.addObject("moreStories", this.articleService.findMoreStories(id));
         // The first photo is the article's picture in share previews.
         modelAndView.addObject("articleImage", article.getPictures() == null || article.getPictures().isEmpty()
                 ? null : "/media/articles/" + article.getPictures().get(0).getId());

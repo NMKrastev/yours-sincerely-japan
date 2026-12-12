@@ -8,6 +8,11 @@
 
     // The whole carousel goes full screen, not just the photo, so its arrows and dots come along.
     if (photos.requestFullscreen) {
+        const button = document.getElementById('photos-fullscreen');
+        button.hidden = false;
+        button.addEventListener('click', () => photos.requestFullscreen());
+
+        photos.classList.add('can-enlarge');
         photos.querySelectorAll('.carousel-item img').forEach(photo => photo.addEventListener('click', () => {
             if (document.fullscreenElement) {
                 document.exitFullscreen();
@@ -15,6 +20,12 @@
                 photos.requestFullscreen();
             }
         }));
+    }
+
+    const count = document.getElementById('photo-count');
+    if (count) {
+        const total = photos.querySelectorAll('.carousel-item').length;
+        photos.addEventListener('slide.bs.carousel', event => count.textContent = `Photo ${event.to + 1} of ${total}`);
     }
 
     // In view: the middle of the photo is on the screen.
