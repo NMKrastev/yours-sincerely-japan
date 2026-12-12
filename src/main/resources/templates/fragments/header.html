@@ -34,10 +34,7 @@
                 </li>
                 <li class="nav-item dropdown">
                     <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Japan</button>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" th:href="@{/japan/news}">News</a></li>
-                        <li><a class="dropdown-item" th:href="@{/japan/history}">History</a></li>
-                    </ul>
+                    <ul th:replace="~{fragments/japan-links.html :: links('dropdown-item')}"></ul>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/users/all}">All users</a>
@@ -64,7 +61,7 @@
                     <a class="nav-link" th:href="@{/users/login}">Sign in</a>
                 </li>
                 <li class="nav-item nav-cta" sec:authorize="isAuthenticated()">
-                    <a class="btn btn-primary" th:href="@{/articles/new}">Write a letter</a>
+                    <a class="btn btn-primary" th:href="@{/articles/new}">Write a story</a>
                 </li>
                 <li class="nav-item nav-cta" sec:authorize="!isAuthenticated()">
                     <a class="btn btn-primary" th:href="@{/users/registration}">Join</a>

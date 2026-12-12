@@ -12,8 +12,8 @@
                 a trip, a tip, or the place you long to see one day.
             </p>
             <div class="home-hero-actions">
-                <a class="btn btn-lg btn-primary" sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Write your story</a>
-                <a class="btn btn-lg btn-primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share your story</a>
+                <a class="btn btn-lg btn-primary" sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Write a story</a>
+                <a class="btn btn-lg btn-primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share a story</a>
                 <a class="btn btn-lg btn-paper" th:href="@{/categories/all}">Read the stories</a>
             </div>
         </div>

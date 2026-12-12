@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head(title='Write a letter', noindex=true)}"></head>
+<head th:replace="~{fragments/head.html :: head(title='Write a story', noindex=true)}"></head>
 
 <body>
 <div class="site">
@@ -11,7 +11,7 @@
     <main class="page">
 
             <div class="sheet sheet-reading">
-                <h1 class="mb-4">Write a letter</h1>
+                <h1 class="mb-4">Write a story</h1>
 
 
                         <form th:method="POST" th:action="@{/articles/new}" th:object="${newArticleDTO}"

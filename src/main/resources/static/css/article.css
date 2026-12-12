@@ -63,6 +63,24 @@
     cursor: zoom-in;
 }
 
+/* Full screen: the whole photo on black, with the arrows and dots still there. */
+.story-photos:fullscreen {
+    max-width: none;
+    margin: 0;
+    background: #000;
+}
+
+.story-photos:fullscreen .carousel-inner,
+.story-photos:fullscreen .carousel-item,
+.story-photos:fullscreen img {
+    height: 100%;
+}
+
+.story-photos:fullscreen img {
+    object-fit: contain;
+    cursor: zoom-out;
+}
+
 .story-actions {
     display: flex;
     flex-wrap: wrap;
