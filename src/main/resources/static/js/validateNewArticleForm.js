@@ -73,4 +73,4 @@ function validateNewArticleForm(event) {
     event.preventDefault();
 }
 
-document.getElementById('new-post-form').addEventListener('submit', validateNewArticleForm);
+document.getElementById('new-post-form')?.addEventListener('submit', validateNewArticleForm);

@@ -73,4 +73,4 @@ if (!emailRegex.test(emailValue)) {
     event.preventDefault();
 }
 
-document.getElementById('contact-form').addEventListener('submit', validateRegistrationForm);
+document.getElementById('contact-form')?.addEventListener('submit', validateRegistrationForm);
