@@ -4,74 +4,66 @@ import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.service.ArticlePictureService;
+import com.yourssincerelyjapan.media.PictureFiles;
+import com.yourssincerelyjapan.media.PictureKind;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 @Service
 public class ArticlePictureServiceImpl implements ArticlePictureService {
 
     private final ArticlePictureRepository articlePictureRepository;
+    private final PictureFiles pictureFiles;
 
-    public ArticlePictureServiceImpl(ArticlePictureRepository articlePictureRepository) {
+    public ArticlePictureServiceImpl(ArticlePictureRepository articlePictureRepository, PictureFiles pictureFiles) {
 
         this.articlePictureRepository = articlePictureRepository;
+        this.pictureFiles = pictureFiles;
     }
 
     @Override
     public List<ArticlePicture> saveArticlePictures(List<MultipartFile> uploadImages) {
 
-        //TODO: Throw error if the type of file is not jpg, jpeg, png or webp;
-        final List<ArticlePicture> articlePictures = getArticlePictures(uploadImages);
+        final List<ArticlePicture> saved = new ArrayList<>();
+        if (uploadImages == null) {
+            return saved;
+        }
 
-        return this.articlePictureRepository.saveAll(articlePictures);
+        for (MultipartFile image : uploadImages) {
+            if (image == null || image.isEmpty()) {
+                continue;
+            }
+
+            final byte[] bytes;
+            try {
+                bytes = image.getBytes();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+
+            // Saved first for its id, which names its folder on disk.
+            final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture
+                    .builder()
+                    .name(image.getOriginalFilename())
+                    .type(image.getContentType())
+                    .storedOnDisk(true)
+                    .build());
+            this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes);
+            saved.add(picture);
+        }
+
+        return saved;
     }
 
     @Override
     public void deleteArticlePictures(Article article) {
 
+        // Their files are deleted by PictureFileCleanup once this is committed.
         this.articlePictureRepository.deleteAll(article.getPictures());
-    }
-
-    private List<ArticlePicture> getArticlePictures(List<MultipartFile> uploadImages) {
-
-        final List<ArticlePicture> articlePictures = new ArrayList<>();
-
-        if (uploadImages.size() == 1) {
-
-            if (uploadImages.get(0).isEmpty()) {
-
-                return articlePictures;
-            }
-        }
-
-        for (MultipartFile image : uploadImages) {
-
-            final String base64String;
-
-            try {
-
-                byte[] fileBytes = image.getBytes();
-                base64String = Base64.getEncoder().encodeToString(fileBytes);
-
-            } catch (IOException e) {
-                throw new RuntimeException(e.getMessage());
-            }
-
-            final ArticlePicture articlePicture = ArticlePicture
-                    .builder()
-                    .name(image.getOriginalFilename())
-                    .type(image.getContentType())
-                    .imageData(base64String)
-                    .build();
-
-            articlePictures.add(articlePicture);
-        }
-
-        return articlePictures;
     }
 }

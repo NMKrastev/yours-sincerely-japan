@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.service.MediaService;
 import org.springframework.http.CacheControl;
@@ -29,16 +30,32 @@ public class MediaController {
         this.mediaService = mediaService;
     }
 
+    /** The large version: article pages, share previews. */
     @GetMapping("/articles/{id}")
     public ResponseEntity<byte[]> articlePicture(@PathVariable("id") Long id) {
 
-        return toResponse(this.mediaService.getArticlePicture(id));
+        return toResponse(this.mediaService.getArticlePicture(id, ImageSize.LARGE));
     }
 
+    /** The card version (640 px): article lists. */
+    @GetMapping("/articles/{id}/thumb")
+    public ResponseEntity<byte[]> articleThumbnail(@PathVariable("id") Long id) {
+
+        return toResponse(this.mediaService.getArticlePicture(id, ImageSize.THUMB));
+    }
+
+    /** The large version (800 px): the profile page. */
     @GetMapping("/profiles/{id}")
     public ResponseEntity<byte[]> profilePicture(@PathVariable("id") Long id) {
 
-        return toResponse(this.mediaService.getProfilePicture(id));
+        return toResponse(this.mediaService.getProfilePicture(id, ImageSize.LARGE));
+    }
+
+    /** The small version (200 px): round pictures next to names. */
+    @GetMapping("/profiles/{id}/small")
+    public ResponseEntity<byte[]> smallProfilePicture(@PathVariable("id") Long id) {
+
+        return toResponse(this.mediaService.getProfilePicture(id, ImageSize.SMALL));
     }
 
     private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image) {

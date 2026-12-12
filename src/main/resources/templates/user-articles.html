@@ -49,7 +49,7 @@
                                             <div class="carousel-item fullscreen-image"
                                                  th:each="picture, pictureStat : *{pictures}"
                                                  th:classappend="${pictureStat.index == 0} ? 'active' : ''">
-                                                <img th:src="@{/media/articles/{id}(id=${picture.id})}"
+                                                <img loading="lazy" th:src="@{/media/articles/{id}(id=${picture.id})}"
                                                      th:alt="${picture.name}" class="d-block w-100">
                                             </div>
 

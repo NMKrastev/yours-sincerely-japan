@@ -50,7 +50,8 @@ public class SecurityConfiguration {
                                 .requestMatchers("/", "/contacts", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
                                 .requestMatchers("/japan/api/news", "/japan/news", "/japan/history").permitAll()
                                 // Article and profile pictures shown on public pages
-                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/profiles/{id}").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/thumb",
+                                        "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
                                 .requestMatchers("/articles/single-article").permitAll()
                                 .requestMatchers("/articles/single-article/{id}").permitAll()

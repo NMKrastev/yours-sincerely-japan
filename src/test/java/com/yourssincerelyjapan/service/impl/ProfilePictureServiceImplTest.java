@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.media.PictureFiles;
+import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,13 +23,15 @@ class ProfilePictureServiceImplTest {
     private ProfilePictureRepository pictureRepository;
 
     @Mock
+    private PictureFiles pictureFiles;
+
     private ProfilePictureServiceImpl pictureService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        pictureService = new ProfilePictureServiceImpl(pictureRepository);
+        pictureService = new ProfilePictureServiceImpl(pictureRepository, pictureFiles);
     }
 
     @Test
@@ -35,16 +39,20 @@ class ProfilePictureServiceImplTest {
 
         MockMultipartFile multipartFile = getImage();
 
-        UserProfilePicture mockProfilePicture = getProfilePicture();
-
-        when(pictureRepository.save(any())).thenReturn(mockProfilePicture);
+        when(pictureRepository.save(any())).thenAnswer(invocation -> {
+            UserProfilePicture picture = invocation.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(picture, "id", 7L);
+            return picture;
+        });
 
         UserProfilePicture savedProfilePicture = pictureService.saveProfilePicture(multipartFile);
 
         assertNotNull(savedProfilePicture);
         assertEquals("test.jpg", savedProfilePicture.getName());
         assertEquals("image/jpeg", savedProfilePicture.getType());
-        assertNotNull(savedProfilePicture.getImageDataBase64());
+        assertEquals(true, savedProfilePicture.isStoredOnDisk());
+        assertEquals(null, savedProfilePicture.getImageDataBase64());
+        verify(pictureFiles).store(PictureKind.PROFILE, 7L, "Mock image content".getBytes());
     }
 
     @Test

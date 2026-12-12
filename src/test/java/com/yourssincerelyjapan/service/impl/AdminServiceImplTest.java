@@ -232,6 +232,7 @@ class AdminServiceImplTest {
                 "test",
                 "image/jpeg",
                 "dawdawdawdwad",
+                false,
                 user);
     }
 
