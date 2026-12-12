@@ -10,7 +10,7 @@ import java.time.Duration;
  * <ul>
  *     <li>sign-in: 5 wrong passwords for one email, or 20 from one IP address, in 15 minutes;</li>
  *     <li>"forgot password" emails: 3 for one email, or 10 from one IP address, per hour;</li>
- *     <li>reports about stories and comments: 10 from one IP address per hour.</li>
+ *     <li>reports about stories, comments and dreams: 10 from one IP address per hour.</li>
  * </ul>
  */
 @Component

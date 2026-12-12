@@ -10,7 +10,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
-/** A reader's report about a story or a comment (exactly one of the two). It is deleted once an admin has dealt with it. */
+/** A reader's report about a story, a comment or a dream (exactly one of them). It is deleted once an admin has dealt with it. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -29,6 +29,11 @@ public class Report extends BaseEntity {
     @JoinColumn(name = "comment_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Comment comment;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dream_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Dream dream;
 
     /** Empty for a visitor, and after the reporter deleted their account. */
     @ManyToOne(fetch = FetchType.LAZY)

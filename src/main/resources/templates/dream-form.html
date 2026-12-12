@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title='Share a dream', noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="sheet sheet-reading">
+            <h1 class="mb-3">Share a dream</h1>
+            <p class="editor-note">Where in Japan would you love to go, and why? One or two sentences in English are enough.
+                The <a th:href="@{/house-rules}">house rules</a> count here too.</p>
+
+            <form id="dream-form" enctype="multipart/form-data" th:method="POST" th:action="@{/dreams/new}" th:object="${dreamForm}">
+                <div class="mb-4">
+                    <div class="label-row">
+                        <label for="words" class="form-label">Your dream</label>
+                        <span class="editor-hint" id="words-count" aria-hidden="true"></span>
+                    </div>
+                    <textarea class="form-control" id="words" name="words" rows="4" maxlength="280" required
+                              placeholder="See the snow monkeys in winter" aria-describedby="words-error" th:text="*{words}"></textarea>
+                    <p class="field-error" id="words-error" role="alert" th:text="${#fields.hasErrors('words')} ? ${#fields.errors('words')[0]}"></p>
+                </div>
+                <div class="mb-4">
+                    <label for="photo" class="form-label">Photo (optional)</label>
+                    <input class="form-control" type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp"
+                           aria-describedby="photo-hint photo-error"/>
+                    <p class="editor-hint" id="photo-hint">Use a photo you took yourself, or have permission to share.</p>
+                    <p class="field-error" id="photo-error" role="alert" th:text="${#fields.hasErrors('photo')} ? ${#fields.errors('photo')[0]}"></p>
+                </div>
+                <div class="form-buttons">
+                    <a class="btn btn-soft" th:href="@{/dreams}">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Post your dream</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+<script th:src="@{/js/smallerPhoto.js}"></script>
+<script th:src="@{/js/dreamForm.js}"></script>
+
+</body>
+</html>

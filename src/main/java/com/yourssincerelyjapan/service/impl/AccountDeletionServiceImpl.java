@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.CommentRepository;
+import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.repository.ConfirmationRepository;
 import com.yourssincerelyjapan.repository.EmailRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
@@ -30,6 +31,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private final ArticleRepository articleRepository;
     private final ArticlePictureRepository articlePictureRepository;
     private final CommentRepository commentRepository;
+    private final DreamRepository dreamRepository;
     private final ProfilePictureRepository profilePictureRepository;
     private final ConfirmationRepository confirmationRepository;
     private final EmailRepository emailRepository;
@@ -39,7 +41,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
 
     public AccountDeletionServiceImpl(UserRepository userRepository, ArticleRepository articleRepository,
                                       ArticlePictureRepository articlePictureRepository,
-                                      CommentRepository commentRepository,
+                                      CommentRepository commentRepository, DreamRepository dreamRepository,
                                       ProfilePictureRepository profilePictureRepository,
                                       ConfirmationRepository confirmationRepository,
                                       EmailRepository emailRepository, UserSignOut userSignOut,
@@ -49,6 +51,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         this.articleRepository = articleRepository;
         this.articlePictureRepository = articlePictureRepository;
         this.commentRepository = commentRepository;
+        this.dreamRepository = dreamRepository;
         this.profilePictureRepository = profilePictureRepository;
         this.confirmationRepository = confirmationRepository;
         this.emailRepository = emailRepository;
@@ -65,6 +68,14 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
                 .orElseThrow(() -> new ResourceNotFoundException("User with id " + userId + " not found"));
 
         this.confirmationRepository.findByUser(user).ifPresent(this.confirmationRepository::delete);
+
+        // Dreams first: one may point to a story. The "Me too"s on and by this member go with the rows (V14__dreams.sql).
+        this.dreamRepository.findByUser_IdOrderByCreatedOnDesc(userId).forEach(dream -> {
+            this.dreamRepository.delete(dream);
+            if (dream.getPicture() != null) {
+                this.articlePictureRepository.delete(dream.getPicture());
+            }
+        });
 
         // Articles go with their comments (also other people's) and photos.
         user.getArticles().forEach(article -> {

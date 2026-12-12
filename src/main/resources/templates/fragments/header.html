@@ -38,6 +38,7 @@
                     <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Japan</button>
                     <ul th:replace="~{fragments/japan-links.html :: links('dropdown-item')}"></ul>
                 </li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/dreams}">Dreams</a></li>
                 <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')" th:with="reported=${@reportServiceImpl.countReportedItems()}">
                     <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Admin<th:block
                             th:if="${reported > 0}"> <span class="badge text-bg-danger" th:text="${reported}"></span><span class="visually-hidden"> reported</span></th:block></button>

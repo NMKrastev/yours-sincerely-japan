@@ -69,8 +69,12 @@ public class SecurityConfiguration {
                                 // All static resources which are situated in js, images, css are available for anyone
                                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
                                 .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
-                                // Anyone can report a story or a comment, also without an account
-                                .requestMatchers("/report/story/{id}", "/report/comment/{id}").permitAll()
+                                // Anyone can report a story, a comment or a dream, also without an account
+                                .requestMatchers("/report/story/{id}", "/report/comment/{id}", "/report/dream/{id}").permitAll()
+                                // Everyone can read dreams; members add their own and press "Me too"
+                                .requestMatchers("/dreams/new").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers(HttpMethod.GET, "/dreams", "/dreams/{id}").permitAll()
+                                .requestMatchers("/dreams/**").hasRole(UserRoleEnum.USER.name())
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN

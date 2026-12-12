@@ -1,0 +1,114 @@
+/* Dreams: short notes about trips members long for. */
+.dreams-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.dreams-intro p {
+    margin: 0;
+}
+
+.dream-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+    gap: 1.75rem;
+}
+
+.dream {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.9rem 0.9rem 1.1rem;
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+}
+
+.dream h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.dream-photo {
+    display: block;
+    width: 100%;
+    height: 13rem;
+    object-fit: cover;
+    background: var(--sky);
+}
+
+.dream-page .dream-photo {
+    height: auto;
+    max-height: 70vh;
+    margin: 1.5rem 0;
+}
+
+.dream-words {
+    margin: 0;
+    font-family: var(--font-pen);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--navy);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.dream-page .dream-words {
+    margin: 1.25rem 0;
+    font-size: 1.6rem;
+}
+
+.dream .byline {
+    margin: 0;
+}
+
+.dream-came-true {
+    margin: 0;
+    font-weight: 700;
+}
+
+.dream-came-true .fa-star {
+    color: var(--red);
+}
+
+.dream-me-too {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.dream-page .dream-me-too {
+    margin: 1.25rem 0;
+}
+
+.dream-me-too .is-on {
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.dream-own,
+.dream-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--line);
+}
+
+.dream-own h2 {
+    font-size: 1.4rem;
+}
+
+.dream-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}

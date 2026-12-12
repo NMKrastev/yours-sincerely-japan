@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.enums.ReportReason;
+import com.yourssincerelyjapan.model.enums.ReportedType;
 import com.yourssincerelyjapan.service.ReportService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,24 +28,24 @@ public class AdminReportController {
         return new ModelAndView("admin-reports", "items", this.reportService.findReportedItems());
     }
 
-    @PostMapping("/{type:story|comment}/{id}/keep")
+    @PostMapping("/{type:story|comment|dream}/{id}/keep")
     public ModelAndView keep(@PathVariable("type") String type, @PathVariable("id") Long id,
                              RedirectAttributes redirectAttributes) {
 
-        this.reportService.keep("story".equals(type), id);
+        this.reportService.keep(ReportedType.of(type), id);
         redirectAttributes.addFlashAttribute("done", String.format("The %s stays, and its reports are closed.", type));
 
         return new ModelAndView("redirect:/admin/reports");
     }
 
-    @PostMapping("/{type:story|comment}/{id}/remove")
+    @PostMapping("/{type:story|comment|dream}/{id}/remove")
     public ModelAndView remove(@PathVariable("type") String type, @PathVariable("id") Long id,
                                @RequestParam("reason") ReportReason reason,
                                @RequestParam(value = "tellWriter", defaultValue = "false") boolean tellWriter,
                                @AuthenticationPrincipal UserDetails admin,
                                RedirectAttributes redirectAttributes) {
 
-        final Long writerId = this.reportService.remove("story".equals(type), id, reason, tellWriter, admin);
+        final Long writerId = this.reportService.remove(ReportedType.of(type), id, reason, tellWriter, admin);
         redirectAttributes.addFlashAttribute("writerId", writerId);
         redirectAttributes.addFlashAttribute("done", String.format("The %s was removed%s.", type,
                 tellWriter ? ", and its writer gets an email" : ""));

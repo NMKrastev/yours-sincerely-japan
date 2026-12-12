@@ -6,6 +6,8 @@ import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.entity.StoryMark;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.StoryMarkKind;
+import com.yourssincerelyjapan.repository.DreamMeTooRepository;
+import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.repository.StoryMarkRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.AccountExportService;
@@ -28,12 +30,17 @@ public class AccountExportServiceImpl implements AccountExportService {
 
     private final UserRepository userRepository;
     private final StoryMarkRepository storyMarkRepository;
+    private final DreamRepository dreamRepository;
+    private final DreamMeTooRepository meTooRepository;
     private final SiteConfiguration siteConfiguration;
 
     public AccountExportServiceImpl(UserRepository userRepository, StoryMarkRepository storyMarkRepository,
+                                    DreamRepository dreamRepository, DreamMeTooRepository meTooRepository,
                                     SiteConfiguration siteConfiguration) {
         this.userRepository = userRepository;
         this.storyMarkRepository = storyMarkRepository;
+        this.dreamRepository = dreamRepository;
+        this.meTooRepository = meTooRepository;
         this.siteConfiguration = siteConfiguration;
     }
 
@@ -76,6 +83,24 @@ public class AccountExportServiceImpl implements AccountExportService {
 
         final List<StoryMark> marks = this.storyMarkRepository.findByUser_IdOrderByCreatedOnDesc(user.getId());
 
+        final List<Map<String, Object>> dreams = this.dreamRepository.findByUser_IdOrderByCreatedOnDesc(user.getId()).stream().map(dream -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("dream", dream.getWords());
+            entry.put("createdOn", text(dream.getCreatedOn()));
+            entry.put("cameTrueOn", text(dream.getCameTrueOn()));
+            entry.put("story", articleRef(site, dream.getStory()));
+            entry.put("photo", dream.getPicture() == null ? null : site + "/media/articles/" + dream.getPicture().getId());
+            entry.put("url", site + "/dreams/" + dream.getId());
+            return entry;
+        }).toList();
+
+        final List<Map<String, Object>> meToos = this.meTooRepository.findByUser_IdOrderByCreatedOnDesc(user.getId()).stream().map(meToo -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("addedOn", text(meToo.getCreatedOn()));
+            entry.put("url", site + "/dreams/" + meToo.getDream().getId());
+            return entry;
+        }).toList();
+
         final Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedOn", text(LocalDateTime.now()));
         export.put("site", site);
@@ -84,6 +109,8 @@ public class AccountExportServiceImpl implements AccountExportService {
         export.put("account", account);
         export.put("articles", articles);
         export.put("comments", comments);
+        export.put("dreams", dreams);
+        export.put("dreamsYouShare", meToos);
         export.put("savedStories", list(site, marks, StoryMarkKind.SAVED));
         export.put("wantToGo", list(site, marks, StoryMarkKind.WANT_TO_GO));
 

@@ -58,28 +58,9 @@
     // ---- Photos
     const MB = 1024 * 1024;
     const MOST = 9.5 * MB; // the server takes 10 MB in all
-    const LONGEST_SIDE = 2000; // pages show at most 1600
     const list = document.getElementById('chosen-photos');
     let chosen = [];
     let preparing = 0;
-
-    const smaller = async file => {
-        const picture = await createImageBitmap(file); // throws when it isn't a picture
-        const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height));
-        if (file.size <= MB) {
-            return file;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(picture.width * scale);
-        canvas.height = Math.round(picture.height * scale);
-        const context = canvas.getContext('2d');
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.88));
-        return blob && blob.size < file.size
-            ? new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', {type: 'image/jpeg'}) : file;
-    };
 
     const size = () => chosen.reduce((sum, file) => sum + file.size, 0);
     const tooMuch = () => size() > MOST
@@ -120,7 +101,7 @@
         say('photos', '');
         for (const file of picked) {
             try {
-                chosen.push(await smaller(file));
+                chosen.push(await smallerPhoto(file));
             } catch (e) {
                 unreadable.push(file.name);
             }
