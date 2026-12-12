@@ -11,7 +11,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
             <div class="page-title">
                 <h1>My account</h1>
@@ -28,7 +28,7 @@
                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserFullName">Edit name</button>
                        </div>
                        <th:block th:if="${badNameData}">
-                           <div class="alert alert-danger">
+                           <div class="alert alert-danger" role="alert">
                                <small>
                                    Please, provide correct data for your name.
                                </small>
@@ -49,22 +49,22 @@
                             </small>
                         </div>
                         <th:block th:switch="${emailChangeStatus}">
-                            <div class="alert alert-success" th:case="'SENT'">
+                            <div class="alert alert-success" role="status" th:case="'SENT'">
                                 <small>
                                     We sent a confirmation link to <strong th:text="*{pendingEmail}">new address</strong>.
                                     Your email changes once you open it (within 24 hours). Check the spam folder if it doesn't arrive.
                                 </small>
                             </div>
-                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your email was not changed.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'INVALID_EMAIL'">
+                            <div class="alert alert-danger" role="alert" th:case="'INVALID_EMAIL'">
                                 <small>Please enter a valid email address.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'SAME_EMAIL'">
+                            <div class="alert alert-danger" role="alert" th:case="'SAME_EMAIL'">
                                 <small>That is already your email address.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'EMAIL_TAKEN'">
+                            <div class="alert alert-danger" role="alert" th:case="'EMAIL_TAKEN'">
                                 <small>That email address is already used by another account. Please use a different one.</small>
                             </div>
                         </th:block>
@@ -84,14 +84,14 @@
                             <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserProfilePicture">Add/Change picture</button>
                         </div>
                         <th:block th:if="${badProfilePictureData}">
-                            <div class="alert alert-danger">
+                            <div class="alert alert-danger" role="alert">
                                 <small>
                                     Please attach profile picture.
                                 </small>
                             </div>
                         </th:block>
                         <th:block th:if="${badProfilePictureDelete}">
-                            <div class="alert alert-danger">
+                            <div class="alert alert-danger" role="alert">
                                 <small>
                                     Your profile picture was not deleted. Please, try again later.
                                 </small>
@@ -106,19 +106,19 @@
                             <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserPassword">Change password</button>
                         </div>
                         <th:block th:switch="${passwordChangeStatus}">
-                            <div class="alert alert-success" th:case="'CHANGED'">
+                            <div class="alert alert-success" role="status" th:case="'CHANGED'">
                                 <small>Your password was changed. Any other devices were signed out.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your password was not changed.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'MISMATCH'">
+                            <div class="alert alert-danger" role="alert" th:case="'MISMATCH'">
                                 <small>The new passwords didn't match. Please type the same new password twice.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'SAME_AS_CURRENT'">
+                            <div class="alert alert-danger" role="alert" th:case="'SAME_AS_CURRENT'">
                                 <small>The new password is the same as your current one.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'TOO_WEAK'">
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_WEAK'">
                                 <small>
                                     The new password must be 8–20 characters long and contain a lower case letter,
                                     an upper case letter, a number and one of ! @ # % &amp; $ *.
@@ -138,13 +138,13 @@
                             <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete my account</button>
                         </div>
                         <th:block th:switch="${accountDeletionStatus}">
-                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your password was not correct, so your account was not deleted.</small>
                             </div>
-                            <div class="alert alert-danger" th:case="'NOT_CONFIRMED'">
+                            <div class="alert alert-danger" role="alert" th:case="'NOT_CONFIRMED'">
                                 <small>Please tick the box to confirm, so we know you really mean it.</small>
                             </div>
-                            <div class="alert alert-warning" th:case="'ADMIN_CANNOT_DELETE_SELF'">
+                            <div class="alert alert-warning" role="alert" th:case="'ADMIN_CANNOT_DELETE_SELF'">
                                 <small>Admin accounts can't delete themselves. Ask another admin to remove your admin role first.</small>
                             </div>
                         </th:block>
@@ -159,6 +159,8 @@
     <div th:replace="~{fragments/modal-edit-user-profile.html :: modal-edit-user-profile}"></div>
 
     <script th:src="@{/js/validateEditUserProfile.js}"></script>
+
+    <script th:src="@{/js/formErrors.js}"></script>
 
 </div>
 

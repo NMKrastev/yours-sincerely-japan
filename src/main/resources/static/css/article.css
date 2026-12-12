@@ -92,6 +92,16 @@
     opacity: 0.85;
 }
 
+/* White inside dark, so it shows on any photo. */
+.story-photos .carousel-control-prev:focus-visible,
+.story-photos .carousel-control-next:focus-visible,
+.story-photos .carousel-indicators [data-bs-target]:focus-visible {
+    opacity: 1;
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 6px #000;
+}
+
 .story-photos.can-enlarge img {
     cursor: zoom-in;
 }

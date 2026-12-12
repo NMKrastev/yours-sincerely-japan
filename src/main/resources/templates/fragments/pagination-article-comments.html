@@ -6,32 +6,33 @@
 </head>
 <body>
 
-<nav aria-label="Page navigation article comments" th:fragment="pagination-article-comments">
+<nav aria-label="Pages of comments" th:fragment="pagination-article-comments">
     <ul class="pagination justify-content-center">
         <li class="page-item" th:classappend="${comments.isFirst()} ? 'disabled' : ''">
             <a th:unless="${comments.isFirst()}" class="page-link"
                th:href="@{/articles/single-article/{id}(id=${article.id},page=0)}+'#comments'"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
-            <a th:if="${comments.isFirst()}" class="page-link" href="#"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
+            <span th:if="${comments.isFirst()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></span>
         </li>
         <li class="page-item" th:classappend="${comments.hasPrevious()} ? '' : 'disabled'">
             <a th:if="${comments.hasPrevious()}" class="page-link"
                th:href="@{/articles/single-article/{id}(id=${article.id},page=${comments.getNumber() - 1})}+'#comments'"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
-            <a th:unless="${comments.hasPrevious()}" class="page-link" href="#"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
+            <span th:unless="${comments.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
         </li>
         <th:block th:each="pageNumber : ${#numbers.sequence(1, comments.getTotalPages())}">
             <li class="page-item" th:classappend="${pageNumber == comments.getNumber() + 1} ? 'active' : ''">
-                <a class="page-link" th:href="@{/articles/single-article/{id}(id=${article.id},page=${pageNumber - 1})}+'#comments'" th:text="${pageNumber}"></a>
+                <a class="page-link" th:href="@{/articles/single-article/{id}(id=${article.id},page=${pageNumber - 1})}+'#comments'"
+                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == comments.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
             </li>
         </th:block>
         <li class="page-item" th:classappend="${comments.hasNext()} ? '' : 'disabled'">
             <a th:if="${comments.hasNext()}" class="page-link"
                th:href="@{/articles/single-article/{id}(id=${article.id},page=${comments.getNumber() + 1})}+'#comments'"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
-            <a th:unless="${comments.hasNext()}" class="page-link" href="#"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
+            <span th:unless="${comments.hasNext()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></span>
         </li>
         <li class="page-item" th:classappend="${comments.isLast()} ? 'disabled' : ''">
             <a th:unless="${comments.isLast()}" class="page-link"
                th:href="@{/articles/single-article/{id}(id=${article.id},page=${comments.getTotalPages() - 1})}+'#comments'"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
-            <a th:if="${comments.isLast()}" class="page-link" href="#"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
+            <span th:if="${comments.isLast()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></span>
         </li>
     </ul>
 </nav>

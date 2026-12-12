@@ -11,7 +11,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
         <div class="page-title">
             <h1 th:text="${#strings.capitalize(#strings.toLowerCase(categoryName))}"></h1>
@@ -19,6 +19,7 @@
                    th:href="@{/articles/new(category=${#strings.toLowerCase(categoryName)})}">Write in this category</a>
         </div>
 
+        <h2 class="visually-hidden" th:unless="${#lists.isEmpty(allArticlesFromCategory.getContent())}">Stories</h2>
         <div class="story-grid">
             <th:block th:each="article : ${allArticlesFromCategory}">
                 <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>

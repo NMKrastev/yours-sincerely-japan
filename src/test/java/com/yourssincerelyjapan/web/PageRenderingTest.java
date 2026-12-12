@@ -188,6 +188,51 @@ class PageRenderingTest {
         org.assertj.core.api.Assertions.assertThat(found).isEqualTo(7);
     }
 
+    /** Screen reader users jump between headings, and the keyboard's first stop is a way past the menu. */
+    @Test
+    void pagesCanBeUsedWithAKeyboardAndAScreenReader() throws Exception {
+        for (String page : List.of("/", "/categories/all", "/categories/travel", "/about", "/contacts", "/house-rules",
+                "/privacy-policy", "/users/login", "/users/registration", "/users/password/forgot",
+                "/japan/history", "/japan/news", "/japan/regions", "/japan/seasons", "/japan/phrases",
+                "/articles/single-article/" + this.travelArticle.getId())) {
+            assertIsAccessible(page, this.mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn());
+        }
+        for (String page : List.of("/users/profile", "/users/articles", "/articles/new",
+                "/articles/single-article/" + this.travelArticle.getId())) {
+            assertIsAccessible(page, this.mockMvc.perform(get(page).with(user(this.author.getEmail()).roles("USER")))
+                    .andExpect(status().isOk()).andReturn());
+        }
+    }
+
+    private static void assertIsAccessible(String page, MvcResult result) throws Exception {
+        final String html = result.getResponse().getContentAsString();
+        assertThat(html).as(page).containsSubsequence("<a class=\"skip-link\" href=\"#main\">", "<main", "id=\"main\"");
+
+        int level = 0;
+        int mainHeadings = 0;
+        // The dialogs after the page's footer are separate from the page's own headings.
+        final java.util.regex.Matcher headings = java.util.regex.Pattern.compile("<h([1-6])\\b")
+                .matcher(html.substring(0, html.indexOf("<footer")));
+        while (headings.find()) {
+            final int next = Integer.parseInt(headings.group(1));
+            assertThat(next).as(page + ": h" + level + " is followed by h" + next).isLessThanOrEqualTo(level + 1);
+            mainHeadings += next == 1 ? 1 : 0;
+            level = next;
+        }
+        assertThat(mainHeadings).as(page + ": main headings").isEqualTo(1);
+
+        final java.util.regex.Matcher fields = java.util.regex.Pattern.compile("<(?:input|select|textarea)\\b[^>]*>").matcher(html);
+        while (fields.find()) {
+            final String field = fields.group();
+            if (field.contains("type=\"hidden\"") || field.contains("aria-label") || field.contains("name=\"removePictures\"")) {
+                continue; // the box for removing a photo sits inside its label
+            }
+            final java.util.regex.Matcher id = java.util.regex.Pattern.compile("\\sid=\"([^\"]+)\"").matcher(field);
+            assertThat(id.find()).as(page + ": " + field).isTrue();
+            assertThat(html).as(page).contains("for=\"" + id.group(1) + "\"");
+        }
+    }
+
     @Test
     void menuHasNoDeadLinks() throws Exception {
         this.mockMvc.perform(get("/"))
@@ -608,7 +653,9 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1#comments\"")))
-                .andExpect(content().string(containsString("Comments (7)")));
+                .andExpect(content().string(containsString("Comments (7)")))
+                .andExpect(content().string(containsString("aria-label=\"Page 1\" aria-current=\"page\"")))
+                .andExpect(content().string(not(containsString("href=\"#\""))));
     }
 
     @Test

@@ -9,12 +9,12 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
         <div class="page-title"><h1>All users</h1></div>
         <div class="alert alert-success" role="status" th:if="${done}" th:text="${done}"></div>
         <div class="admin-table">
 
-    <table class="table">
+    <table class="table" aria-label="All users">
         <thead>
         <tr>
             <th scope="col">#</th>
@@ -57,22 +57,22 @@
             </td>
             <td>
                 <form th:if="*{blockedOn != null}" th:method="POST" th:action="@{/admin/users/{id}/unblock(id=*{id})}">
-                    <button type="submit" class="btn btn-sm btn-soft">Unblock</button>
+                    <button type="submit" class="btn btn-sm btn-soft">Unblock<span class="visually-hidden" th:text="| *{fullName}|"></span></button>
                 </form>
                 <a class="btn btn-sm btn-soft" th:href="@{/admin/users/{id}/block(id=*{id})}"
-                   th:if="*{blockedOn == null and roles.?[name.toString() == 'ADMIN'].isEmpty()}">Block...</a>
+                   th:if="*{blockedOn == null and roles.?[name.toString() == 'ADMIN'].isEmpty()}">Block...<span class="visually-hidden" th:text="| *{fullName}|"></span></a>
             </td>
             <td>
                 <form th:action="@{/admin/users/edit/{id}(id=${user.id})}" th:method="GET">
                     <button type="submit" class="btn btn-sm btn-soft">
-                        Edit user
+                        Edit user<span class="visually-hidden" th:text="| *{fullName}|"></span>
                     </button>
                 </form>
             </td>
             <td>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteUserModal"
                         th:data-username="*{fullName}" th:data-id="*{id}">
-                    Delete user
+                    Delete user<span class="visually-hidden" th:text="| *{fullName}|"></span>
                 </button>
             </td>
         </tr>
