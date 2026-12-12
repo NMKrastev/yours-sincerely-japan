@@ -15,6 +15,7 @@ RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /workspace/app.jar app.jar
 USER app
 EXPOSE 8080
-# Use most of the container's memory limit for the Java heap.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+# Use most of the container's memory limit for the Java heap. If memory still runs out, exit
+# instead of limping on, so Docker restarts the app (restart: unless-stopped).
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
