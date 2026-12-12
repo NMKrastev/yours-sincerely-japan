@@ -1,0 +1,104 @@
+package com.yourssincerelyjapan.service.impl;
+
+import com.yourssincerelyjapan.config.SiteConfiguration;
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
+import com.yourssincerelyjapan.model.entity.Comment;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.service.AccountExportService;
+import com.yourssincerelyjapan.utils.EmailUtils;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class AccountExportServiceImpl implements AccountExportService {
+
+    private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+
+    private final UserRepository userRepository;
+    private final SiteConfiguration siteConfiguration;
+
+    public AccountExportServiceImpl(UserRepository userRepository, SiteConfiguration siteConfiguration) {
+        this.userRepository = userRepository;
+        this.siteConfiguration = siteConfiguration;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportAsJson(UserDetails principal) {
+
+        final User user = this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
+        final String site = EmailUtils.siteUrl(this.siteConfiguration.getBaseUrl());
+
+        final Map<String, Object> account = new LinkedHashMap<>();
+        account.put("fullName", user.getFullName());
+        account.put("email", user.getEmail());
+        account.put("createdOn", text(user.getCreatedOn()));
+        account.put("modifiedOn", text(user.getModifiedOn()));
+        account.put("roles", user.getRoles().stream().map(role -> role.getName().name()).toList());
+        account.put("profilePicture", user.getProfilePicture() == null ? null
+                : site + "/media/profiles/" + user.getProfilePicture().getId());
+
+        final List<Map<String, Object>> articles = user.getArticles().stream().map(article -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("title", article.getTitle());
+            entry.put("content", article.getContent());
+            entry.put("categories", article.getCategories().stream().map(c -> c.getName().name()).toList());
+            entry.put("createdOn", text(article.getCreatedOn()));
+            entry.put("modifiedOn", text(article.getModifiedOn()));
+            entry.put("url", site + "/articles/single-article/" + article.getId());
+            entry.put("photos", pictureUrls(site, article));
+            return entry;
+        }).toList();
+
+        final List<Map<String, Object>> comments = user.getComments().stream().map(comment -> {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("comment", comment.getCommentContent());
+            entry.put("createdOn", text(comment.getCreatedOn()));
+            entry.put("modifiedOn", text(comment.getModifiedOn()));
+            entry.put("onArticle", articleRef(site, comment));
+            return entry;
+        }).toList();
+
+        final Map<String, Object> export = new LinkedHashMap<>();
+        export.put("exportedOn", text(LocalDateTime.now()));
+        export.put("site", site);
+        export.put("note", "Everything " + site + " keeps about your account. Your password is stored only "
+                + "as a one-way hash, so it isn't included. Photos are listed as links.");
+        export.put("account", account);
+        export.put("articles", articles);
+        export.put("comments", comments);
+
+        return JSON.writeValueAsBytes(export);
+    }
+
+    private static List<String> pictureUrls(String site, Article article) {
+        if (article.getPictures() == null) {
+            return List.of();
+        }
+        return article.getPictures().stream().map(ArticlePicture::getId).map(id -> site + "/media/articles/" + id).toList();
+    }
+
+    private static Map<String, Object> articleRef(String site, Comment comment) {
+        if (comment.getArticle() == null) {
+            return null;
+        }
+        final Map<String, Object> ref = new LinkedHashMap<>();
+        ref.put("title", comment.getArticle().getTitle());
+        ref.put("url", site + "/articles/single-article/" + comment.getArticle().getId());
+        return ref;
+    }
+
+    private static String text(LocalDateTime time) {
+        return time == null ? null : time.withNano(0).toString();
+    }
+}

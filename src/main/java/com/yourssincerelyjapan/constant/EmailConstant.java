@@ -57,4 +57,11 @@ public enum EmailConstant {
     public static final String BUTTON_PASSWORD_RESET = "Choose a new password";
     public static final String FOOTER_PASSWORD_RESET = "Didn't ask for this? You can ignore this email: your password "
             + "stays the same. It was sent from %s.";
+    public static final String SUBJECT_ACCOUNT_DELETED = "Your account was deleted";
+    public static final String PREHEADER_ACCOUNT_DELETED = "Your stories, comments and pictures have been removed.";
+    public static final String TEXT_ACCOUNT_DELETED = "As you asked, your %s account has been deleted, together with "
+            + "your stories, comments and pictures.";
+    public static final String TEXT_ACCOUNT_DELETED_COME_BACK = "Thank you for sharing your Japan with us. "
+            + "You're always welcome back.";
+    public static final String FOOTER_ACCOUNT_DELETED = "This is the last email you'll receive from %s about this account.";
 }

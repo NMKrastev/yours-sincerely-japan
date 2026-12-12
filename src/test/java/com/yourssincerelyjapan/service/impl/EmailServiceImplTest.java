@@ -207,4 +207,15 @@ class EmailServiceImplTest {
         verify(emailRepository).save(saved.capture());
         assertThat(saved.getValue().getEmailContent()).doesNotContain("secret-abc").contains("[link removed");
     }
+
+    @Test
+    void accountDeletedNoticeSaysGoodbyeWithoutAButton() throws Exception {
+
+        emailService.sendAccountDeletedNotice("Ana", "ana@example.com");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Your account was deleted");
+        assertThat(partOfType(message, "text/plain"))
+                .contains("Hi Ana,", "has been deleted", "always welcome back", "last email");
+    }
 }

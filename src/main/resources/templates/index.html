@@ -15,6 +15,10 @@
 
         <main class="site-content">
 
+            <div class="alert alert-success text-center my-3" role="status" th:if="${param.accountDeleted}">
+                Your account and everything you posted have been deleted. Thank you for sharing your Japan with us.
+            </div>
+
             <section th:replace="~{fragments/welcome.html :: welcome}"></section>
 
             <div class="mt-2 mb-4 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle"

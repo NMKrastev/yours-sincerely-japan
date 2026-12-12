@@ -3,12 +3,11 @@ package com.yourssincerelyjapan.service.impl;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.entity.User;
-import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.model.entity.UserRole;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
+import com.yourssincerelyjapan.service.AccountDeletionService;
 import com.yourssincerelyjapan.service.AdminService;
-import org.springframework.security.core.userdetails.UserDetails;
 import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,25 +24,15 @@ public class AdminServiceImpl implements AdminService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
-    private final ProfilePictureRepository profilePictureRepository;
-    private final ArticlePictureRepository articlePictureRepository;
-    private final ArticleRepository articleRepository;
-    private final ConfirmationRepository confirmationRepository;
-    private final CommentRepository commentRepository;
+    private final AccountDeletionService accountDeletionService;
     private final UserSignOut userSignOut;
 
     public AdminServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
-                            ProfilePictureRepository profilePictureRepository, ArticlePictureRepository articlePictureRepository,
-                            ArticleRepository articleRepository, ConfirmationRepository confirmationRepository,
-                            CommentRepository commentRepository, UserSignOut userSignOut) {
+                            AccountDeletionService accountDeletionService, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
-        this.profilePictureRepository = profilePictureRepository;
-        this.articlePictureRepository = articlePictureRepository;
-        this.articleRepository = articleRepository;
-        this.confirmationRepository = confirmationRepository;
-        this.commentRepository = commentRepository;
+        this.accountDeletionService = accountDeletionService;
         this.userSignOut = userSignOut;
     }
 
@@ -117,31 +106,7 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     public boolean deleteUser(Long id) {
 
-        final User user = this.userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
-
-        final Optional<UserAccountConfirmation> confirmation = this.confirmationRepository.findByUser(user);
-
-        confirmation.ifPresent(this.confirmationRepository::delete);
-
-        if (user.getProfilePicture() != null) {
-            this.profilePictureRepository.delete(user.getProfilePicture());
-        }
-
-        user.getArticles()
-                .forEach(a -> a.getPictures().forEach(p -> this.articlePictureRepository.deleteById(p.getId())));
-
-        user.getArticles()
-                        .forEach(a -> this.commentRepository.deleteAll(a.getComments()));
-
-        user.getArticles()
-                .forEach(a -> this.articleRepository.deleteById(a.getId()));
-
-        this.commentRepository.deleteAll(user.getComments());
-
-        this.userSignOut.everywhere(user.getEmail());
-
-        this.userRepository.deleteById(user.getId());
+        this.accountDeletionService.deleteAccount(id);
 
         return this.userRepository
                 .findById(id)
