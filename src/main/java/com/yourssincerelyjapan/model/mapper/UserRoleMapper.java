@@ -8,7 +8,7 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", uses = UserRoleMapper.class)
+@Mapper(componentModel = "spring")
 public interface UserRoleMapper {
 
     @Mapping(target = "roles", qualifiedBy = UserRoleMapping.class)
