@@ -64,6 +64,7 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private ArticlePictureRepository articlePictureRepository;
     @Autowired private CommentRepository commentRepository;
     @Autowired private CategoryRepository categoryRepository;
+    @Autowired private com.yourssincerelyjapan.repository.StoryMarkRepository storyMarkRepository;
     @Autowired private ProfilePictureRepository profilePictureRepository;
     @Autowired private EmailRepository emailRepository;
     @Autowired private EmailCopyCleanup emailCopyCleanup;
@@ -127,6 +128,12 @@ class AccountDeletionAndExportFlowTest {
         return this.categoryRepository.save(category);
     }
 
+    private Long mark(User user, Article article) {
+        return this.storyMarkRepository.save(com.yourssincerelyjapan.model.entity.StoryMark.builder()
+                .user(user).article(article).kind(com.yourssincerelyjapan.model.enums.StoryMarkKind.WANT_TO_GO)
+                .createdOn(LocalDateTime.now()).build()).getId();
+    }
+
     private User newUser(String prefix, UserRoleEnum... roles) {
         final List<com.yourssincerelyjapan.model.entity.UserRole> userRoles = new ArrayList<>();
         for (UserRoleEnum role : roles) {
@@ -159,7 +166,13 @@ class AccountDeletionAndExportFlowTest {
         this.rememberMeTokenRepository.save(new com.yourssincerelyjapan.model.entity.RememberMeToken(
                 UUID.randomUUID().toString(), this.owner.getEmail(), "t", LocalDateTime.now()));
 
+        // One on somebody else's story, and somebody else's on theirs.
+        final Long ownersMark = mark(this.owner, this.othersArticle);
+        final Long othersMark = mark(this.other, this.ownersArticle);
+
         deleteAs(this.owner, PASSWORD, true, "/?accountDeleted=true");
+
+        assertThat(this.storyMarkRepository.findAllById(List.of(ownersMark, othersMark))).isEmpty();
 
         // "Keep me signed in" browsers are signed out too.
         assertThat(this.rememberMeTokenRepository.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
@@ -233,6 +246,8 @@ class AccountDeletionAndExportFlowTest {
     @Test
     void downloadingYourDataGivesAJsonFileWithYourAccountStoriesAndComments() throws Exception {
 
+        mark(this.owner, this.othersArticle);
+
         final MockHttpServletResponse response = this.mockMvc.perform(get("/users/profile/export")
                         .with(user(this.owner.getEmail()).roles("USER")))
                 .andExpect(status().isOk())
@@ -254,6 +269,8 @@ class AccountDeletionAndExportFlowTest {
         assertThat(json.get("articles").get(0).get("categories").get(0).asString()).isEqualTo("TRAVEL");
         assertThat(json.get("articles").get(0).get("photos").get(0).asString())
                 .endsWith("/media/articles/" + this.photo.getId());
+        assertThat(json.get("savedStories")).isEmpty();
+        assertThat(json.get("wantToGo").get(0).get("story").get("title").asString()).isEqualTo("Someone else's story");
         assertThat(json.get("comments")).hasSize(1);
         assertThat(json.get("comments").get(0).get("comment").asString()).isEqualTo("Lovely, I went there too.");
         assertThat(json.get("comments").get(0).get("onArticle").get("title").asString()).isEqualTo("Someone else's story");

@@ -83,6 +83,32 @@
                 <button type="button" class="btn btn-sm btn-soft" id="photos-fullscreen" hidden>Full screen</button>
             </div>
 
+            <div class="story-keep" id="keep" th:if="${article.user == null or !article.user.postsHidden}">
+                <th:block sec:authorize="hasRole('USER')">
+                    <form method="post" th:action="@{/articles/single-article/{id}/saved(id=*{id})}" th:with="on=${#lists.contains(marks, 'SAVED')}">
+                        <input type="hidden" name="on" th:value="${!on}"/>
+                        <button type="submit" class="btn btn-soft" th:classappend="${on} ? 'is-on'">
+                            <i th:class="${on} ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark'" aria-hidden="true"></i>
+                            <th:block th:text="${on} ? 'Saved' : 'Save'"></th:block><span class="visually-hidden" th:if="${on}">, press to remove</span>
+                        </button>
+                    </form>
+                    <form method="post" th:action="@{/articles/single-article/{id}/want-to-go(id=*{id})}" th:with="on=${#lists.contains(marks, 'WANT_TO_GO')}">
+                        <input type="hidden" name="on" th:value="${!on}"/>
+                        <button type="submit" class="btn btn-soft" th:classappend="${on} ? 'is-on'">
+                            <i th:class="${on} ? 'fa-solid fa-check' : 'fa-solid fa-plane'" aria-hidden="true"></i>
+                            I want to go<span class="visually-hidden" th:if="${on}">, on your list, press to remove</span>
+                        </button>
+                    </form>
+                </th:block>
+                <span sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to save this story or put it on your travel list.</span>
+                <span class="story-keep-count" th:if="${wantToGoCount > 0}"
+                      th:text="${wantToGoCount == 1} ? '1 member wants to go' : |${wantToGoCount} members want to go|"></span>
+                <p class="story-keep-note" role="status" th:if="${markedList}">
+                    <th:block th:if="${markedOn}">Added to <a th:href="@{/users/{list}(list=${markedList})}" th:text="${markedList == 'saved'} ? 'Saved stories' : 'I want to go'"></a>.</th:block>
+                    <th:block th:unless="${markedOn}">Removed from your list.</th:block>
+                </p>
+            </div>
+
             <div class="story-actions">
                 <button type="button" class="btn btn-navy share-article"
                         th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
@@ -209,6 +235,8 @@
 <script th:src="@{/js/validateCommentForm.js}"></script>
 
 <script th:src="@{/js/shareArticle.js}"></script>
+
+<script th:src="@{/js/keepStory.js}"></script>
 
 <!-- Posted, so the draft on this device isn't needed any more -->
 <script th:if="${storyPosted}">

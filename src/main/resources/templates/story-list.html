@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:with="saved=${list == 'saved'}, heading=${list == 'saved'} ? 'Saved stories' : 'I want to go'">
+
+<head th:replace="~{fragments/head.html :: head(title=${heading}, noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1 th:text="${heading}"></h1>
+        </div>
+        <p>Only you can see this list. To take a story off it, open the story and press the button again.</p>
+
+        <h2 class="visually-hidden" th:unless="${stories.isEmpty()}">Stories</h2>
+        <div class="story-grid">
+            <th:block th:each="article : ${stories}">
+                <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+            </th:block>
+        </div>
+
+        <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+        <th:block th:if="${stories.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${stories}, ${'/users/' + list})}"></nav>
+        </th:block>
+
+        <div class="empty-state" th:if="${stories.getTotalElements() == 0}">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h2 class="empty-state-title" th:text="${saved} ? 'Nothing saved yet' : 'Where would you like to go?'"></h2>
+            <p class="empty-state-text" th:text="${saved} ? 'When you find a story worth reading again, press Save at the end of it.' : 'When a story makes you want to pack your bag, press I want to go at the end of it.'"></p>
+            <a class="btn btn-primary" th:href="@{/categories/all}">Find stories</a>
+        </div>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

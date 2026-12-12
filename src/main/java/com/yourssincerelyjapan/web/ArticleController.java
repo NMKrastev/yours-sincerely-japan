@@ -6,6 +6,7 @@ import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CommentService;
+import com.yourssincerelyjapan.service.StoryMarkService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -31,11 +32,14 @@ public class ArticleController {
 
     private final ArticleService articleService;
     private final CommentService commentService;
+    private final StoryMarkService storyMarkService;
 
-    public ArticleController(ArticleService articleService, CommentService commentService) {
+    public ArticleController(ArticleService articleService, CommentService commentService,
+                             StoryMarkService storyMarkService) {
 
         this.articleService = articleService;
         this.commentService = commentService;
+        this.storyMarkService = storyMarkService;
     }
 
     /**
@@ -79,6 +83,9 @@ public class ArticleController {
 
         modelAndView.addObject("article", article);
         modelAndView.addObject("comments", comments);
+        modelAndView.addObject("marks", this.storyMarkService.findMarks(id, principal)
+                .stream().map(Enum::name).toList());
+        modelAndView.addObject("wantToGoCount", this.storyMarkService.countWantToGo(id));
         modelAndView.addObject("moreStories", this.articleService.findMoreStories(id));
         // The first photo is the article's picture in share previews.
         modelAndView.addObject("articleImage", article.getPictures() == null || article.getPictures().isEmpty()
