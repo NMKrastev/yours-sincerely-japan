@@ -11,9 +11,13 @@ import java.util.List;
 
 public interface ArticleService {
 
-    boolean createArticle(ArticleDTO newArticleDTO, String username);
+    /** Saves a new story and returns its id. */
+    Long createArticle(ArticleDTO newArticleDTO, String username);
 
     GetArticleDTO getSingleArticle(Long id);
+
+    /** The story for its edit form. Only its author or an admin gets it. */
+    GetArticleDTO getArticleToEdit(Long id, UserDetails principal);
 
     /** The newest stories across all categories, for the home page. */
     List<GetArticleDTO> findLatestStories();

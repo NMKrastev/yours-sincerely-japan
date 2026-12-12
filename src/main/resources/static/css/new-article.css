@@ -1,5 +1,5 @@
 /* The page forms for writing and editing a story. */
-#articleContent {
+#content {
     font-size: 1.1rem;
     line-height: 1.7;
 }
@@ -16,11 +16,86 @@
     margin-top: 1.5rem;
 }
 
-#fieldset .form-check {
+#story-form .form-check {
     min-height: 2.25rem;
 }
 
-#fieldset legend {
+#story-form legend {
     font-size: 1.0625rem;
     font-weight: 700;
+}
+
+.editor-note {
+    margin-bottom: 1.75rem;
+    padding-left: 1rem;
+    border-left: 4px solid var(--red);
+}
+
+.draft-note,
+.label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.editor-hint {
+    margin: 0.4rem 0 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+}
+
+.field-error {
+    margin: 0.4rem 0 0;
+    font-weight: 500;
+    color: var(--red);
+}
+
+.field-error:empty {
+    display: none;
+}
+
+.photo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 1rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.photo-list:empty {
+    display: none;
+}
+
+.photo-list li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.photo-list img {
+    width: 100%;
+    height: 7rem;
+    object-fit: cover;
+    background: var(--sky);
+}
+
+.photo-remove {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    cursor: pointer;
+}
+
+.photo-remove input {
+    margin: 0;
+}
+
+/* Ticked to be removed. */
+.photo-list li:has(:checked) img {
+    opacity: 0.35;
 }

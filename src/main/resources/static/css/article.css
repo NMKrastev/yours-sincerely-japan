@@ -1,3 +1,8 @@
+.story-posted {
+    max-width: 60rem;
+    margin: 0 auto 1.5rem;
+}
+
 .story-sheet {
     max-width: 60rem;
     margin: 0 auto 3rem;

@@ -55,7 +55,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public boolean createArticle(ArticleDTO newArticleDTO, String username) {
+    public Long createArticle(ArticleDTO newArticleDTO, String username) {
 
         final Article newArticle = this.articleMapper.newArticleDtoToArticle(newArticleDTO);
 
@@ -77,7 +77,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         this.categoryService.saveCategories(selectedCategories);
 
-        return this.articleRepository.findById(savedArticle.getId()).isPresent();
+        return savedArticle.getId();
     }
 
     @Override
@@ -88,6 +88,21 @@ public class ArticleServiceImpl implements ArticleService {
                 .articleToGetArticleDto(this.articleRepository
                         .findById(id)
                         .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id))));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetArticleDTO getArticleToEdit(Long id, UserDetails principal) {
+
+        final Article article = this.articleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
+
+        if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
+            throw new AccessDeniedException(ARTICLE_EDIT_NOT_ALLOWED);
+        }
+
+        return this.articleMapper.articleToGetArticleDto(article);
     }
 
     @Override
@@ -177,6 +192,22 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleRepository.findById(article.getId()).isEmpty();
     }
 
+    /** Only this story's own photos: an id of somebody else's photo is ignored. */
+    private void removePictures(Article article, List<Long> ids) {
+
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        final List<ArticlePicture> removed = article.getPictures()
+                .stream()
+                .filter(picture -> ids.contains(picture.getId()))
+                .toList();
+
+        article.getPictures().removeAll(removed);
+        this.articlePictureService.deletePictures(removed);
+    }
+
     private Article mapToEditedArticle(Article article, ArticleDTO articleDTO) {
 
         if (!article.getTitle().equals(articleDTO.getTitle())) {
@@ -186,6 +217,8 @@ public class ArticleServiceImpl implements ArticleService {
         if (!article.getContent().equals(articleDTO.getContent())) {
             article.setContent(articleDTO.getContent());
         }
+
+        this.removePictures(article, articleDTO.getRemovePictures());
 
         final List<ArticlePicture> savedArticlePictures =
                 this.articlePictureService.saveArticlePictures(articleDTO.getUploadImages());

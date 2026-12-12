@@ -21,9 +21,8 @@
             <div class="section-heading align-items-center">
                 <h2><a class="text-reset text-decoration-none" th:href="@{/categories/{category}(category=${#strings.toLowerCase(category.name)})}"
                        th:text="${#strings.capitalize(#strings.toLowerCase(category.name))}"></a></h2>
-                <button type="button" class="btn btn-sm btn-paper" sec:authorize="hasRole('USER')"
-                        data-bs-toggle="modal" data-bs-target="#createNewPost"
-                        th:data-val="${#strings.toLowerCase(category.name)}">Write in this category</button>
+                <a class="btn btn-sm btn-paper" sec:authorize="hasRole('USER')"
+                   th:href="@{/articles/new(category=${#strings.toLowerCase(category.name)})}">Write in this category</a>
             </div>
 
             <p th:if="${#lists.isEmpty(category.articles)}">
@@ -48,11 +47,6 @@
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
-
-<!-- Only signed-in users can post; rendering it for visitors would also give them a session for its CSRF token -->
-<th:block sec:authorize="hasRole('USER')">
-    <div th:replace="~{fragments/modal-new-article.html :: modal-new-article}"></div>
-</th:block>
 
 </body>
 </html>
