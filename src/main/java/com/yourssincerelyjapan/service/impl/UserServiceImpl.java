@@ -27,10 +27,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import static com.yourssincerelyjapan.constant.DTOValidationMessage.PASSWORD_REGEX;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -253,31 +250,4 @@ public class UserServiceImpl implements UserService {
                 .isPresent();
     }
 
-    @Override
-    public boolean updatePassword(UserDetails principal, String password) {
-
-        if (password.length() < 8) {
-            return false;
-        }
-
-        final Pattern pattern = Pattern.compile(PASSWORD_REGEX);
-
-        final Matcher matcher = pattern.matcher(password);
-
-        if (!matcher.matches()) {
-            return false;
-        }
-
-        final User user = this.userRepository
-                .findByEmail(principal.getUsername())
-                .get();
-
-        user.setPassword(this.passwordEncoder.encode(password));
-
-        final User saved = this.userRepository.save(user);
-
-        return this.userRepository
-                .findById(saved.getId())
-                .isPresent();
-    }
 }
