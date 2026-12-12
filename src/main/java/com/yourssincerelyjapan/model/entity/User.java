@@ -46,13 +46,15 @@ public class User extends BaseEntity {
     private UserProfilePicture profilePicture;
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<Article> articles = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")
+    @Builder.Default
     private List<Comment> comments = new ArrayList<>();
 
     @Column(name = "enabled")
-    private boolean enabled = false;
+    private boolean enabled;
 
     /** New address waiting for confirmation from the link sent to it. */
     @Column(name = "pending_email")

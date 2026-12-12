@@ -30,6 +30,7 @@ public class Article extends BaseEntity {
     @JoinTable(name = "articles_categories",
             joinColumns = @JoinColumn(name = "article_id"),
             inverseJoinColumns = @JoinColumn(name = "category_id"))
+    @Builder.Default
     private List<Category> categories = new ArrayList<>();
 
     @Column(name = "created_on")
@@ -49,5 +50,6 @@ public class Article extends BaseEntity {
     private User user;
 
     @OneToMany(mappedBy = "article")
+    @Builder.Default
     private List<Comment> comments = new ArrayList<>();
 }
