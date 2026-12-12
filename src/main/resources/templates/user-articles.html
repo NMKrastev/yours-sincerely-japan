@@ -33,7 +33,7 @@
                             </h4>
 
                             <p class="posted-by pt-3">Posted on:
-                                <th:block th:text="${#temporals.format(article.createdOn, 'dd-MM-yyyy')}"></th:block>
+                                <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time>
                             </p>
 
                             <div class="article-content">

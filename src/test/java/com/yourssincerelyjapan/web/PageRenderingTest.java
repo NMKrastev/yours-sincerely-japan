@@ -102,6 +102,13 @@ class PageRenderingTest {
     }
 
     @Test
+    void datesAreShownAsFriendlyTimeElements() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("<time datetime=\"")))
+                .andExpect(content().string(containsString(">just now</time>")));
+    }
+
+    @Test
     void unknownArticleIsNotFound() throws Exception {
         this.mockMvc.perform(get("/articles/single-article/999999999"))
                 .andExpect(status().isNotFound());
