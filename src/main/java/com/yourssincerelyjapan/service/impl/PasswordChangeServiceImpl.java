@@ -5,35 +5,31 @@ import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.PasswordChangeService;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.yourssincerelyjapan.security.UserSignOut;
+import com.yourssincerelyjapan.utils.PasswordRules;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.regex.Pattern;
 
-import static com.yourssincerelyjapan.constant.DTOValidationMessage.PASSWORD_REGEX;
 
 @Service
 public class PasswordChangeServiceImpl implements PasswordChangeService {
 
-    private static final Pattern PASSWORD_PATTERN = Pattern.compile(PASSWORD_REGEX);
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
-    private final SessionRegistry sessionRegistry;
+    private final UserSignOut userSignOut;
 
     public PasswordChangeServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                     EmailService emailService, SessionRegistry sessionRegistry) {
+                                     EmailService emailService, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
-        this.sessionRegistry = sessionRegistry;
+        this.userSignOut = userSignOut;
     }
 
     @Override
@@ -52,8 +48,7 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
             return PasswordChangeStatus.MISMATCH;
         }
 
-        // The same rules as at sign-up.
-        if (newPassword.length() < 8 || newPassword.length() > 20 || !PASSWORD_PATTERN.matcher(newPassword).matches()) {
+        if (!PasswordRules.isStrongEnough(newPassword)) {
             return PasswordChangeStatus.TOO_WEAK;
         }
 
@@ -65,20 +60,9 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
         user.setModifiedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
-        this.signOutOtherSessions(user.getEmail(), currentSessionId);
+        this.userSignOut.everywhereExcept(user.getEmail(), currentSessionId);
         this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail());
 
         return PasswordChangeStatus.CHANGED;
-    }
-
-    private void signOutOtherSessions(String email, String currentSessionId) {
-
-        for (Object principal : this.sessionRegistry.getAllPrincipals()) {
-            if (principal instanceof UserDetails details && details.getUsername().equalsIgnoreCase(email)) {
-                this.sessionRegistry.getAllSessions(details, false).stream()
-                        .filter(session -> !session.getSessionId().equals(currentSessionId))
-                        .forEach(SessionInformation::expireNow);
-            }
-        }
     }
 }

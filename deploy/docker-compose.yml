@@ -37,6 +37,8 @@ services:
       # Caddy terminates HTTPS: trust its X-Forwarded-* headers so links and redirects use https.
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      # Uploaded pictures, on the media volume (backed up nightly by backup.sh).
+      MEDIA_DIR: /data/media
       TZ: ${TZ:-Europe/Sofia}
     depends_on:
       db:
@@ -49,6 +51,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 90s
+    volumes:
+      - media:/data/media
 
   caddy:
     image: caddy:2
@@ -69,5 +73,6 @@ services:
 
 volumes:
   db-data:
+  media:
   caddy-data:
   caddy-config:

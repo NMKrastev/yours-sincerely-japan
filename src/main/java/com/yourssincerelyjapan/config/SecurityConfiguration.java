@@ -3,10 +3,16 @@ package com.yourssincerelyjapan.config;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.security.SignInLimitFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationEventPublisher;
+import org.springframework.security.authentication.DefaultAuthenticationEventPublisher;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.session.SessionRegistry;
@@ -15,15 +21,30 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+
+import java.time.Duration;
 
 @Configuration
 public class SecurityConfiguration {
 
+    /** How long "Keep me signed in" lasts without visiting the site. */
+    static final int REMEMBER_ME_DAYS = 30;
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity httpSecurity,
+                                           UserDetailsService userDetailsService,
+                                           PersistentTokenRepository rememberMeTokens,
+                                           AttemptLimits attemptLimits,
+                                           @Value("${yours.sincerely.japan.remember-me.key:#{T(java.util.UUID).randomUUID().toString()}}")
+                                           String rememberMeKey) throws Exception {
 
         return httpSecurity
+                // Too many wrong passwords: answer before the password is even checked.
+                .addFilterBefore(new SignInLimitFilter(attemptLimits, "/users/login", "/users/login-error"),
+                        UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> {
                     // Sessions only when something needs one (login, a form's CSRF token), not for every visitor and bot.
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
@@ -50,9 +71,12 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                                 // Allow anyone to see the home page, the registration page and the login form
                                 .requestMatchers("/", "/contacts", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
+                                // Forgot password: asking for a link, and setting a new password with it
+                                .requestMatchers("/users/password/forgot", "/users/password/reset").permitAll()
                                 .requestMatchers("/japan/api/news", "/japan/news", "/japan/history").permitAll()
                                 // Article and profile pictures shown on public pages
-                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/profiles/{id}").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/thumb",
+                                        "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
                                 .requestMatchers("/articles/single-article").permitAll()
                                 .requestMatchers("/articles/single-article/{id}").permitAll()
@@ -71,6 +95,9 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/profilePicture").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/password").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/users/articles").hasRole(UserRoleEnum.USER.name())
+                                // Your own data: download it, or delete the account
+                                .requestMatchers(HttpMethod.GET, "/users/profile/export").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers(HttpMethod.DELETE, "/users/profile/account").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/pictures/delete/{id}").hasRole(UserRoleEnum.USER.name())
                                 // Every admin page and action, for every HTTP method, requires the ADMIN role
                                 .requestMatchers("/admin/**").hasRole(UserRoleEnum.ADMIN.name())
@@ -103,17 +130,18 @@ public class SecurityConfiguration {
                                     .deleteCookies("JSESSIONID");
                         }
                 )
+                // "Keep me signed in": a cookie plus a token in the database, renewed on every automatic sign-in
+                // and forgotten on sign-out, on a password or email change, and when an admin edits the user.
+                .rememberMe(rememberMe -> rememberMe
+                        .key(rememberMeKey)
+                        .rememberMeParameter("remember-me")
+                        .rememberMeCookieName("remember-me")
+                        .tokenRepository(rememberMeTokens)
+                        .userDetailsService(userDetailsService)
+                        .tokenValiditySeconds((int) Duration.ofDays(REMEMBER_ME_DAYS).toSeconds()))
                 /*.csrf(AbstractHttpConfigurer::disable)*/
                 .build();
 
-        /*.rememberMe(
-                rememberMe -> {
-                    rememberMe
-                            .key(rememberMeKey)
-                            .rememberMeParameter("rememberme")
-                            .rememberMeCookieName("rememberme");
-                }
-        )*/
     }
 
     @Bean
@@ -121,6 +149,13 @@ public class SecurityConfiguration {
         // This service translates the application users and roles
         // to representation which spring security understands.
         return new AppUserDetailsService(userRepository);
+    }
+
+    /** Announces sign-in successes and failures, which the sign-in limits count. */
+    @Bean
+    public AuthenticationEventPublisher authenticationEventPublisher(ApplicationEventPublisher publisher) {
+
+        return new DefaultAuthenticationEventPublisher(publisher);
     }
 
     @Bean

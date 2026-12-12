@@ -1,0 +1,305 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
+import com.yourssincerelyjapan.model.entity.Comment;
+import com.yourssincerelyjapan.model.entity.Email;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.entity.UserProfilePicture;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.ArticlePictureRepository;
+import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.CategoryRepository;
+import com.yourssincerelyjapan.repository.CommentRepository;
+import com.yourssincerelyjapan.repository.EmailRepository;
+import com.yourssincerelyjapan.repository.ProfilePictureRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.scheduler.EmailCopyCleanup;
+import com.yourssincerelyjapan.service.EmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Downloading your data and deleting your account from My profile, with the real web layer and database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class AccountDeletionAndExportFlowTest {
+
+    private static final String PASSWORD = "Current1!";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private ArticlePictureRepository articlePictureRepository;
+    @Autowired private CommentRepository commentRepository;
+    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private ProfilePictureRepository profilePictureRepository;
+    @Autowired private EmailRepository emailRepository;
+    @Autowired private EmailCopyCleanup emailCopyCleanup;
+    @Autowired private com.yourssincerelyjapan.repository.RememberMeTokenRepository rememberMeTokenRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @MockitoBean private EmailService emailService;
+
+    private User owner;
+    private User other;
+    private Article ownersArticle;
+    private Article othersArticle;
+    private ArticlePicture photo;
+    private UserProfilePicture profilePicture;
+    private Comment ownersCommentOnOtherArticle;
+    private Comment othersCommentOnOwnersArticle;
+
+    @BeforeEach
+    void setUp() {
+        this.owner = newUser("owner", UserRoleEnum.USER);
+        this.other = newUser("other", UserRoleEnum.USER);
+
+        this.photo = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("fuji.jpg").type("image/jpeg").imageData("AAAA").build());
+        this.ownersArticle = this.articleRepository.save(Article.builder()
+                .title("Owner's story about Kyoto").content("Temples, gardens and green tea in the old capital.")
+                .categories(new ArrayList<>(List.of(travel())))
+                .pictures(new ArrayList<>(List.of(this.photo)))
+                .createdOn(LocalDateTime.now()).user(this.owner).build());
+        this.othersArticle = this.articleRepository.save(Article.builder()
+                .title("Someone else's story").content("Street food in Osaka, from takoyaki to okonomiyaki.")
+                .categories(new ArrayList<>(List.of(travel())))
+                .pictures(new ArrayList<>())
+                .createdOn(LocalDateTime.now()).user(this.other).build());
+
+        this.ownersCommentOnOtherArticle = this.commentRepository.save(Comment.builder()
+                .commentContent("Lovely, I went there too.").createdOn(LocalDateTime.now())
+                .user(this.owner).article(this.othersArticle).build());
+        this.othersCommentOnOwnersArticle = this.commentRepository.save(Comment.builder()
+                .commentContent("Great pictures!").createdOn(LocalDateTime.now())
+                .user(this.other).article(this.ownersArticle).build());
+
+        this.profilePicture = this.profilePictureRepository.save(UserProfilePicture.builder()
+                .name("me.png").type("image/png").imageDataBase64("AAAA").user(this.owner).build());
+        this.owner.setProfilePicture(this.profilePicture);
+        this.owner = this.userRepository.save(this.owner);
+
+        this.emailRepository.save(Email.builder().emailFrom("noreply@test.bg").emailTo(this.owner.getEmail())
+                .emailSubject("Confirm").emailContent("Hi").createdOn(LocalDateTime.now()).sent(true).build());
+        this.emailRepository.save(Email.builder().emailFrom(this.owner.getEmail().toUpperCase()).emailTo("inbox@test.bg")
+                .emailSubject("Question").emailContent("Hello").receivedOn(LocalDateTime.now()).received(true).build());
+    }
+
+    private com.yourssincerelyjapan.model.entity.Category travel() {
+        final var existing = this.categoryRepository.findByName(CategoryEnum.TRAVEL);
+        if (existing != null) {
+            return existing;
+        }
+        final var category = new com.yourssincerelyjapan.model.entity.Category();
+        category.setName(CategoryEnum.TRAVEL);
+        return this.categoryRepository.save(category);
+    }
+
+    private User newUser(String prefix, UserRoleEnum... roles) {
+        final List<com.yourssincerelyjapan.model.entity.UserRole> userRoles = new ArrayList<>();
+        for (UserRoleEnum role : roles) {
+            userRoles.addAll(this.userRoleRepository.findByName(role));
+        }
+        return this.userRepository.save(User.builder()
+                .email(prefix + "-" + UUID.randomUUID() + "@test.bg")
+                .fullName(prefix + " user")
+                .password(this.passwordEncoder.encode(PASSWORD))
+                .enabled(true)
+                .createdOn(LocalDateTime.now())
+                .roles(userRoles)
+                .build());
+    }
+
+    private void deleteAs(User user, String password, boolean confirmed, String expectedRedirect) throws Exception {
+        var request = delete("/users/profile/account")
+                .param("currentPassword", password)
+                .with(user(user.getEmail()).roles("USER"))
+                .with(csrf());
+        if (confirmed) {
+            request = request.param("confirmDeletion", "true");
+        }
+        this.mockMvc.perform(request).andExpect(redirectedUrl(expectedRedirect));
+    }
+
+    @Test
+    void deletingYourAccountRemovesEverythingYouCreatedAndKeepsOthersWork() throws Exception {
+
+        this.rememberMeTokenRepository.save(new com.yourssincerelyjapan.model.entity.RememberMeToken(
+                UUID.randomUUID().toString(), this.owner.getEmail(), "t", LocalDateTime.now()));
+
+        deleteAs(this.owner, PASSWORD, true, "/?accountDeleted=true");
+
+        // "Keep me signed in" browsers are signed out too.
+        assertThat(this.rememberMeTokenRepository.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
+
+        assertThat(this.userRepository.findById(this.owner.getId())).isEmpty();
+        assertThat(this.articleRepository.findById(this.ownersArticle.getId())).isEmpty();
+        assertThat(this.articlePictureRepository.findById(this.photo.getId())).isEmpty();
+        assertThat(this.profilePictureRepository.findById(this.profilePicture.getId())).isEmpty();
+        // Your comments, and other people's comments on your stories, go too.
+        assertThat(this.commentRepository.findById(this.ownersCommentOnOtherArticle.getId())).isEmpty();
+        assertThat(this.commentRepository.findById(this.othersCommentOnOwnersArticle.getId())).isEmpty();
+        // Saved email copies to or from the address (case ignored) go too.
+        assertThat(this.emailRepository.findAll()).noneMatch(e ->
+                this.owner.getEmail().equalsIgnoreCase(e.getEmailTo()) || this.owner.getEmail().equalsIgnoreCase(e.getEmailFrom()));
+
+        // Other people's accounts and stories stay.
+        assertThat(this.userRepository.findById(this.other.getId())).isPresent();
+        assertThat(this.articleRepository.findById(this.othersArticle.getId())).isPresent();
+
+        verify(this.emailService).sendAccountDeletedNotice("owner user", this.owner.getEmail());
+    }
+
+    @Test
+    void wrongPasswordOrMissingConfirmationDeletesNothing() throws Exception {
+
+        this.mockMvc.perform(delete("/users/profile/account")
+                        .param("currentPassword", "Wrong123!").param("confirmDeletion", "true")
+                        .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(flash().attribute("accountDeletionStatus", "WRONG_PASSWORD"));
+
+        this.mockMvc.perform(delete("/users/profile/account")
+                        .param("currentPassword", PASSWORD)
+                        .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(flash().attribute("accountDeletionStatus", "NOT_CONFIRMED"));
+
+        assertThat(this.userRepository.findById(this.owner.getId())).isPresent();
+        assertThat(this.articleRepository.findById(this.ownersArticle.getId())).isPresent();
+        verify(this.emailService, never()).sendAccountDeletedNotice(anyString(), anyString());
+    }
+
+    @Test
+    void anAdminCannotDeleteTheirOwnAccount() throws Exception {
+
+        final User admin = newUser("admin", UserRoleEnum.ADMIN, UserRoleEnum.USER);
+
+        this.mockMvc.perform(delete("/users/profile/account")
+                        .param("currentPassword", PASSWORD).param("confirmDeletion", "true")
+                        .with(user(admin.getEmail()).roles("ADMIN", "USER")).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(flash().attribute("accountDeletionStatus", "ADMIN_CANNOT_DELETE_SELF"));
+
+        assertThat(this.userRepository.findById(admin.getId())).isPresent();
+    }
+
+    @Test
+    void deletingNeedsSignInAndTheFormToken() throws Exception {
+
+        this.mockMvc.perform(delete("/users/profile/account").param("currentPassword", PASSWORD)
+                        .param("confirmDeletion", "true").with(csrf()))
+                .andExpect(redirectedUrl("/users/login"));
+
+        this.mockMvc.perform(delete("/users/profile/account").param("currentPassword", PASSWORD)
+                        .param("confirmDeletion", "true").with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(status().isForbidden());
+
+        assertThat(this.userRepository.findById(this.owner.getId())).isPresent();
+    }
+
+    @Test
+    void downloadingYourDataGivesAJsonFileWithYourAccountStoriesAndComments() throws Exception {
+
+        final MockHttpServletResponse response = this.mockMvc.perform(get("/users/profile/export")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/json"))
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.startsWith("attachment; filename=\"yours-sincerely-japan-my-data-")))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse();
+
+        final String body = response.getContentAsString(StandardCharsets.UTF_8);
+        final JsonNode json = JsonMapper.builder().build().readTree(body);
+
+        assertThat(json.get("account").get("email").asString()).isEqualTo(this.owner.getEmail());
+        assertThat(json.get("account").get("fullName").asString()).isEqualTo("owner user");
+        assertThat(json.get("account").get("profilePicture").asString())
+                .endsWith("/media/profiles/" + this.profilePicture.getId());
+        assertThat(json.get("articles")).hasSize(1);
+        assertThat(json.get("articles").get(0).get("title").asString()).isEqualTo("Owner's story about Kyoto");
+        assertThat(json.get("articles").get(0).get("categories").get(0).asString()).isEqualTo("TRAVEL");
+        assertThat(json.get("articles").get(0).get("photos").get(0).asString())
+                .endsWith("/media/articles/" + this.photo.getId());
+        assertThat(json.get("comments")).hasSize(1);
+        assertThat(json.get("comments").get(0).get("comment").asString()).isEqualTo("Lovely, I went there too.");
+        assertThat(json.get("comments").get(0).get("onArticle").get("title").asString()).isEqualTo("Someone else's story");
+
+        // Never the password hash, and nothing of other users.
+        assertThat(body).doesNotContain(this.owner.getPassword()).doesNotContain("Great pictures!")
+                .doesNotContain(this.other.getEmail());
+    }
+
+    @Test
+    void downloadingNeedsSignIn() throws Exception {
+        this.mockMvc.perform(get("/users/profile/export")).andExpect(redirectedUrl("/users/login"));
+    }
+
+    @Test
+    void theProfilePageOffersDownloadAndDeletion() throws Exception {
+        this.mockMvc.perform(get("/users/profile").with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Download my data"),
+                        org.hamcrest.Matchers.containsString("href=\"/users/profile/export\""),
+                        org.hamcrest.Matchers.containsString("id=\"deleteAccountModal\""),
+                        org.hamcrest.Matchers.containsString("name=\"confirmDeletion\""))));
+    }
+
+    @Test
+    void theHomePageConfirmsTheDeletion() throws Exception {
+        this.mockMvc.perform(get("/").param("accountDeleted", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Your account and everything you posted have been deleted")));
+    }
+
+    @Test
+    void savedEmailCopiesOlderThan90DaysAreDeleted() {
+
+        final Email old = this.emailRepository.save(Email.builder().emailFrom("a@test.bg").emailTo("b@test.bg")
+                .emailSubject("Old").emailContent("x").createdOn(LocalDateTime.now().minusDays(91)).sent(true).build());
+        final Email oldReceived = this.emailRepository.save(Email.builder().emailFrom("c@test.bg").emailTo("d@test.bg")
+                .emailSubject("Old contact").emailContent("x").receivedOn(LocalDateTime.now().minusDays(120)).received(true).build());
+        final Email recent = this.emailRepository.save(Email.builder().emailFrom("a@test.bg").emailTo("b@test.bg")
+                .emailSubject("Recent").emailContent("x").createdOn(LocalDateTime.now().minusDays(89)).sent(true).build());
+
+        assertThat(this.emailCopyCleanup.deleteOldCopies()).isGreaterThanOrEqualTo(2);
+
+        assertThat(this.emailRepository.findById(old.getId())).isEmpty();
+        assertThat(this.emailRepository.findById(oldReceived.getId())).isEmpty();
+        assertThat(this.emailRepository.findById(recent.getId())).isPresent();
+    }
+}

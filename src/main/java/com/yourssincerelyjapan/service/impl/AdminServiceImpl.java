@@ -3,14 +3,12 @@ package com.yourssincerelyjapan.service.impl;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.entity.User;
-import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.model.entity.UserRole;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
+import com.yourssincerelyjapan.service.AccountDeletionService;
 import com.yourssincerelyjapan.service.AdminService;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.core.userdetails.UserDetails;
+import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,26 +24,16 @@ public class AdminServiceImpl implements AdminService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
-    private final ProfilePictureRepository profilePictureRepository;
-    private final ArticlePictureRepository articlePictureRepository;
-    private final ArticleRepository articleRepository;
-    private final ConfirmationRepository confirmationRepository;
-    private final CommentRepository commentRepository;
-    private final SessionRegistry sessionRegistry;
+    private final AccountDeletionService accountDeletionService;
+    private final UserSignOut userSignOut;
 
     public AdminServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
-                            ProfilePictureRepository profilePictureRepository, ArticlePictureRepository articlePictureRepository,
-                            ArticleRepository articleRepository, ConfirmationRepository confirmationRepository,
-                            CommentRepository commentRepository, SessionRegistry sessionRegistry) {
+                            AccountDeletionService accountDeletionService, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
-        this.profilePictureRepository = profilePictureRepository;
-        this.articlePictureRepository = articlePictureRepository;
-        this.articleRepository = articleRepository;
-        this.confirmationRepository = confirmationRepository;
-        this.commentRepository = commentRepository;
-        this.sessionRegistry = sessionRegistry;
+        this.accountDeletionService = accountDeletionService;
+        this.userSignOut = userSignOut;
     }
 
 
@@ -104,7 +92,7 @@ public class AdminServiceImpl implements AdminService {
         }
 
         if (emailChanged || rolesChanged || enabledChanged) {
-            this.invalidateUserSession(originalEmail);
+            this.userSignOut.everywhere(originalEmail);
         }
 
         user.setModifiedOn(LocalDateTime.now());
@@ -118,31 +106,7 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     public boolean deleteUser(Long id) {
 
-        final User user = this.userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " not found"));
-
-        final Optional<UserAccountConfirmation> confirmation = this.confirmationRepository.findByUser(user);
-
-        confirmation.ifPresent(this.confirmationRepository::delete);
-
-        if (user.getProfilePicture() != null) {
-            this.profilePictureRepository.delete(user.getProfilePicture());
-        }
-
-        user.getArticles()
-                .forEach(a -> a.getPictures().forEach(p -> this.articlePictureRepository.deleteById(p.getId())));
-
-        user.getArticles()
-                        .forEach(a -> this.commentRepository.deleteAll(a.getComments()));
-
-        user.getArticles()
-                .forEach(a -> this.articleRepository.deleteById(a.getId()));
-
-        this.commentRepository.deleteAll(user.getComments());
-
-        this.invalidateUserSession(user.getEmail());
-
-        this.userRepository.deleteById(user.getId());
+        this.accountDeletionService.deleteAccount(id);
 
         return this.userRepository
                 .findById(id)
@@ -161,25 +125,4 @@ public class AdminServiceImpl implements AdminService {
                 .collect(Collectors.toSet());
     }
 
-    private void invalidateUserSession(String username) {
-
-        final List<Object> principals = this.sessionRegistry.getAllPrincipals();
-
-        for (Object principal : principals) {
-
-            if (principal instanceof UserDetails userDetails) {
-
-                if (userDetails.getUsername().equalsIgnoreCase(username)) {
-
-                    //Invalidate each session associated with the user
-                    final List<SessionInformation> sessions =
-                            this.sessionRegistry.getAllSessions(userDetails, false);
-
-                    for (SessionInformation sessionInformation : sessions) {
-                        sessionInformation.expireNow();
-                    }
-                }
-            }
-        }
-    }
 }

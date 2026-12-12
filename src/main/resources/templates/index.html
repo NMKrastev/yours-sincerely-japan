@@ -15,6 +15,10 @@
 
         <main class="site-content">
 
+            <div class="alert alert-success text-center my-3" role="status" th:if="${param.accountDeleted}">
+                Your account and everything you posted have been deleted. Thank you for sharing your Japan with us.
+            </div>
+
             <section th:replace="~{fragments/welcome.html :: welcome}"></section>
 
             <div class="mt-2 mb-4 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle"
@@ -57,7 +61,7 @@
                                 </h5>
                                 <div class="person-info">
                                     <div class="ratio ratio-1x1 rounded-circle overflow-hidden" th:if="*{user.profilePicture != null}">
-                                        <img th:src="@{/media/profiles/{id}(id=*{user.profilePicture.id})}"
+                                        <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
                                              th:alt="*{user.fullName}" class="card-img-top img-cover"/>
                                     </div>
                                     <p class="posted-by">Posted by
@@ -71,7 +75,7 @@
                                             <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
                                         </p>
                                         <th:block th:if="*{!pictures.isEmpty()}">
-                                        <img th:src="@{/media/articles/{id}(id=*{pictures[0].id})}"
+                                        <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=*{pictures[0].id})}"
                                              th:alt="*{pictures[0].name}" class="article-img"/>
                                         </th:block>
                                     </div>

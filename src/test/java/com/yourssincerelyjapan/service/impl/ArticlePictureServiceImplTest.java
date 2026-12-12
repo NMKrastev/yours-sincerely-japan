@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.media.PictureFiles;
+import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
@@ -23,33 +25,39 @@ class ArticlePictureServiceImplTest {
     private ArticlePictureRepository articlePictureRepository;
 
     @Mock
+    private PictureFiles pictureFiles;
+
     private ArticlePictureService articlePictureService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        articlePictureService = new ArticlePictureServiceImpl(articlePictureRepository);
+        articlePictureService = new ArticlePictureServiceImpl(articlePictureRepository, pictureFiles);
     }
 
     @Test
     void saveArticlePictures() throws IOException {
 
         MultipartFile mockImage = mock(MultipartFile.class);
-        when(mockImage.getBytes()).thenReturn(new byte[]{1, 2, 3}); // Mocking image bytes
+        when(mockImage.getBytes()).thenReturn(new byte[]{1, 2, 3});
         when(mockImage.getOriginalFilename()).thenReturn("test.jpg");
         when(mockImage.getContentType()).thenReturn("image/jpeg");
+        MultipartFile emptyField = mock(MultipartFile.class);
+        when(emptyField.isEmpty()).thenReturn(true);
 
-        List<MultipartFile> uploadImages = List.of(mockImage);
+        when(articlePictureRepository.save(any(ArticlePicture.class))).thenAnswer(invocation -> {
+            ArticlePicture picture = invocation.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(picture, "id", 42L);
+            return picture;
+        });
 
-        List<ArticlePicture> articlePictures = getArticlePictures();
-        when(articlePictureRepository.saveAll(anyList())).thenReturn(articlePictures);
-
-        List<ArticlePicture> result = articlePictureService.saveArticlePictures(uploadImages);
+        List<ArticlePicture> result = articlePictureService.saveArticlePictures(List.of(mockImage, emptyField));
 
         assertEquals(1, result.size());
-        assertEquals(articlePictures.get(0).getName(), result.get(0).getName());
-        verify(articlePictureRepository, times(1)).saveAll(anyList());
-
+        assertEquals("test.jpg", result.get(0).getName());
+        assertEquals(true, result.get(0).isStoredOnDisk());
+        assertEquals(null, result.get(0).getImageData());
+        verify(pictureFiles).store(PictureKind.ARTICLE, 42L, new byte[]{1, 2, 3});
     }
 
     @Test

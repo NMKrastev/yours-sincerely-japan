@@ -1,0 +1,155 @@
+package com.yourssincerelyjapan.media;
+
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
+import com.yourssincerelyjapan.model.entity.UserProfilePicture;
+import com.yourssincerelyjapan.repository.ArticlePictureRepository;
+import com.yourssincerelyjapan.repository.ProfilePictureRepository;
+import com.yourssincerelyjapan.service.ArticlePictureService;
+import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ProfilePictureService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Pictures stored on disk: upload, the served sizes, deletion and the copy of older pictures. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PhotoStorageFlowTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ArticlePictureService articlePictureService;
+    @Autowired private ProfilePictureService profilePictureService;
+    @Autowired private ArticlePictureRepository articlePictureRepository;
+    @Autowired private ProfilePictureRepository profilePictureRepository;
+    @Autowired private MediaStorage storage;
+    @Autowired private LegacyPictureMigration migration;
+    @Autowired private TransactionTemplate transaction;
+
+    @MockitoBean private EmailService emailService;
+
+    private Path folder(String kind, long id) {
+        return this.storage.root().resolve(kind).resolve(Long.toString(id));
+    }
+
+    private int servedWidth(String url) throws Exception {
+        final byte[] body = this.mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        return TestImages.read(body).getWidth();
+    }
+
+    @Test
+    void uploadedArticlePhotosAreStoredOnDiskAndServedInTwoSizes() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "kyoto.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+
+        assertThat(picture.isStoredOnDisk()).isTrue();
+        assertThat(this.articlePictureRepository.findById(picture.getId()).orElseThrow().getImageData()).isNull();
+        assertThat(folder("articles", picture.getId()).resolve("original")).exists();
+        assertThat(folder("articles", picture.getId()).resolve("large.jpg")).exists();
+        assertThat(folder("articles", picture.getId()).resolve("thumb.jpg")).exists();
+
+        this.mockMvc.perform(get("/media/articles/" + picture.getId()))
+                .andExpect(content().contentType("image/jpeg"));
+        assertThat(servedWidth("/media/articles/" + picture.getId())).isEqualTo(1600);
+        assertThat(servedWidth("/media/articles/" + picture.getId() + "/thumb")).isEqualTo(640);
+    }
+
+    @Test
+    void profilePicturesAreServedLargeAndSmall() throws Exception {
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
+                new MockMultipartFile("profilePicture", "me.png", "image/png", TestImages.png(1200, 1200, false)));
+
+        assertThat(servedWidth("/media/profiles/" + picture.getId())).isEqualTo(800);
+        assertThat(servedWidth("/media/profiles/" + picture.getId() + "/small")).isEqualTo(200);
+    }
+
+    @Test
+    void uploadsThatAreNotSafeImagesAreNeverServed() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "page.html", "text/html", "<script>alert(1)</script>".getBytes()))).get(0);
+
+        this.mockMvc.perform(get("/media/articles/" + picture.getId())).andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/media/articles/" + picture.getId() + "/thumb")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingAPictureDeletesItsFilesAfterTheCommit() {
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
+                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400)));
+        final Path files = folder("profiles", picture.getId());
+        assertThat(files).exists();
+
+        this.transaction.executeWithoutResult(status -> {
+            this.profilePictureService.deleteProfilePicture(
+                    this.profilePictureRepository.findById(picture.getId()).orElseThrow());
+            this.profilePictureRepository.flush();
+            assertThat(files).as("still there until the commit").exists();
+        });
+
+        assertThat(files).doesNotExist();
+    }
+
+    @Test
+    void aRolledBackDeletionKeepsTheFiles() {
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
+                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400)));
+
+        this.transaction.executeWithoutResult(status -> {
+            this.profilePictureRepository.delete(this.profilePictureRepository.findById(picture.getId()).orElseThrow());
+            this.profilePictureRepository.flush();
+            status.setRollbackOnly();
+        });
+
+        assertThat(folder("profiles", picture.getId())).exists();
+        assertThat(this.profilePictureRepository.findById(picture.getId())).isPresent();
+    }
+
+    @Test
+    void olderPicturesAreCopiedToDiskAndKeepTheirDatabaseCopy() throws Exception {
+        final String base64 = Base64.getEncoder().encodeToString(TestImages.jpeg(2000, 1000));
+        final ArticlePicture old = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("old.jpg").type("image/jpeg").imageData(base64).build());
+
+        // Before the copy it is served from the database, at its original size.
+        assertThat(servedWidth("/media/articles/" + old.getId() + "/thumb")).isEqualTo(2000);
+
+        assertThat(this.migration.copyArticlePictures()).isGreaterThanOrEqualTo(1);
+
+        final ArticlePicture after = this.articlePictureRepository.findById(old.getId()).orElseThrow();
+        assertThat(after.isStoredOnDisk()).isTrue();
+        assertThat(after.getImageData()).isEqualTo(base64);
+        assertThat(Files.exists(folder("articles", old.getId()).resolve("thumb.jpg"))).isTrue();
+        assertThat(servedWidth("/media/articles/" + old.getId() + "/thumb")).isEqualTo(640);
+
+        // Copied once: the next start finds nothing left for this picture.
+        assertThat(this.articlePictureRepository.findIdsNotOnDisk()).doesNotContain(old.getId());
+    }
+
+    @Test
+    void olderProfilePicturesAreCopiedToo() throws Exception {
+        final UserProfilePicture old = this.profilePictureRepository.save(UserProfilePicture.builder()
+                .name("old.png").type("image/png")
+                .imageDataBase64(Base64.getEncoder().encodeToString(TestImages.png(600, 600, false))).build());
+
+        this.migration.copyProfilePictures();
+
+        assertThat(this.profilePictureRepository.findById(old.getId()).orElseThrow().isStoredOnDisk()).isTrue();
+        assertThat(servedWidth("/media/profiles/" + old.getId() + "/small")).isEqualTo(200);
+    }
+}

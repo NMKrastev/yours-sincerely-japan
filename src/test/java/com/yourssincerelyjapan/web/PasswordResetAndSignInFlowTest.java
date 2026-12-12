@@ -1,0 +1,347 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.RememberMeTokenRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.security.SignInLimitFilter;
+import com.yourssincerelyjapan.service.EmailService;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Forgot password, "Keep me signed in" and the sign-in limits, through the real web layer, security and database.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PasswordResetAndSignInFlowTest {
+
+    private static final String PASSWORD = "Current1!";
+    private static final String NEW_PASSWORD = "Fresh123#";
+    /** Each test signs in from its own address, so the per-IP limits of one test don't affect another. */
+    private static final AtomicInteger NEXT_IP = new AtomicInteger(1);
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private RememberMeTokenRepository rememberMeTokens;
+
+    @MockitoBean private EmailService emailService;
+
+    private User owner;
+    private String ip;
+
+    @BeforeEach
+    void setUp() {
+        this.ip = "10.77.0." + NEXT_IP.getAndIncrement();
+        this.owner = this.userRepository.save(User.builder()
+                .email("reset-" + UUID.randomUUID() + "@test.bg")
+                .fullName("Reset User")
+                .password(this.passwordEncoder.encode(PASSWORD))
+                .enabled(true)
+                .createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER)))
+                .build());
+    }
+
+    private RequestPostProcessor fromIp() {
+        return request -> {
+            request.setRemoteAddr(this.ip);
+            return request;
+        };
+    }
+
+    private void askForLink(String email, String expectedRedirect) throws Exception {
+        this.mockMvc.perform(post("/users/password/forgot").param("email", email).with(csrf()).with(fromIp()))
+                .andExpect(redirectedUrl(expectedRedirect));
+    }
+
+    /** Asks for a link and returns the secret from the email that would have been sent. */
+    private String emailedToken() throws Exception {
+        askForLink(this.owner.getEmail(), "/users/password/forgot?sent=true");
+        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
+        verify(this.emailService).sendPasswordResetLink(eq("Reset User"), eq(this.owner.getEmail()), token.capture());
+        return token.getValue();
+    }
+
+    private MvcResult signIn(String email, String password, boolean rememberMe) throws Exception {
+        var request = post("/users/login").param("email", email).param("password", password).with(csrf()).with(fromIp());
+        if (rememberMe) {
+            request.param("remember-me", "on");
+        }
+        return this.mockMvc.perform(request).andReturn();
+    }
+
+    private User reload() {
+        return this.userRepository.findById(this.owner.getId()).orElseThrow();
+    }
+
+    // ---------- Forgot password ----------
+
+    @Test
+    void forgotPasswordPageIsPublicAndLinkedFromSignIn() throws Exception {
+        this.mockMvc.perform(get("/users/login"))
+                .andExpect(content().string(containsString("/users/password/forgot")))
+                .andExpect(content().string(containsString("Keep me signed in")));
+        this.mockMvc.perform(get("/users/password/forgot"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Send me a link")));
+    }
+
+    @Test
+    void theLinkLetsTheOwnerChooseANewPasswordOnce() throws Exception {
+        final String token = emailedToken();
+
+        assertThat(reload().getPasswordResetTokenHash()).isNotNull().isNotEqualTo(token);
+
+        this.mockMvc.perform(get("/users/password/reset").param("token", token))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Choose a new password")));
+
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                        .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
+                .andExpect(redirectedUrl("/users/login?passwordReset=true"));
+
+        final User after = reload();
+        assertThat(this.passwordEncoder.matches(NEW_PASSWORD, after.getPassword())).isTrue();
+        assertThat(after.getPasswordResetTokenHash()).isNull();
+        verify(this.emailService).sendPasswordChangedNotice("Reset User", this.owner.getEmail());
+
+        // The new password works, the old one doesn't.
+        assertThat(signIn(this.owner.getEmail(), NEW_PASSWORD, false).getResponse().getRedirectedUrl()).isEqualTo("/");
+        assertThat(signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
+
+        // The link works only once.
+        this.mockMvc.perform(get("/users/password/reset").param("token", token))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+    }
+
+    @Test
+    void mismatchedOrWeakPasswordsKeepTheFormAndTheLink() throws Exception {
+        final String token = emailedToken();
+
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                        .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", "Other123#"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The two passwords don't match")));
+
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                        .param("token", token).param("password", "weak").param("confirmPassword", "weak"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("too weak")));
+
+        assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
+        assertThat(reload().getPasswordResetTokenHash()).isNotNull();
+    }
+
+    @Test
+    void linksExpireAfterAnHour() throws Exception {
+        final String token = emailedToken();
+        final User user = reload();
+        user.setPasswordResetRequestedOn(LocalDateTime.now().minusMinutes(61));
+        this.userRepository.save(user);
+
+        this.mockMvc.perform(get("/users/password/reset").param("token", token))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                        .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+        assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
+    }
+
+    @Test
+    void madeUpLinksAreRejected() throws Exception {
+        this.mockMvc.perform(get("/users/password/reset").param("token", "made-up"))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+        this.mockMvc.perform(get("/users/password/reset"))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+    }
+
+    @Test
+    void unknownAddressesGetTheSameAnswerAndNoEmail() throws Exception {
+        askForLink("nobody-" + UUID.randomUUID() + "@test.bg", "/users/password/forgot?sent=true");
+        verify(this.emailService, never()).sendPasswordResetLink(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void oneAddressGetsAtMostThreeEmailsAnHourWithoutSayingSo() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            askForLink(this.owner.getEmail(), "/users/password/forgot?sent=true");
+        }
+        verify(this.emailService, times(3)).sendPasswordResetLink(anyString(), eq(this.owner.getEmail()), anyString());
+    }
+
+    @Test
+    void oneConnectionCanAskTenTimesAnHour() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            askForLink("someone-" + i + "-" + UUID.randomUUID() + "@test.bg", "/users/password/forgot?sent=true");
+        }
+        askForLink(this.owner.getEmail(), "/users/password/forgot?tooMany=true");
+        verify(this.emailService, never()).sendPasswordResetLink(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void resettingSignsOutRememberedBrowsers() throws Exception {
+        signIn(this.owner.getEmail(), PASSWORD, true);
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isEqualTo(1);
+
+        final String token = emailedToken();
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD));
+
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
+    }
+
+    @Test
+    void resettingAlsoConfirmsAnUnconfirmedAccount() throws Exception {
+        final User user = reload();
+        user.setEnabled(false);
+        this.userRepository.save(user);
+
+        final String token = emailedToken();
+        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+                .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD));
+
+        assertThat(reload().isEnabled()).isTrue();
+    }
+
+    // ---------- Keep me signed in ----------
+
+    @Test
+    void keepMeSignedInSetsALongLivedCookie() throws Exception {
+        final MvcResult result = signIn(this.owner.getEmail(), PASSWORD, true);
+
+        final Cookie cookie = result.getResponse().getCookie("remember-me");
+        assertThat(cookie).isNotNull();
+        assertThat(cookie.getMaxAge()).isEqualTo(30 * 24 * 60 * 60);
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isEqualTo(1);
+
+        // A new visit with only that cookie is signed in.
+        this.mockMvc.perform(get("/users/profile").cookie(cookie))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void withoutTheBoxTickedNothingIsRemembered() throws Exception {
+        final MvcResult result = signIn(this.owner.getEmail(), PASSWORD, false);
+
+        assertThat(result.getResponse().getCookie("remember-me")).isNull();
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
+    }
+
+    @Test
+    void changingThePasswordForgetsRememberedBrowsers() throws Exception {
+        final Cookie cookie = signIn(this.owner.getEmail(), PASSWORD, true).getResponse().getCookie("remember-me");
+
+        this.mockMvc.perform(patch("/users/profile/password")
+                .param("currentPassword", PASSWORD).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD)
+                .with(user(this.owner.getEmail()).roles("USER")).with(csrf()));
+
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
+        this.mockMvc.perform(get("/users/profile").cookie(cookie))
+                .andExpect(redirectedUrl("/users/login"));
+    }
+
+    @Test
+    void signingOutForgetsThisBrowser() throws Exception {
+        final MvcResult result = signIn(this.owner.getEmail(), PASSWORD, true);
+
+        this.mockMvc.perform(post("/users/logout").with(csrf())
+                        .cookie(result.getResponse().getCookie("remember-me"))
+                        .session((org.springframework.mock.web.MockHttpSession) result.getRequest().getSession()))
+                .andExpect(cookie().maxAge("remember-me", 0));
+
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
+    }
+
+    // ---------- Sign-in limits ----------
+
+    @Test
+    void fiveWrongPasswordsPauseSignInForThatEmail() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", "Wrong123!")
+                            .with(csrf()).with(fromIp()))
+                    .andExpect(forwardedUrl("/users/login-error"))
+                    .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, nullValue()));
+        }
+
+        // Even the right password is refused for now, with a clear message.
+        this.ip = "10.78.0." + NEXT_IP.getAndIncrement();
+        this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
+                        .with(csrf()).with(fromIp()))
+                .andExpect(forwardedUrl("/users/login-error"))
+                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+    }
+
+    @Test
+    void theSignInPageExplainsThePause() throws Exception {
+        this.mockMvc.perform(post("/users/login-error").param("email", this.owner.getEmail())
+                        .requestAttr(SignInLimitFilter.TOO_MANY_ATTEMPTS, true).with(csrf()))
+                .andExpect(content().string(containsString("Too many sign-in attempts")))
+                .andExpect(content().string(not(containsString("Incorrect email or password"))));
+        this.mockMvc.perform(post("/users/login-error").param("email", this.owner.getEmail()).with(csrf()))
+                .andExpect(content().string(containsString("Incorrect email or password")));
+    }
+
+    @Test
+    void aSuccessfulSignInClearsEarlierMistakes() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            signIn(this.owner.getEmail(), "Wrong123!", false);
+        }
+        assertThat(signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getRedirectedUrl()).isEqualTo("/");
+
+        for (int i = 0; i < 4; i++) {
+            signIn(this.owner.getEmail(), "Wrong123!", false);
+        }
+        assertThat(signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getRedirectedUrl()).isEqualTo("/");
+    }
+
+    @Test
+    void twentyWrongPasswordsFromOneConnectionPauseIt() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            signIn("guess-" + i + "-" + UUID.randomUUID() + "@test.bg", "Wrong123!", false);
+        }
+        this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
+                        .with(csrf()).with(fromIp()))
+                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+    }
+}

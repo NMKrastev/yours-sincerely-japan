@@ -9,8 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
+import com.yourssincerelyjapan.service.AccountDeletionService;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
@@ -32,22 +33,10 @@ class AdminServiceImplTest {
     private UserRoleRepository userRoleRepository;
 
     @Mock
-    private ProfilePictureRepository profilePictureRepository;
+    private UserSignOut userSignOut;
 
     @Mock
-    private ArticlePictureRepository articlePictureRepository;
-
-    @Mock
-    private ArticleRepository articleRepository;
-
-    @Mock
-    private ConfirmationRepository confirmationRepository;
-
-    @Mock
-    private CommentRepository commentRepository;
-
-    @Mock
-    private SessionRegistry sessionRegistry;
+    private AccountDeletionService accountDeletionService;
 
     @InjectMocks
     private AdminServiceImpl adminService;
@@ -99,7 +88,7 @@ class AdminServiceImplTest {
         assertEquals("Old Full Name", existingUser.getFullName());
         assertEquals("old.email@example.com", existingUser.getEmail());
         verify(this.userRepository, never()).save(any());
-        verify(this.sessionRegistry, never()).getAllPrincipals();
+        verify(this.userSignOut, never()).everywhere(anyString());
     }
 
     @Test
@@ -129,21 +118,16 @@ class AdminServiceImplTest {
         userDTO.setFullName("Old Full Name");
         userDTO.setEmail("old.email@example.com");
 
-        UserDetails principal = new org.springframework.security.core.userdetails.User(
-                "old.email@example.com", "password", List.of());
-        SessionInformation session = mock(SessionInformation.class);
 
         when(this.userRepository.findById(1L)).thenReturn(Optional.of(existingUser));
         when(this.userRoleRepository.findById(1L)).thenReturn(Optional.of(new UserRole(UserRoleEnum.USER)));
         when(this.userRoleRepository.findById(2L)).thenReturn(Optional.of(new UserRole(UserRoleEnum.ADMIN)));
         when(this.userRepository.save(any())).thenReturn(existingUser);
-        when(this.sessionRegistry.getAllPrincipals()).thenReturn(List.of(principal));
-        when(this.sessionRegistry.getAllSessions(principal, false)).thenReturn(List.of(session));
 
         this.adminService.saveEditedUser(userDTO, List.of(1L, 2L));
 
         assertEquals(2, existingUser.getRoles().size());
-        verify(session).expireNow();
+        verify(this.userSignOut).everywhere("old.email@example.com");
     }
 
     @Test
@@ -162,37 +146,16 @@ class AdminServiceImplTest {
 
         this.adminService.saveEditedUser(userDTO, List.of(1L));
 
-        verify(this.sessionRegistry, never()).getAllPrincipals();
+        verify(this.userSignOut, never()).everywhere(anyString());
     }
 
     @Test
-    void deleteUser() {
+    void deleteUserUsesTheSharedAccountDeletion() {
 
-        User user = createdExistingUser();
+        when(this.userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        List<Article> articles = getArticles();
-        List<Comment> comments = getComments();
-        UserProfilePicture userProfilePicture = getUserProfilePicture(user);
-
-        user.setArticles(articles);
-        user.setComments(comments);
-        user.setProfilePicture(userProfilePicture);
-
-        UserAccountConfirmation confirmation = new UserAccountConfirmation(user);
-
-        when(this.userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(this.confirmationRepository.findByUser(user)).thenReturn(Optional.of(confirmation));
-        doNothing().when(this.profilePictureRepository).delete(user.getProfilePicture());
-        doNothing().when(this.articlePictureRepository).delete(any(ArticlePicture.class));
-        doNothing().when(this.articleRepository).delete(any(Article.class));
-        doNothing().when(this.commentRepository).deleteAll(Collections.singleton(any(Comment.class)));
-
-        boolean result = !this.adminService.deleteUser(1L);
-
-        assertTrue(result);
-        verify(this.confirmationRepository).delete(confirmation);
-        verify(this.profilePictureRepository).delete(user.getProfilePicture());
-        verify(this.sessionRegistry).getAllPrincipals();
+        assertTrue(this.adminService.deleteUser(1L));
+        verify(this.accountDeletionService).deleteAccount(1L);
     }
 
     private List<Article> getArticles() {
@@ -232,6 +195,7 @@ class AdminServiceImplTest {
                 "test",
                 "image/jpeg",
                 "dawdawdawdwad",
+                false,
                 user);
     }
 

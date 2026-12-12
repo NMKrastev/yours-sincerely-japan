@@ -61,4 +61,11 @@ public class User extends BaseEntity {
     @Column(name = "pending_email_requested_on")
     private LocalDateTime pendingEmailRequestedOn;
 
+    /** SHA-256 hash of the secret in the latest "forgot password" link; the secret itself is only in the email. */
+    @Column(name = "password_reset_token_hash", length = 64, unique = true)
+    private String passwordResetTokenHash;
+
+    @Column(name = "password_reset_requested_on")
+    private LocalDateTime passwordResetRequestedOn;
+
 }

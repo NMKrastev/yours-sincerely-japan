@@ -147,6 +147,40 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     @Async
+    public void sendPasswordResetLink(String name, String email, String token) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_PASSWORD_RESET,
+                PREHEADER_PASSWORD_RESET,
+                name,
+                List.of(String.format(TEXT_PASSWORD_RESET, this.mailSenderConfiguration.getFromName()),
+                        TEXT_PASSWORD_RESET_HOW),
+                BUTTON_PASSWORD_RESET,
+                EmailUtils.getPasswordResetUrl(baseUrl, token),
+                String.format(FOOTER_PASSWORD_RESET, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
+    public void sendAccountDeletedNotice(String name, String email) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_ACCOUNT_DELETED,
+                PREHEADER_ACCOUNT_DELETED,
+                name,
+                List.of(String.format(TEXT_ACCOUNT_DELETED, this.mailSenderConfiguration.getFromName()),
+                        TEXT_ACCOUNT_DELETED_COME_BACK),
+                null,
+                null,
+                String.format(FOOTER_ACCOUNT_DELETED, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
     public void sendPasswordChangedNotice(String name, String email) {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
@@ -196,7 +230,11 @@ public class EmailServiceImpl implements EmailService {
                     .emailFrom(this.mailSenderConfiguration.getFrom())
                     .emailTo(emailTo)
                     .emailSubject(message.subject())
-                    .emailContent(plainText)
+                    // The saved copy never holds the button's link: for confirmation and password
+                    // reset emails that link is a secret, and anyone with a copy of the database could use it.
+                    .emailContent(message.hasButton()
+                            ? plainText.replace(message.buttonUrl(), "[link removed from the saved copy]")
+                            : plainText)
                     .createdOn(LocalDateTime.now())
                     .sent(true)
                     .build());

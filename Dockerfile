@@ -12,6 +12,8 @@ RUN ./mvnw -B -q -DskipTests package && cp target/*.jar app.jar
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
+# Pictures live here, on a Docker volume (see deploy/docker-compose.yml); the app user must be able to write.
+RUN mkdir -p /data/media && chown app:app /data/media
 COPY --from=build /workspace/app.jar app.jar
 USER app
 EXPOSE 8080

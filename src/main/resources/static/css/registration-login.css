@@ -30,3 +30,14 @@
             0px -1px 0px #000000,
             0px 1px 0px #000000;
 }
+
+/* Forgot password and reset pages share the sign-in look. */
+.password-reset-box {
+    max-width: 32rem;
+    padding: 1.5rem;
+}
+
+.password-reset-box a,
+#login-form a.text-white {
+    text-decoration: underline;
+}

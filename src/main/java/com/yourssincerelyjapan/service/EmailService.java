@@ -14,4 +14,7 @@ public interface EmailService {
 
     void sendPasswordChangedNotice(String name, String email);
 
+    void sendPasswordResetLink(String name, String email, String token);
+    void sendAccountDeletedNotice(String name, String email);
+
 }
