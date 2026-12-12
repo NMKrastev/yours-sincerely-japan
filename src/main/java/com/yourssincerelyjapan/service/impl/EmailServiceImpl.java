@@ -147,6 +147,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     @Async
+    public void sendPasswordResetLink(String name, String email, String token) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_PASSWORD_RESET,
+                PREHEADER_PASSWORD_RESET,
+                name,
+                List.of(String.format(TEXT_PASSWORD_RESET, this.mailSenderConfiguration.getFromName()),
+                        TEXT_PASSWORD_RESET_HOW),
+                BUTTON_PASSWORD_RESET,
+                EmailUtils.getPasswordResetUrl(baseUrl, token),
+                String.format(FOOTER_PASSWORD_RESET, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
     public void sendPasswordChangedNotice(String name, String email) {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();

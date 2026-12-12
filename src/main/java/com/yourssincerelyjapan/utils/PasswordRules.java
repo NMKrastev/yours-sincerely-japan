@@ -1,0 +1,24 @@
+package com.yourssincerelyjapan.utils;
+
+import java.util.regex.Pattern;
+
+import static com.yourssincerelyjapan.constant.DTOValidationMessage.PASSWORD_REGEX;
+
+/** The password rules from sign-up, shared by password change and reset. */
+public final class PasswordRules {
+
+    public static final int MIN_LENGTH = 8;
+    public static final int MAX_LENGTH = 20;
+    private static final Pattern PATTERN = Pattern.compile(PASSWORD_REGEX);
+
+    private PasswordRules() {
+    }
+
+    /** 8–20 characters with a digit, a lowercase and an uppercase letter, and one of !@#%&$*. */
+    public static boolean isStrongEnough(String password) {
+        return password != null
+                && password.length() >= MIN_LENGTH
+                && password.length() <= MAX_LENGTH
+                && PATTERN.matcher(password).matches();
+    }
+}

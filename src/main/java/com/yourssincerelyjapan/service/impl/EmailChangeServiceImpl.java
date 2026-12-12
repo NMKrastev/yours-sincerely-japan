@@ -7,10 +7,9 @@ import com.yourssincerelyjapan.service.EmailChangeService;
 import com.yourssincerelyjapan.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,15 +33,15 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
-    private final SessionRegistry sessionRegistry;
+    private final UserSignOut userSignOut;
 
     public EmailChangeServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                  EmailService emailService, SessionRegistry sessionRegistry) {
+                                  EmailService emailService, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
-        this.sessionRegistry = sessionRegistry;
+        this.userSignOut = userSignOut;
     }
 
     @Override
@@ -113,7 +112,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         user.setModifiedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
-        this.signOutEverywhere(oldEmail);
+        this.userSignOut.everywhere(oldEmail);
         this.emailService.sendEmailChangedNotice(user.getFullName(), oldEmail, newEmail);
 
         LOGGER.info("User {} changed their email", user.getId());
@@ -121,15 +120,4 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         return EmailChangeStatus.CONFIRMED;
     }
 
-    /**
-     * Sessions are tied to the old email as the username, so every one of them is ended.
-     */
-    private void signOutEverywhere(String oldEmail) {
-
-        for (Object principal : this.sessionRegistry.getAllPrincipals()) {
-            if (principal instanceof UserDetails details && details.getUsername().equalsIgnoreCase(oldEmail)) {
-                this.sessionRegistry.getAllSessions(details, false).forEach(SessionInformation::expireNow);
-            }
-        }
-    }
 }

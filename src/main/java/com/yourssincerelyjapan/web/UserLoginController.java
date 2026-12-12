@@ -1,9 +1,11 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.security.SignInLimitFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -20,11 +22,17 @@ public class UserLoginController {
     }
 
     @PostMapping("/login-error")
-    public ModelAndView onLoginFailure(ModelAndView modelAndView, @ModelAttribute("email") String email) {
+    public ModelAndView onLoginFailure(ModelAndView modelAndView, @ModelAttribute("email") String email,
+                                       @RequestAttribute(value = SignInLimitFilter.TOO_MANY_ATTEMPTS, required = false)
+                                       Boolean tooManyAttempts) {
 
         modelAndView.addObject("email", email);
 
-        modelAndView.addObject("badCredentials", true);
+        if (Boolean.TRUE.equals(tooManyAttempts)) {
+            modelAndView.addObject("tooManyAttempts", true);
+        } else {
+            modelAndView.addObject("badCredentials", true);
+        }
 
         modelAndView.setViewName("login");
 

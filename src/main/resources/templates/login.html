@@ -50,6 +50,18 @@
                     </div>
                 </div>
 
+                <div class="form-check text-white mt-3 d-flex justify-content-center gap-2">
+                    <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me"/>
+                    <label class="form-check-label" for="remember-me">Keep me signed in for 30 days</label>
+                </div>
+
+                <th:block th:if="${tooManyAttempts}">
+                    <div class="alert alert-danger text-center mt-3" role="alert">
+                        Too many sign-in attempts. Please wait 15 minutes and try again,
+                        or <a th:href="@{/users/password/forgot}">reset your password</a>.
+                    </div>
+                </th:block>
+
                 <th:block th:if="${badCredentials}">
                     <div class="invalid-feedback alert alert-danger d-flex align-items-center"
                          role="alert">
@@ -68,6 +80,10 @@
                         Login
                     </button>
                 </div>
+
+                <p class="text-center mb-0">
+                    <a class="text-white" th:href="@{/users/password/forgot}">Forgot your password?</a>
+                </p>
 
             </form>
 
@@ -95,6 +111,12 @@
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'email_taken'}">
                     <div class="alert alert-danger text-center" role="alert">
                         That email address is now used by another account, so your email was not changed.
+                    </div>
+                </th:block>
+                <th:block th:if="${param.passwordReset}">
+                    <div class="alert alert-success text-center" role="status">
+                        <strong>Your password has been changed.</strong><br/>
+                        Sign in with your new password.
                     </div>
                 </th:block>
                 <th:block th:if="${param.isInvalidToken}">

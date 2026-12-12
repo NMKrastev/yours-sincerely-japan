@@ -1,0 +1,18 @@
+package com.yourssincerelyjapan.repository;
+
+import com.yourssincerelyjapan.model.entity.RememberMeToken;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface RememberMeTokenRepository extends JpaRepository<RememberMeToken, String> {
+
+    @Modifying
+    @Query("DELETE FROM RememberMeToken t WHERE LOWER(t.username) = LOWER(:username)")
+    int deleteByUsername(@Param("username") String username);
+
+    long countByUsernameIgnoreCase(String username);
+}

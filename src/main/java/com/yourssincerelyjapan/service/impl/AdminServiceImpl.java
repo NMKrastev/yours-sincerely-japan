@@ -8,9 +8,8 @@ import com.yourssincerelyjapan.model.entity.UserRole;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.AdminService;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
+import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,12 +30,12 @@ public class AdminServiceImpl implements AdminService {
     private final ArticleRepository articleRepository;
     private final ConfirmationRepository confirmationRepository;
     private final CommentRepository commentRepository;
-    private final SessionRegistry sessionRegistry;
+    private final UserSignOut userSignOut;
 
     public AdminServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
                             ProfilePictureRepository profilePictureRepository, ArticlePictureRepository articlePictureRepository,
                             ArticleRepository articleRepository, ConfirmationRepository confirmationRepository,
-                            CommentRepository commentRepository, SessionRegistry sessionRegistry) {
+                            CommentRepository commentRepository, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
@@ -45,7 +44,7 @@ public class AdminServiceImpl implements AdminService {
         this.articleRepository = articleRepository;
         this.confirmationRepository = confirmationRepository;
         this.commentRepository = commentRepository;
-        this.sessionRegistry = sessionRegistry;
+        this.userSignOut = userSignOut;
     }
 
 
@@ -104,7 +103,7 @@ public class AdminServiceImpl implements AdminService {
         }
 
         if (emailChanged || rolesChanged || enabledChanged) {
-            this.invalidateUserSession(originalEmail);
+            this.userSignOut.everywhere(originalEmail);
         }
 
         user.setModifiedOn(LocalDateTime.now());
@@ -140,7 +139,7 @@ public class AdminServiceImpl implements AdminService {
 
         this.commentRepository.deleteAll(user.getComments());
 
-        this.invalidateUserSession(user.getEmail());
+        this.userSignOut.everywhere(user.getEmail());
 
         this.userRepository.deleteById(user.getId());
 
@@ -161,25 +160,4 @@ public class AdminServiceImpl implements AdminService {
                 .collect(Collectors.toSet());
     }
 
-    private void invalidateUserSession(String username) {
-
-        final List<Object> principals = this.sessionRegistry.getAllPrincipals();
-
-        for (Object principal : principals) {
-
-            if (principal instanceof UserDetails userDetails) {
-
-                if (userDetails.getUsername().equalsIgnoreCase(username)) {
-
-                    //Invalidate each session associated with the user
-                    final List<SessionInformation> sessions =
-                            this.sessionRegistry.getAllSessions(userDetails, false);
-
-                    for (SessionInformation sessionInformation : sessions) {
-                        sessionInformation.expireNow();
-                    }
-                }
-            }
-        }
-    }
 }

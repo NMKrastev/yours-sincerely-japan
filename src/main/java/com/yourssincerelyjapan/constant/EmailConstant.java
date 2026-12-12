@@ -5,6 +5,7 @@ public enum EmailConstant {
     ;
     public static final String VERIFICATION_URL = "/users/account-verification?token=%s";
     public static final String EMAIL_CHANGE_URL = "/users/profile/email/confirm?token=%s";
+    public static final String PASSWORD_RESET_URL = "/users/password/reset?token=%s";
 
     public static final String MESSAGE_TEMPLATE = "emails/message";
     public static final String EMAIL_ENCODING = "UTF-8";
@@ -46,4 +47,14 @@ public enum EmailConstant {
             + "so we can secure your account.";
     public static final String FOOTER_PASSWORD_CHANGED = "You received this security notice because this is "
             + "the email of your account at %s.";
+
+    public static final String SUBJECT_PASSWORD_RESET = "Reset your password";
+    public static final String PREHEADER_PASSWORD_RESET = "Choose a new password. The link works for one hour.";
+    public static final String TEXT_PASSWORD_RESET = "We received a request to reset the password of your %s account. "
+            + "Click the button below to choose a new one.";
+    public static final String TEXT_PASSWORD_RESET_HOW = "The link works once, for one hour. After the reset, "
+            + "every device signed in to your account is signed out.";
+    public static final String BUTTON_PASSWORD_RESET = "Choose a new password";
+    public static final String FOOTER_PASSWORD_RESET = "Didn't ask for this? You can ignore this email: your password "
+            + "stays the same. It was sent from %s.";
 }

@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.utils;
 import java.net.URI;
 
 import static com.yourssincerelyjapan.constant.EmailConstant.EMAIL_CHANGE_URL;
+import static com.yourssincerelyjapan.constant.EmailConstant.PASSWORD_RESET_URL;
 import static com.yourssincerelyjapan.constant.EmailConstant.VERIFICATION_URL;
 
 public class EmailUtils {
@@ -38,5 +39,10 @@ public class EmailUtils {
     public static String getEmailChangeUrl(String baseUrl, String token) {
 
         return siteUrl(baseUrl) + String.format(EMAIL_CHANGE_URL, token);
+    }
+
+    public static String getPasswordResetUrl(String baseUrl, String token) {
+
+        return siteUrl(baseUrl) + String.format(PASSWORD_RESET_URL, token);
     }
 }
