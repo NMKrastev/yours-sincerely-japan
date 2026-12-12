@@ -213,7 +213,11 @@ public class EmailServiceImpl implements EmailService {
                     .emailFrom(this.mailSenderConfiguration.getFrom())
                     .emailTo(emailTo)
                     .emailSubject(message.subject())
-                    .emailContent(plainText)
+                    // The saved copy never holds the button's link: for confirmation and password
+                    // reset emails that link is a secret, and anyone with a copy of the database could use it.
+                    .emailContent(message.hasButton()
+                            ? plainText.replace(message.buttonUrl(), "[link removed from the saved copy]")
+                            : plainText)
                     .createdOn(LocalDateTime.now())
                     .sent(true)
                     .build());
