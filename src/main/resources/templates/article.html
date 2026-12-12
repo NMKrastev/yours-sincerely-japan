@@ -12,6 +12,8 @@
 
     <main class="page">
 
+        <div class="alert alert-success report-sent" role="status" th:if="${reportSent}">Thank you for telling us. We'll look at it.</div>
+
         <div class="alert alert-success story-posted" role="status" th:if="${storyPosted}"
              th:data-draft="|story-draft-${#authentication.name.hashCode()}|">Your story is posted. Thank you for writing!</div>
 
@@ -85,6 +87,8 @@
                     <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
                     <span class="share-label">Share</span>
                 </button>
+                <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}"
+                   th:unless="${#authentication != null and article.user != null and article.user.email == #authentication.name}">Report this story</a>
                 <th:block sec:authorize="hasRole('USER')">
                     <div th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
                         <a class="btn btn-soft" th:href="@{/articles/edit/{id}(id=*{id})}">Edit story</a>
@@ -114,6 +118,8 @@
                         </span>
                     </p>
                     <p class="comment-words" th:text="${comment.commentContent}"></p>
+                    <a class="report-link" rel="nofollow" th:href="@{/report/comment/{id}(id=${comment.id})}"
+                       th:unless="${#authentication != null and comment.user != null and comment.user.email == #authentication.name}">Report<span class="visually-hidden" th:text="| this comment by ${comment.user?.fullName}|"></span></a>
 
                     <th:block sec:authorize="hasRole('USER')">
                         <div class="comment-actions"

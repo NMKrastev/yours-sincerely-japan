@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title=${item.story() ? 'Report a story' : 'Report a comment'}, noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page">
+
+        <div class="sheet sheet-reading" th:with="type=${item.story() ? 'story' : 'comment'}">
+            <h1 class="mb-3" th:text="|Report a ${type}|"></h1>
+            <p>Is something wrong here? Tell us, and a person will look at it. The writer isn't told who reported it.</p>
+
+            <blockquote class="reported-text">
+                <p class="reported-title" th:if="${item.story()}" th:text="${item.storyTitle()}"></p>
+                <p th:text="${@pageMeta.excerpt(item.text())}"></p>
+                <footer>
+                    <th:block th:if="${item.author() != null}" th:text="|From ${item.author()}|"></th:block>
+                    <th:block th:unless="${item.story()}" th:text="|on &ldquo;${item.storyTitle()}&rdquo;|"></th:block>
+                </footer>
+            </blockquote>
+
+            <p class="field-error mb-3" role="alert" th:if="${tooMany}">
+                You have sent many reports in a short time. Please try again in an hour, or
+                <a th:href="@{/contacts}">write to us</a>.
+            </p>
+
+            <form th:action="@{/report/{type}/{id}(type=${type},id=${item.id()})}" th:method="POST" th:object="${report}">
+                <fieldset class="mb-4" aria-describedby="reason-error">
+                    <legend class="form-label">What is wrong?</legend>
+                    <div class="form-check" th:each="reason : ${T(com.yourssincerelyjapan.model.enums.ReportReason).values()}">
+                        <input class="form-check-input" type="radio" name="reason" required th:value="${reason.name()}"
+                               th:id="|reason-${reason.name()}|" th:checked="${report.reason == reason}"/>
+                        <label class="form-check-label" th:for="|reason-${reason.name()}|" th:text="${reason.label}"></label>
+                    </div>
+                    <p class="field-error" id="reason-error" role="alert" th:if="${#fields.hasErrors('reason')}">Please choose a reason.</p>
+                </fieldset>
+                <div class="mb-4">
+                    <label for="note" class="form-label">Anything we should know? (optional)</label>
+                    <textarea class="form-control" id="note" name="note" rows="3" maxlength="500" th:text="*{note}"></textarea>
+                    <p class="field-error" role="alert" th:if="${#fields.hasErrors('note')}" th:text="${#fields.errors('note')[0]}"></p>
+                </div>
+                <div class="form-buttons">
+                    <a class="btn btn-soft" th:href="@{/articles/single-article/{id}(id=${item.storyId()})}">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Send report</button>
+                </div>
+            </form>
+            <p class="mt-4 mb-0">What we don't allow is in the <a th:href="@{/house-rules}">house rules</a>.</p>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+</body>
+</html>

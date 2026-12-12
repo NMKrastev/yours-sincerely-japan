@@ -64,7 +64,9 @@ public class SecurityConfiguration {
                         authorizeRequests -> authorizeRequests
                                 // All static resources which are situated in js, images, css are available for anyone
                                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
-                                .requestMatchers("/contacts", "/about", "/privacy-policy").permitAll()
+                                .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
+                                // Anyone can report a story or a comment, also without an account
+                                .requestMatchers("/report/story/{id}", "/report/comment/{id}").permitAll()
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN
