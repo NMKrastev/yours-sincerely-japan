@@ -9,7 +9,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
             <div class="sheet sheet-narrow letter-form">
 
@@ -151,6 +151,8 @@
 </svg>
 
 <script th:src="@{/js/validateLoginForm.js}"></script>
+
+<script th:src="@{/js/formErrors.js}"></script>
 
 <script th:src="@{/js/enterSendsForm.js}"></script>
 

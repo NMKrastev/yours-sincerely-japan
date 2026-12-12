@@ -8,10 +8,11 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
         <div class="page-title">
             <h1>Latest news from Japan</h1>
         </div>
+        <p id="news-note" role="status">Loading the news…</p>
         <div id="news-article-container" class="story-grid news-list"></div>
     </main>
 

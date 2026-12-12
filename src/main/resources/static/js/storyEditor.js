@@ -158,7 +158,7 @@
         problems.forEach(([name, field, message]) => {
             say(name, message);
             field.classList.toggle('is-invalid', message !== '' && name !== 'selected');
-            field.toggleAttribute('aria-invalid', message !== '');
+            message ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid');
         });
         const first = problems.find(([, , message]) => message);
         if (first) {

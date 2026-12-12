@@ -8,15 +8,15 @@
 
       <header th:replace="~{fragments/header.html :: header}"></header>
 
-      <main class="page">
+      <main class="page" id="main" tabindex="-1">
           <div class="page-title">
             <h1>History of Japan</h1>
           </div>
 
           <section class="section-history">
-            <div class="history-periods">
+            <nav class="history-periods" aria-label="Periods">
               <ul>
-                <li><a href="#">Home</a></li>
+                <li><a href="#main">Start of the page</a></li>
                 <li><a href="#paleolithic-period">Paleolithic period</a></li>
                 <li><a href="#jomon-period">Jōmon period</a></li>
                 <li><a href="#yayoi-period">Yayoi period</a></li>
@@ -63,7 +63,7 @@
                 <li><a href="#heisei-period">Heisei period (1989–2019)</a></li>
                 <li><a href="#reiwa-period">Reiwa period (2019–present)</a></li>
               </ul>
-            </div>
+            </nav>
 
             <div class="history-content">
               
@@ -81,19 +81,19 @@
 
                 <p>The Allies occupied Japan until 1952, during which a new constitution was enacted in 1947 that transformed Japan into the constitutional monarchy. After 1955, Japan enjoyed very high economic growth under the governance of the Liberal Democratic Party, and became a world economic powerhouse. Since the Lost Decade of the 1990s, Japanese economic growth has slowed.</p>
             
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="paleolithic-period">Paleolithic period</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="paleolithic-period">Paleolithic period</h2>
 
                 <p>
                   Hunter-gatherers arrived in Japan in Paleolithic times, with the oldest evidence dating to around 38-40,000 years ago. Little evidence of their presence remains, as Japan's acidic soils are inhospitable to the process of fossilization. However, the discovery of unique edge-ground axes in Japan dated to over 30,000 years ago may be evidence of the first Homo sapiens in Japan. Early humans likely arrived in Japan by sea on watercraft. Evidence of human habitation has been dated to 32,000 years ago in Okinawa's Yamashita Cave and up to 20,000 years ago on Ishigaki Island's Shiraho Saonetabaru Cave.
                 </p>
               
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="jomon-period">Jōmon period</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="jomon-period">Jōmon period</h2>
 
                 <p>
                   The Jōmon period of prehistoric Japan spans from roughly 13,000 BC to about 1,000 BC. Japan was inhabited by a predominantly hunter-gatherer culture that reached a considerable degree of sedentism and cultural complexity. The name Jōmon, meaning "cord-marked", was first applied by American scholar Edward S. Morse, who discovered shards of pottery in 1877. The pottery style characteristic of the first phases of Jōmon culture was decorated by impressing cords into the surface of wet clay. Jōmon pottery is generally accepted to be among the oldest in East Asia and the world.
                 </p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="yayoi-period">Yayoi period</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="yayoi-period">Yayoi period</h2>
 
                 <p>The advent of the Yayoi people from the Asian mainland brought fundamental transformations to the Japanese archipelago. The millennial achievements of the Neolithic Revolution took hold of the islands in a relatively short span of centuries, particularly with the development of rice cultivation and metallurgy. Until recently, the onset of this wave of cultural and technological changes was thought to have begun around 400 BC. Radio-carbon evidence now suggests that the new phase started some 500 years earlier, between 1,000 and 800 BC. Endowed with bronze and iron weapons and tools initially imported from China and the Korean peninsula, the Yayoi radiated out from northern Kyūshū, gradually supplanting the Jōmon. They also introduced weaving and silk production, new woodworking methods, glassmaking technology, and new architectural styles. The expansion of the Yayoi appears to have brought about a fusion with the indigenous Jōmon, resulting in a small genetic admixture.</p>
 
@@ -104,7 +104,7 @@
                 <p>During the Yayoi period, the Yayoi tribes gradually coalesced into a number of kingdoms. In the earliest written work to unambiguously mention Japan, the Book of Han, published in 111 AD, states that one hundred kingdoms comprised Japan, which is referred to as Wa. A later Chinese work of history, the Book of Wei, states that by 240 AD, the powerful kingdom of Yamatai, ruled by the female monarch Himiko, had gained ascendancy over the others, though modern historians continue to debate its location and other aspects of its depiction in the Book of Wei.</p>
             
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="kofun-period">Kofun period (c. 250–538)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="kofun-period">Kofun period (c. 250–538)</h2>
                 
                 <p>During the subsequent Kofun period, Japan gradually unified under a single territory. The symbol of the growing power of Japan's new leaders was the kofun burial mounds they constructed from around 250 AD onwards. Many were of massive scales, such as the Daisenryō Kofun, a 486 m-long keyhole-shaped burial mound that took huge teams of laborers fifteen years to complete. It is commonly accepted that the tomb was built for Emperor Nintoku. The kofun were often surrounded by and filled with numerous haniwa clay sculptures, often in the shape of warriors and horses.</p>
 
@@ -114,7 +114,7 @@
 
                 <p>Historians agree that there was a big struggle between the Yamato federation and the Izumo Federation centuries before written records.</p>
           
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="asuka-period">Asuka period (538–710)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="asuka-period">Asuka period (538–710)</h2>
 
                 <p>The Asuka period began as early as 538 AD with the introduction of the Buddhist religion from the Korean kingdom of Baekje. Since then, Buddhism has coexisted with Japan's native Shinto religion, in what is today known as Shinbutsu-shūgō. The period draws its name from the de facto imperial capital, Asuka, in the Kinai region.</p>
 
@@ -124,13 +124,13 @@
 
                 <p>The art of the Asuka period embodies the themes of Buddhist art. One of the most famous works is the Buddhist temple of Hōryū-ji, commissioned by Prince Shōtoku and completed in 607 AD. It is now the oldest wooden structure in the world.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="nara-period">Nara period (710–794)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="nara-period">Nara period (710–794)</h2>
 
                 <p>In 710, the government constructed a grandiose new capital at Heijō-kyō (modern Nara) modeled on Chang'an, the capital of the Chinese Tang dynasty. During this period, the first two books produced in Japan appeared: the Kojiki and Nihon Shoki, which contain chronicles of legendary accounts of early Japan and its creation myth, which describes the imperial line as descendants of the gods. The Man'yōshū was compiled in the latter half of the eighth century, which is widely considered the finest collection of Japanese poetry.</p>
 
                 <p>During this period, Japan suffered a series of natural disasters, including wildfires, droughts, famines, and outbreaks of disease, such as a smallpox epidemic in 735–737 that killed over a quarter of the population. Emperor Shōmu (r. 724–749) feared his lack of piousness had caused the trouble and so increased the government's promotion of Buddhism, including the construction of the temple Tōdai-ji in 752. The funds to build this temple were raised in part by the influential Buddhist monk Gyōki, and once completed it was used by the Chinese monk Ganjin as an ordination site. Japan nevertheless entered a phase of population decline that continued well into the following Heian period. There was also a serious attempt to overthrow the Imperial house during the middle Nara period. During the 760s, monk Dōkyō tried to establish his own dynasty by the aid of Empress Shōtoku, but after her death in 770 he lost all his power and was exiled. The Fujiwara clan furthermore consolidated its power.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="heian-period">Heian period (794–1185)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="heian-period">Heian period (794–1185)</h2>
 
                 <p>In 784, the capital moved briefly to Nagaoka-kyō, then again in 794 to Heian-kyō (modern Kyoto), which remained the capital until 1868. Political power within the court soon passed to the Fujiwara clan, a family of court nobles who grew increasingly close to the imperial family through intermarriage. Between 812 and 814 CE, a smallpox epidemic killed almost half of the Japanese population.</p>
 
@@ -142,15 +142,15 @@
 
                 <p>In 1156, a dispute over succession to the throne erupted and the two rival claimants (Emperor Go-Shirakawa and Emperor Sutoku) hired the Taira and Minamoto clans in the hopes of securing the throne by military force. During this war, the Taira clan led by Taira no Kiyomori defeated the Minamoto clan. Kiyomori used his victory to accumulate power for himself in Kyoto and even installed his own grandson Antoku as emperor. The outcome of this war led to the rivalry between the Minamoto and Taira clans. As a result, the dispute and power struggle between both clans led to the Heiji rebellion in 1160. In 1180, Taira no Kiyomori was challenged by an uprising led by Minamoto no Yoritomo, a member of the Minamoto clan whom Kiyomori had exiled to Kamakura. Though Taira no Kiyomori died in 1181, the ensuing bloody Genpei War between the Taira and Minamoto families continued for another four years. The victory of the Minamoto clan was sealed in 1185, when a force commanded by Yoritomo's younger brother, Minamoto no Yoshitsune, scored a decisive victory at the naval Battle of Dan-no-ura. Yoritomo and his retainers thus became the de facto rulers of Japan.</p>
 
-                <h5 class="pt-2" id="heian-culture">Heian culture</h5>
+                <h3 class="pt-2" id="heian-culture">Heian culture</h3>
 
                 <p>During the Heian period, the imperial court was a vibrant center of high art and culture. Its literary accomplishments include the poetry collection Kokinshū and the Tosa Diary, both associated with the poet Ki no Tsurayuki, as well as Sei Shōnagon's collection of miscellany The Pillow Book, and Murasaki Shikibu's Tale of Genji, often considered the masterpiece of Japanese literature.</p>
 
                 <p>The development of the kana written syllabaries was part of a general trend of declining Chinese influence during the Heian period. The official Japanese missions to Tang dynasty of China, which began in the year 630, ended during the ninth century, though informal missions of monks and scholars continued, and thereafter the development of native Japanese forms of art and poetry accelerated. A major architectural achievement, apart from Heian-kyō itself, was the temple of Byōdō-in built in 1053 in Uji.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="kamakura-period">Kamakura period (1185–1333)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="kamakura-period">Kamakura period (1185–1333)</h2>
 
-                <p>Upon the consolidation of power, Minamoto no Yoritomo chose to rule in concert with the Imperial Court in Kyoto. Though Yoritomo set up his own government in Kamakura in the Kantō region located in eastern Japan, its power was legally authorized by the Imperial court in Kyoto in several occasions. In 1192, the emperor declared Yoritomo seii tai-shōgun (征夷大将軍; Eastern Barbarian Subduing Great General), abbreviated as shōgun. Yoritomo's government was called the bakufu (幕府 ("tent government")), referring to the tents where his soldiers encamped. The English term shogunate refers to the bakufu. Japan remained largely under military rule until 1868.</p>
+                <p>Upon the consolidation of power, Minamoto no Yoritomo chose to rule in concert with the Imperial Court in Kyoto. Though Yoritomo set up his own government in Kamakura in the Kantō region located in eastern Japan, its power was legally authorized by the Imperial court in Kyoto in several occasions. In 1192, the emperor declared Yoritomo seii tai-shōgun (<span lang="ja">征夷大将軍</span>; Eastern Barbarian Subduing Great General), abbreviated as shōgun. Yoritomo's government was called the bakufu (<span lang="ja">幕府</span> ("tent government")), referring to the tents where his soldiers encamped. The English term shogunate refers to the bakufu. Japan remained largely under military rule until 1868.</p>
 
                 <p>Legitimacy was conferred on the shogunate by the Imperial court, but the shogunate was the de facto rulers of the country. The court maintained bureaucratic and religious functions, and the shogunate welcomed participation by members of the aristocratic class. The older institutions remained intact in a weakened form, and Kyoto remained the official capital. This system has been contrasted with the "simple warrior rule" of the later Muromachi period.</p>
 
@@ -166,7 +166,7 @@
 
                 <p>Japan nevertheless entered a period of prosperity and population growth starting around 1250. In rural areas, the greater use of iron tools and fertilizer, improved irrigation techniques, and double-cropping increased productivity and rural villages grew. Fewer famines and epidemics allowed cities to grow and commerce to boom. Buddhism, which had been largely a religion of the elites, was brought to the masses by prominent monks, such as Hōnen (1133–1212), who established Pure Land Buddhism in Japan, and Nichiren (1222–1282), who founded Nichiren Buddhism. Zen Buddhism spread widely among the samurai class.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="muromachi-period">Muromachi period (1333–1568)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="muromachi-period">Muromachi period (1333–1568)</h2>
 
                 <p>Takauji and many other samurai soon became dissatisfied with Emperor Go-Daigo's Kenmu Restoration, an ambitious attempt to monopolize power in the imperial court. Takauji rebeled after Go-Daigo refused to appoint him shōgun. In 1338, Takauji captured Kyoto and installed a rival member of the imperial family to the throne, Emperor Kōmyō, who did appoint him shogun. Go-Daigo responded by fleeing to the southern city of Yoshino, where he set up a rival government. This ushered in a prolonged period of conflict between the Northern Court and the Southern Court.</p>
 
@@ -174,7 +174,7 @@
 
                 <p>During the final century of the Ashikaga shogunate the country descended into another, more violent period of civil war. This started in 1467 when the Ōnin War broke out over who would succeed the ruling shogun. The daimyōs each took sides and burned Kyoto to the ground while battling for their preferred candidate. By the time the succession was settled in 1477, the shogun had lost all power over the daimyō, who now ruled hundreds of independent states throughout Japan. During this Warring States period, daimyōs fought among themselves for control of the country. Some of the most powerful daimyōs of the era were Uesugi Kenshin and Takeda Shingen. One enduring symbol of this era was the ninja, skilled spies and assassins hired by daimyōs. Few definite historical facts are known about the secretive lifestyles of the ninja, who became the subject of many legends. In addition to the daimyōs, rebellious peasants and "warrior monks" affiliated with Buddhist temples also raised their own armies.</p>
 
-                <h5 class="pt-2" id="nanban-trade">Nanban trade</h5>
+                <h3 class="pt-2" id="nanban-trade">Nanban trade</h3>
 
                 <p>Amid this on-going anarchy, a trading ship was blown off course and landed in 1543 on the Japanese island of Tanegashima, just south of Kyushu. The three Portuguese traders on board were the first Europeans to set foot in Japan. Soon European traders would introduce many new items to Japan, most importantly the musket. By 1556, the daimyōs were using about 300,000 muskets in their armies. The Europeans also brought Christianity, which soon came to have a substantial following in Japan reaching 350,000 believers. In 1549 the Jesuit missionary Francis Xavier disembarked in Kyushu.</p>
 
@@ -190,11 +190,11 @@
 
                 <p>Tokugawa Ieyasu served as regent for Hideyoshi's son Toyotomi Hideyori and used his position to gain political and military support. When open war broke out, Ieyasu defeated rival clans in the Battle of Sekigahara in 1600. In 1603 the Tokugawa shogunate at Edo enacted measures including buke shohatto, as a code of conduct to control the autonomous daimyōs, and in 1639 the isolationist sakoku ("closed country") policy that spanned the two and a half centuries of tenuous political unity known as the Edo period (1603–1868), this act ended with Portuguese influence after 100 years in Japanese territory, also aiming to limit the political presence of any foreign power.</p>
 
-                <h5 class="pt-2" id="muromachi-culture">Muromachi culture</h5>
+                <h3 class="pt-2" id="muromachi-culture">Muromachi culture</h3>
 
                 <p>In spite of the war, Japan's relative economic prosperity, which had begun in the Kamakura period, continued well into the Muromachi period. By 1450 Japan's population stood at ten million, compared to six million at the end of the thirteenth century. Commerce flourished, including considerable trade with China and Korea. Because the daimyōs and other groups within Japan were minting their own coins, Japan began to transition from a barter-based to a currency-based economy. During the period, some of Japan's most representative art forms developed, including ink wash painting, ikebana flower arrangement, the tea ceremony, Japanese gardening, bonsai, and Noh theater. Though the eighth Ashikaga shogun, Yoshimasa, was an ineffectual political and military leader, he played a critical role in promoting these cultural developments. He had the famous Kinkaku-ji or "Temple of the Golden Pavilion" built in Kyoto in 1397.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="azuchi-momoyama-period">Azuchi–Momoyama period (1568-1600)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="azuchi-momoyama-period">Azuchi–Momoyama period (1568-1600)</h2>
 
                 <p>During the second half of the 16th century, Japan gradually reunified under two powerful warlords: Oda Nobunaga and Toyotomi Hideyoshi. The period takes its name from Nobunaga's headquarters, Azuchi Castle, and Hideyoshi's headquarters, Momoyama Castle.</p>
 
@@ -204,7 +204,7 @@
 
                 <p>As Hideyoshi's power expanded, he dreamed of conquering China and launched two massive invasions of Korea starting in 1592. Hideyoshi failed to defeat the Chinese and Korean armies on the Korean Peninsula and the war ended after his death in 1598. In the hope of founding a new dynasty, Hideyoshi had asked his most trusted subordinates to pledge loyalty to his infant son Toyotomi Hideyori. Despite this, almost immediately after Hideyoshi's death, war broke out between Hideyori's allies and those loyal to Tokugawa Ieyasu, a daimyō and a former ally of Hideyoshi. Tokugawa Ieyasu won a decisive victory at the Battle of Sekigahara in 1600, ushering in 268 uninterrupted years of rule by the Tokugawa clan.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="edo-period">Edo period (1600–1868)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="edo-period">Edo period (1600–1868)</h2>
 
                 <p>The Edo period was characterized by relative peace and stability under the tight control of the Tokugawa shogunate, which ruled from the eastern city of Edo (modern Tokyo). In 1603, Emperor Go-Yōzei declared Tokugawa Ieyasu shōgun, and Ieyasu abdicated two years later to groom his son as the second shōgun of what became a long dynasty. Nevertheless, it took time for the Tokugawas to consolidate their rule. In 1609, the shōgun gave the daimyō of the Satsuma Domain permission to invade the Ryukyu Kingdom for perceived insults towards the shogunate; the Satsuma victory began 266 years of Ryukyu's dual subordination to Satsuma and China. Ieyasu led the Siege of Osaka that ended with the destruction of the Toyotomi clan in 1615. Soon after the shogunate promulgated the Laws for the Military Houses, which imposed tighter controls on the daimyōs, and the alternate attendance system, which required each daimyō to spend every other year in Edo. Even so, the daimyōs continued to maintain a significant degree of autonomy in their domains. The central government of the shogunate in Edo, which quickly became the most populous city in the world, took counsel from a group of senior advisors known as rōjū and employed samurai as bureaucrats. The emperor in Kyoto was funded lavishly by the government but was allowed no political power.</p>
 
@@ -212,7 +212,7 @@
 
                 <p>During the first century of Tokugawa rule, Japan's population doubled to thirty million, mostly because of agricultural growth; the population remained stable for the rest of the period. The shogunate's construction of roads, elimination of road and bridge tolls, and standardization of coinage promoted commercial expansion that also benefited the merchants and artisans of the cities. City populations grew, but almost ninety percent of the population continued to live in rural areas. Both the inhabitants of cities and of rural communities would benefit from one of the most notable social changes of the Edo period: increased literacy and numeracy. The number of private schools greatly expanded, particularly those attached to temples and shrines, and raised literacy to thirty percent. This may have been the world's highest rate at the timeand drove a flourishing commercial publishing industry, which grew to produce hundreds of titles per year. In the area of numeracy – approximated by an index measuring people's ability to report an exact rather than a rounded age (age-heaping method), and which level shows a strong correlation to later economic development of a country – Japan's level was comparable to that of north-west European countries, and moreover, Japan's index came close to the 100 percent mark throughout the nineteenth century. These high levels of both literacy and numeracy were part of the socio-economical foundation for Japan's strong growth rates during the following century.</p>
 
-                <h5 class="pt-2" id="culture-and-philosophy">Culture and philosophy</h5>
+                <h3 class="pt-2" id="culture-and-philosophy">Culture and philosophy</h3>
 
                 <p>The Edo period was a time of cultural flourishing, as the merchant classes grew in wealth and began spending their income on cultural and social pursuits. Members of the merchant class who patronized culture and entertainment were said to live hedonistic lives, which came to be called the ukiyo ("floating world"). This lifestyle inspired ukiyo-zōshi popular novels and ukiyo-e art, the latter of which were often woodblock printsthat progressed to greater sophistication and use of multiple printed colors.</p>
 
@@ -220,7 +220,7 @@
 
                 <p>The Tokugawas sponsored and were heavily influenced by Neo-Confucianism, which led the government to divide society into four classes based on the four occupations. The samurai class claimed to follow the ideology of bushido, literally "the way of the warrior".</p>
 
-                <h5 class="pt-2" id="decline-of-shogunate">Decline and fall of the shogunate</h5>
+                <h3 class="pt-2" id="decline-of-shogunate">Decline and fall of the shogunate</h3>
 
                 <p>By the late eighteenth and early nineteenth centuries, the shogunate showed signs of weakening. The dramatic growth of agriculture that had characterized the early Edo period had ended, and the government handled the devastating Tenpō famines poorly. Peasant unrest grew and government revenues fell. The shogunate cut the pay of the already financially distressed samurai, many of whom worked side jobs to make a living. Discontented samurai were soon to play a major role in engineering the downfall of the Tokugawa shogunate.</p>
 
@@ -230,17 +230,17 @@
 
                 <p>The shogunate's failure to oppose the Western powers angered many Japanese, particularly those of the southern domains of Chōshū and Satsuma. Many samurai there, inspired by the nationalist doctrines of the kokugaku school, adopted the slogan of sonnō jōi ("revere the emperor, expel the barbarians"). The two domains went on to form an alliance. In August 1866, soon after becoming shogun, Tokugawa Yoshinobu, struggled to maintain power as civil unrest continued. The Chōshū and Satsuma domains in 1868 convinced the young Emperor Meiji and his advisors to issue a rescript calling for an end to the Tokugawa shogunate. The armies of Chōshū and Satsuma soon marched on Edo and the ensuing Boshin War led to the fall of the shogunate.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="meiji-period">Meiji period (1868–1912)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="meiji-period">Meiji period (1868–1912)</h2>
 
                 <p>The emperor was restored to nominal supreme power, and in 1869, the imperial family moved to Edo, which was renamed Tokyo ("eastern capital"). However, the most powerful men in the government were former samurai from Chōshū and Satsuma rather than the emperor, who was fifteen in 1868. These men, known as the Meiji oligarchs, oversaw the dramatic changes Japan would experience during this period. The leaders of the Meiji government desired Japan to become a modern nation-state that could stand equal to the Western imperialist powers. Among them were Ōkubo Toshimichi and Saigō Takamori from Satsuma, as well as Kido Takayoshi, Ito Hirobumi, and Yamagata Aritomo from Chōshū.</p>
 
-                <h5 class="pt-2" id="political-and-social-changes">Political and social changes</h5>
+                <h3 class="pt-2" id="political-and-social-changes">Political and social changes</h3>
 
                 <p>The Meiji government abolished the Edo class structure and replaced the feudal domains of the daimyōs with prefectures. It instituted comprehensive tax reform and lifted the ban on Christianity. Major government priorities also included the introduction of railways, telegraph lines, and a universal education system. The Meiji government promoted widespread Westernization and hired hundreds of advisers from Western nations with expertise in such fields as education, mining, banking, law, military affairs, and transportation to remodel Japan's institutions. The Japanese adopted the Gregorian calendar, Western clothing, and Western hairstyles. One leading advocate of Westernization was the popular writer Fukuzawa Yukichi. As part of its Westernization drive, the Meiji government enthusiastically sponsored the importation of Western science, above all medical science. In 1893, Kitasato Shibasaburō established the Institute for Infectious Diseases, which would soon become world-famous, and in 1913, Hideyo Noguchi proved the link between syphilis and paresis. Furthermore, the introduction of European literary styles to Japan sparked a boom in new works of prose fiction. Characteristic authors of the period included Futabatei Shimei and Mori Ōgai, although the most famous of the Meiji era writers was Natsume Sōseki, who wrote satirical, autobiographical, and psychological novels combining both the older and newer styles. Ichiyō Higuchi, a leading female author, took inspiration from earlier literary models of the Edo period.</p>
 
                 <p>Government institutions developed rapidly in response to the Freedom and People's Rights Movement, a grassroots campaign demanding greater popular participation in politics. The leaders of this movement included Itagaki Taisuke and Ōkuma Shigenobu. Itō Hirobumi, the first Prime Minister of Japan, responded by writing the Meiji Constitution, which was promulgated in 1889. The new constitution established an elected lower house, the House of Representatives, but its powers were restricted. Only two percent of the population were eligible to vote, and legislation proposed in the House required the support of the unelected upper house, the House of Peers. Both the cabinet of Japan and the Japanese military were directly responsible not to the elected legislature but to the emperor. Concurrently, the Japanese government also developed a form of Japanese nationalism under which Shinto became the state religion and the emperor was declared a living god. Schools nationwide instilled patriotic values and loyalty to the emperor.</p>
 
-                <h5 class="pt-2" id="rise-imperialism-military">Rise of imperialism and the military</h5>
+                <h3 class="pt-2" id="rise-imperialism-military">Rise of imperialism and the military</h3>
 
                 <p>In December 1871, a Ryukyuan ship was shipwrecked on Taiwan and the crew were massacred. In 1874, using the incident as a pretext, Japan launched a military expedition to Taiwan to assert their claims to the Ryukyu Islands. The expedition featured the first instance of the Japanese military ignoring the orders of the civilian government, as the expedition set sail after being ordered to postpone. Yamagata Aritomo, who was born a samurai in the Chōshū Domain, was a key force behind the modernization and enlargement of the Imperial Japanese Army, especially the introduction of national conscription. The new army was put to use in 1877 to crush the Satsuma Rebellion of discontented samurai in southern Japan led by the former Meiji leader Saigo Takamori.</p>
 
@@ -248,7 +248,7 @@
 
                 <p>Japan next clashed with Russia, which was expanding its power in Asia. The Battle of Yalu River was the first time in decades that an Asian power defeated a western power. The Russo-Japanese War of 1904–05 ended with the dramatic Battle of Tsushima, which was another victory for Japan's new navy. Japan thus laid claim to Korea as a protectorate in 1905, followed by full annexation in 1910. The defeat of Russia in the war had set in motion a change in the global world order with the emergence of Japan as not only a regional power, but rather, the main Asian power.</p>
 
-                <h5 class="pt-2" id="economic-modernization-labor-unrest">Economic modernization and labor unrest</h5>
+                <h3 class="pt-2" id="economic-modernization-labor-unrest">Economic modernization and labor unrest</h3>
 
                 <p>During the Meiji period, Japan underwent a rapid transition towards an industrial economy. Both the Japanese government and private entrepreneurs adopted Western technology and knowledge to create factories capable of producing a wide range of goods.</p>
 
@@ -256,7 +256,7 @@
 
                 <p>Japan enjoyed solid economic growth at this time and most people lived longer and healthier lives. The population rose from 34 million in 1872 to 52 million in 1915. Poor working conditions in factories led to growing labor unrest, and many workers and intellectuals came to embrace socialist ideas. The Meiji government responded with harsh suppression of dissent. Radical socialists plotted to assassinate the emperor in the High Treason Incident of 1910, after which the Tokkō secret police force was established to root out left-wing agitators. The government also introduced social legislation in 1911 setting maximum work hours and a minimum age for employment.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="taisho-period">Taishō period (1912–1926)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="taisho-period">Taishō period (1912–1926)</h2>
 
                 <p>During the short reign of Emperor Taishō, Japan developed stronger democratic institutions and grew in international power. The Taishō political crisis opened the period with mass protests and riots organized by Japanese political parties, which succeeded in forcing Katsura Tarō to resign as prime minister. This and the rice riots of 1918 increased the power of Japan's political parties over the ruling oligarchy. The Seiyūkai and Minseitō parties came to dominate politics by the end of the so-called "Taishō democracy" era. The franchise for the House of Representatives had been gradually expanded since 1890, and in 1925 universal male suffrage was introduced. However, in the same year the far-reaching Peace Preservation Law also passed, prescribing harsh penalties for political dissidents.</p>
 
@@ -264,11 +264,11 @@
 
                 <p>The growth of popular prose fiction, which began during the Meiji period, continued into the Taishō period as literacy rates rose and book prices dropped. Notable literary figures of the era included short story writer Ryūnosuke Akutagawaand the novelist Haruo Satō. Jun'ichirō Tanizaki, described as "perhaps the most versatile literary figure of his day" by the historian Conrad Totman, produced many works during the Taishō period influenced by European literature, though his 1929 novel Some Prefer Nettles reflects deep appreciation for the virtues of traditional Japanese culture. At the end of the Taishō period, Tarō Hirai, known by his penname Edogawa Ranpo, began writing popular mystery and crime stories.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="showa-period">Shōwa period (1926–1989)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="showa-period">Shōwa period (1926–1989)</h2>
 
                 <p>Emperor Hirohito's sixty-three-year reign from 1926 to 1989 is the longest in recorded Japanese history. The first twenty years were characterized by the rise of extreme nationalism and a series of expansionist wars. After suffering defeat in World War II, Japan was occupied by foreign powers for the first time in its history, and then re-emerged as a major world economic power.</p>
 
-                <h5 class="pt-2" id="manchurian-incident">Manchurian Incident and the Second Sino-Japanese War</h5>
+                <h3 class="pt-2" id="manchurian-incident">Manchurian Incident and the Second Sino-Japanese War</h3>
 
                 <p>Left-wing groups had been subject to violent suppression by the end of the Taishō period, and radical right-wing groups, inspired by fascism and Japanese nationalism, rapidly grew in popularity. The extreme right became influential throughout the Japanese government and society, notably within the Kwantung Army, a Japanese army stationed in China along the Japanese-owned South Manchuria Railroad. During the Manchurian Incident of 1931, radical army officers bombed a small portion of the South Manchuria Railroad and, falsely attributing the attack to the Chinese, invaded Manchuria. The Kwantung Army conquered Manchuria and set up the puppet government of Manchukuo there without permission from the Japanese government. International criticism of Japan following the invasion led to Japan withdrawing from the League of Nations.</p>
 
@@ -278,7 +278,7 @@
 
                 <p>The United States opposed Japan's invasion of China and responded with increasingly stringent economic sanctions intended to deprive Japan of the resources to continue its war in China. Japan reacted by forging an alliance with Germany and Italy in 1940, known as the Tripartite Pact, which worsened its relations with the US. In July 1941, the United States, the United Kingdom, and the Netherlands froze all Japanese assets when Japan completed its invasion of French Indochina by occupying the southern half of the country, further increasing tension in the Pacific.</p>
 
-                <h5 class="pt-2" id="world-war-II">World War II</h5>
+                <h3 class="pt-2" id="world-war-II">World War II</h3>
 
                 <p>In late 1941, Japan's government, led by Prime Minister and General Hideki Tojo, decided to break the US-led embargo through force of arms. On 7 December 1941, the Imperial Japanese Navy launched a surprise attack on the American fleet at Pearl Harbor, Hawaii. This brought the US into World War II on the side of the Allies. Japan then successfully invaded the Asian colonies of the United States, the United Kingdom, and the Netherlands, including the Philippines, Malaya, Hong Kong, Singapore, Burma, and the Dutch East Indies.</p>
 
@@ -288,7 +288,7 @@
 
                 <p>However, on 6 August 1945, the US dropped an atomic bomb over Hiroshima, killing over 70,000 people. This was the first nuclear attack in history. On 9 August the Soviet Union declared war on Japan and invaded Manchukuo and other territories, and Nagasaki was struck by a second atomic bomb, killing around 40,000 people. The surrender of Japan was communicated to the Allies on 14 August and broadcast by Emperor Hirohito on national radio the following day.</p>
 
-                <h5 class="pt-2" id="occupation-of-japan">Occupation of Japan</h5>
+                <h3 class="pt-2" id="occupation-of-japan">Occupation of Japan</h3>
 
                 <p>Japan experienced dramatic political and social transformation under the Allied occupation in 1945–1952. US General Douglas MacArthur, the Supreme Commander of Allied Powers, served as Japan's de facto leader and played a central role in implementing reforms, many inspired by the New Deal of the 1930s.</p>
 
@@ -296,7 +296,7 @@
 
                 <p>The San Francisco Peace Treaty of 1951 officially normalized relations between Japan and the United States. The occupation ended in 1952, although the US continued to administer a number of the Ryukyu Islands. In 1968, the Ogasawara Islands were returned from US occupation to Japanese sovereignty. Japanese citizens were allowed to return. Okinawa was the last to be returned in 1972. The US continues to operate military bases throughout the Ryukyu Islands, mostly on Okinawa, as part of the US-Japan Security Treaty.</p>
 
-                <h5 class="pt-2" id="postwar-growth">Postwar growth and prosperity</h5>
+                <h3 class="pt-2" id="postwar-growth">Postwar growth and prosperity</h3>
 
                 <p>Shigeru Yoshida served as prime minister in 1946–1947 and 1948–1954, and played a key role in guiding Japan through the occupation. His policies, known as the Yoshida Doctrine, proposed that Japan should forge a tight relationship with the United States and focus on developing the economy rather than pursuing a proactive foreign policy. Yoshida was one of the longest serving prime ministers in Japanese history. Yoshida's Liberal Party merged in 1955 into the new Liberal Democratic Party (LDP), which went on to dominate Japanese politics for the remainder of the Shōwa period.</p>
 
@@ -308,7 +308,7 @@
 
                 <p>Among cultural developments, the immediate post-occupation period became a golden age for Japanese cinema. The reasons for this include the abolition of government censorship, low film production costs, expanded access to new film techniques and technologies, and huge domestic audiences at a time when other forms of recreation were relatively scarce. On 1 October 1964, Japan's first high-speed rail line was built called the Tokaido Shinkansen. It is also the oldest high-speed rail system in the world.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="heisei-period">Heisei period (1989–2019)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="heisei-period">Heisei period (1989–2019)</h2>
 
                 <p>Emperor Akihito's reign began upon the death of his father, Emperor Hirohito. The economic bubble popped in 1989, and stock and land prices plunged as Japan entered a deflationary spiral. Banks found themselves saddled with insurmountable debts that hindered economic recovery. Stagnation worsened as the birthrate declined far below replacement level. The 1990s are often referred to as Japan's Lost Decade. Economic performance was often poor in the following decades, and the stock market never returned to its pre-1989 highs. Japan's system of lifetime employment largely collapsed and unemployment rates rose. The faltering economy and several corruption scandals weakened the LDP's dominant political position. Japan was nevertheless governed by non-LDP prime ministers only in 1993–1996and 2009–2012.</p>
 
@@ -318,7 +318,7 @@
 
                 <p>On 11 March 2011, one of the largest earthquakes recorded in Japan occurred in the northeast. The resulting tsunami damaged the nuclear facilities in Fukushima, which suffered a nuclear meltdown and severe radiation leakage.</p>
 
-                <h4 class="fst-italic border-bottom border-2 pb-2 pt-4" id="reiwa-period">Reiwa period (2019–present)</h4>
+                <h2 class="fst-italic border-bottom border-2 pb-2 pt-4" id="reiwa-period">Reiwa period (2019–present)</h2>
 
                 <p>Emperor Naruhito's reign began upon the abdication of his father, Emperor Akihito, on 1 May 2019.</p>
 

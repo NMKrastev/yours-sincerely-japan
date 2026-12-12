@@ -52,10 +52,12 @@ function loadNews() {
 
     const container = document.getElementById('news-article-container');
 
-    const say = (message) => {
-        const note = document.createElement('p');
-        note.textContent = message;
-        container.replaceChildren(note);
+    // Always on the page, so screen readers read out what it says.
+    const note = document.getElementById('news-note');
+    const say = (message) => note.textContent = message;
+    const show = (news) => {
+        container.replaceChildren(...news.map(newsCard));
+        note.remove();
     };
 
     fetch('/japan/api/news')
@@ -67,7 +69,7 @@ function loadNews() {
         })
         .then(json => json.length === 0
             ? say('No news right now. Please come back a little later.')
-            : container.replaceChildren(...json.map(newsCard)))
+            : show(json))
         .catch(() => say('The news could not be loaded. Please try again in a few minutes.'));
 }
 

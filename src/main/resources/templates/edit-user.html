@@ -10,7 +10,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
             <div class="sheet sheet-narrow letter-form">
 
@@ -63,9 +63,9 @@
 
                 <div class="form-group pb-3">
                     <div class="label-holder">
-                        <span class="form-label">Roles</span>
+                        <span class="form-label" id="roles-label">Roles</span>
                     </div>
-                    <fieldset id="fieldset">
+                    <fieldset id="fieldset" aria-labelledby="roles-label">
                     <div class="form-check form-check-inline" th:each="role : ${allRoles}">
                         <input class="form-check-input" type="checkbox" name="selectedRoles"
                                th:id="'inlineCheckbox' + ${roleStat.count}"
@@ -126,6 +126,8 @@
 </div>
 
 <script th:src="@{/js/validateEditForm.js}"></script>
+
+<script th:src="@{/js/formErrors.js}"></script>
 
 </body>
 </html>

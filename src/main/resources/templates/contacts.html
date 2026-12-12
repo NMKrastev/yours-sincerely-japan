@@ -9,7 +9,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
             <div class="sheet sheet-reading letter-form">
 
@@ -85,6 +85,7 @@
                                   maxlength="5000"
                                   rows="7"
                                   placeholder="Do not hesitate to contact us."
+                                  required
                                   th:errorclass="is-invalid"
                                   th:field="*{contactContent}"></textarea>
                         <div class="invalid-feedback alert alert-danger" id="contact-content-alert">
@@ -112,6 +113,8 @@
 </div>
 
 <script th:src="@{/js/validateContactForm.js}"></script>
+
+<script th:src="@{/js/formErrors.js}"></script>
 
 </body>
 </html>

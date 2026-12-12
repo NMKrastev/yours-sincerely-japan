@@ -10,7 +10,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
         <div class="alert alert-success report-sent" role="status" th:if="${reportSent}">Thank you for telling us. We'll look at it.</div>
 
@@ -45,7 +45,7 @@
 
             <p class="sign-off">Yours sincerely,<br/><th:block th:text="*{user.fullName}"></th:block></p>
 
-            <div id="articlePicturesCarousel" class="carousel slide carousel-fade story-photos"
+            <div id="articlePicturesCarousel" role="region" aria-label="Photos" class="carousel slide carousel-fade story-photos"
                  th:classappend="*{pictures.size() > 1} ? 'several'"
                  th:unless="*{#lists.isEmpty(pictures)}">
 
@@ -62,17 +62,17 @@
                                 th:each="picture, iterStat : *{pictures}"
                                 th:data-bs-slide-to="${iterStat.index}"
                                 th:classappend="${iterStat.first} ? 'active'"
-                                th:aria-label="|Photo ${iterStat.count}|"></button>
+                                th:aria-current="${iterStat.first} ? 'true'" th:aria-label="|Photo ${iterStat.count}|"></button>
                     </div>
                     <button class="carousel-control-prev" type="button"
                             data-bs-target="#articlePicturesCarousel" data-bs-slide="prev">
                         <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Previous</span>
+                        <span class="visually-hidden">Previous photo</span>
                     </button>
                     <button class="carousel-control-next" type="button"
                             data-bs-target="#articlePicturesCarousel" data-bs-slide="next">
                         <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Next</span>
+                        <span class="visually-hidden">Next photo</span>
                     </button>
                 </th:block>
             </div>
@@ -88,7 +88,7 @@
                         th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
                         th:data-share-title="*{title}">
                     <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-                    <span class="share-label">Share</span>
+                    <span class="share-label" aria-live="polite">Share</span>
                 </button>
                 <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}" th:if="${article.user == null or !article.user.postsHidden}"
                    th:unless="${#authentication != null and article.user != null and article.user.email == #authentication.name}">Report this story</a>
@@ -128,9 +128,9 @@
                         <div class="comment-actions"
                              th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
                             <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal"
-                                    th:data-bs-target="'#editComment' + ${commentStat.index}">Edit comment</button>
+                                    th:data-bs-target="'#editComment' + ${commentStat.index}">Edit comment<span class="visually-hidden" th:text="| by ${comment.user?.fullName}|"></span></button>
                             <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                    th:data-bs-target="'#deleteCommentModal' + ${commentStat.index}">Delete comment</button>
+                                    th:data-bs-target="'#deleteCommentModal' + ${commentStat.index}">Delete comment<span class="visually-hidden" th:text="| by ${comment.user?.fullName}|"></span></button>
                         </div>
                     </th:block>
 

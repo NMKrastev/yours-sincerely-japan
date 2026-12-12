@@ -11,7 +11,7 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main>
+    <main id="main" tabindex="-1">
 
         <div class="band-inner pt-4" th:if="${param.accountDeleted}">
             <div class="alert alert-success text-center mb-0" role="status">

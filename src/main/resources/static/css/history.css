@@ -47,13 +47,14 @@
     box-shadow: var(--sheet-shadow);
 }
 
-.history-content article h4 {
+.history-content article h2 {
     margin-top: 2rem;
     font-size: 1.6rem;
 }
 
-.history-content article h5 {
+.history-content article h3 {
     margin-top: 1.5rem;
+    font-size: 1.25rem;
 }
 
 @media (max-width: 991.98px) {

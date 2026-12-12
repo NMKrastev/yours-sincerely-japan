@@ -5,7 +5,7 @@ document.querySelectorAll('.comment-form').forEach(form => {
     form.addEventListener('submit', event => {
         const empty = words.value.trim() === '';
         words.classList.toggle('is-invalid', empty);
-        words.toggleAttribute('aria-invalid', empty);
+        empty ? words.setAttribute('aria-invalid', 'true') : words.removeAttribute('aria-invalid');
         if (empty) {
             event.preventDefault();
             words.focus();

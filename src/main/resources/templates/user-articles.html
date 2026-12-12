@@ -8,12 +8,13 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
 
         <div class="page-title">
             <h1>My stories</h1>
         </div>
 
+        <h2 class="visually-hidden" th:unless="${#lists.isEmpty(userArticles.getContent())}">Stories</h2>
         <div class="story-grid">
             <th:block th:each="article : ${userArticles}">
                 <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
@@ -34,9 +35,6 @@
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
-
-<!-- Works - when entering full screen to exit on mobile or desktop click on the image again -->
-<script th:src="@{/js/enterAndExitFullScreenImage.js}"></script>
 
 </body>
 </html>

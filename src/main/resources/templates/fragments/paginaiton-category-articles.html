@@ -11,27 +11,28 @@
         <li class="page-item" th:classappend="${allArticlesFromCategory.isFirst()} ? 'disabled' : ''">
             <a th:unless="${allArticlesFromCategory.isFirst()}" class="page-link"
                th:href="@{/categories/{category}(category=${categoryName}, page=0)}"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
-            <a th:if="${allArticlesFromCategory.isFirst()}" class="page-link" href="#"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
+            <span th:if="${allArticlesFromCategory.isFirst()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></span>
         </li>
         <li class="page-item" th:classappend="${allArticlesFromCategory.hasPrevious()} ? '' : 'disabled'">
             <a th:if="${allArticlesFromCategory.hasPrevious()}" class="page-link"
                th:href="@{/categories/{category}(category=${categoryName}, page=${allArticlesFromCategory.getNumber() - 1})}"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
-            <a th:unless="${allArticlesFromCategory.hasPrevious()}" class="page-link" href="#"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
+            <span th:unless="${allArticlesFromCategory.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
         </li>
         <th:block th:each="pageNumber : ${#numbers.sequence(1, allArticlesFromCategory.getTotalPages())}">
             <li class="page-item" th:classappend="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'active' : ''">
-                <a class="page-link" th:href="@{/categories/{category}(category=${categoryName}, page=${pageNumber - 1})}" th:text="${pageNumber}"></a>
+                <a class="page-link" th:href="@{/categories/{category}(category=${categoryName}, page=${pageNumber - 1})}"
+                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
             </li>
         </th:block>
         <li class="page-item" th:classappend="${allArticlesFromCategory.hasNext()} ? '' : 'disabled'">
             <a th:if="${allArticlesFromCategory.hasNext()}" class="page-link"
                th:href="@{/categories/{category}(category=${categoryName}, page=${allArticlesFromCategory.getNumber() + 1})}"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
-            <a th:unless="${allArticlesFromCategory.hasNext()}" class="page-link" href="#"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
+            <span th:unless="${allArticlesFromCategory.hasNext()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></span>
         </li>
         <li class="page-item" th:classappend="${allArticlesFromCategory.isLast()} ? 'disabled' : ''">
             <a th:unless="${allArticlesFromCategory.isLast()}" class="page-link"
                th:href="@{/categories/{category}(category=${categoryName}, page=${allArticlesFromCategory.getTotalPages() - 1})}"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
-            <a th:if="${allArticlesFromCategory.isLast()}" class="page-link" href="#"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
+            <span th:if="${allArticlesFromCategory.isLast()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></span>
         </li>
     </ul>
 </nav>

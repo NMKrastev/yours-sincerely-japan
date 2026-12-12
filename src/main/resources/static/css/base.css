@@ -10,11 +10,43 @@ h1, h2, h3, h4, h5 {
     text-wrap: balance;
 }
 
+/* Where the keyboard is. Bootstrap replaces the outline of its own pieces with a faint glow, so they are named too. */
 a:focus-visible,
 button:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.btn:focus-visible,
+.btn-close:focus-visible,
+.nav-link:focus-visible,
+.navbar-toggler:focus-visible,
+.page-link:focus-visible {
     outline: 3px solid var(--navy);
     outline-offset: 3px;
+}
+
+/* Menus cut off anything outside them. */
+.dropdown-item:focus-visible {
+    outline-offset: -3px;
+}
+
+/* The first thing the Tab key reaches; out of sight until then. */
+.skip-link {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1100;
+    padding: 0.7rem 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: var(--radius);
+}
+
+.skip-link:not(:focus) {
+    transform: translateY(-200%);
+}
+
+main:focus {
+    outline: 0;
 }
 
 .site {
@@ -165,10 +197,12 @@ summary:focus-visible {
 }
 
 .form-control:focus,
+.form-control.is-invalid:focus,
 .form-select:focus,
+.form-select.is-invalid:focus,
 .form-check-input:focus {
     border-color: var(--navy);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 30%, transparent);
+    box-shadow: 0 0 0 2px var(--navy);
 }
 
 .form-control::placeholder {
