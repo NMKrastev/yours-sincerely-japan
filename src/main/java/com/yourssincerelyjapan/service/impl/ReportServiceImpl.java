@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.ReportDTO;
 import com.yourssincerelyjapan.model.dto.ReportedItemDTO;
@@ -62,7 +63,14 @@ public class ReportServiceImpl implements ReportService {
     @Transactional(readOnly = true)
     public ReportedItemDTO findItem(boolean story, Long id) {
 
-        return story ? toItem(this.findArticle(id), List.of()) : toItem(this.findComment(id), List.of());
+        // What readers can't see, they can't report either.
+        final ReportedItemDTO item = story ? toItem(this.findArticle(id), List.of()) : toItem(this.findComment(id), List.of());
+        final User writer = story ? this.findArticle(id).getUser() : this.findComment(id).getUser();
+        final User storyWriter = this.findArticle(item.storyId()).getUser();
+        if (isHidden(writer) || isHidden(storyWriter)) {
+            throw new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, item.storyId()));
+        }
+        return item;
     }
 
     @Override
@@ -146,10 +154,10 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional
-    public void remove(boolean story, Long id, ReportReason reason, boolean tellWriter, UserDetails admin) {
+    public Long remove(boolean story, Long id, ReportReason reason, boolean tellWriter, UserDetails admin) {
 
         final User writer = story ? this.findArticle(id).getUser() : this.findComment(id).getUser();
-        final String what = describe(story, this.findItem(story, id).storyTitle());
+        final String what = describe(story, story ? this.findArticle(id).getTitle() : this.findComment(id).getArticle().getTitle());
 
         // The reports go with it: see ON DELETE CASCADE in V10__reports.sql.
         if (story) {
@@ -162,6 +170,8 @@ public class ReportServiceImpl implements ReportService {
         if (tellWriter && writer != null) {
             this.emailService.sendRemovedNotice(writer.getFullName(), writer.getEmail(), what, reason.getLabel());
         }
+
+        return canBeBlocked(writer) ? writer.getId() : null;
     }
 
     private Article findArticle(Long id) {
@@ -185,18 +195,30 @@ public class ReportServiceImpl implements ReportService {
     private static ReportedItemDTO toItem(Article article, List<ReportedItemDTO.Entry> reports) {
 
         return new ReportedItemDTO(true, article.getId(), article.getId(), article.getTitle(), article.getContent(),
-                nameOf(article.getUser()), article.getCreatedOn(), reports);
+                nameOf(article.getUser()), canBeBlocked(article.getUser()) ? article.getUser().getId() : null, article.getCreatedOn(), reports);
     }
 
     private static ReportedItemDTO toItem(Comment comment, List<ReportedItemDTO.Entry> reports) {
 
         return new ReportedItemDTO(false, comment.getId(), comment.getArticle().getId(), comment.getArticle().getTitle(),
-                comment.getCommentContent(), nameOf(comment.getUser()), comment.getCreatedOn(), reports);
+                comment.getCommentContent(), nameOf(comment.getUser()),
+                canBeBlocked(comment.getUser()) ? comment.getUser().getId() : null, comment.getCreatedOn(), reports);
     }
 
     private static ReportedItemDTO.Entry toEntry(Report report) {
 
         return new ReportedItemDTO.Entry(report.getReason(), report.getNote(), nameOf(report.getReporter()), report.getCreatedOn());
+    }
+
+    private static boolean isHidden(User user) {
+
+        return user != null && user.isPostsHidden();
+    }
+
+    private static boolean canBeBlocked(User user) {
+
+        return user != null && !user.isBlocked()
+                && user.getRoles().stream().noneMatch(role -> role.getName() == UserRoleEnum.ADMIN);
     }
 
     private static String nameOf(User user) {

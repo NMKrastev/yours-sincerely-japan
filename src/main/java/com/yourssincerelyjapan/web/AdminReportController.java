@@ -44,7 +44,8 @@ public class AdminReportController {
                                @AuthenticationPrincipal UserDetails admin,
                                RedirectAttributes redirectAttributes) {
 
-        this.reportService.remove("story".equals(type), id, reason, tellWriter, admin);
+        final Long writerId = this.reportService.remove("story".equals(type), id, reason, tellWriter, admin);
+        redirectAttributes.addFlashAttribute("writerId", writerId);
         redirectAttributes.addFlashAttribute("done", String.format("The %s was removed%s.", type,
                 tellWriter ? ", and its writer gets an email" : ""));
 

@@ -16,4 +16,7 @@ public class GetUserDTO {
     private String email;
 
     private GetUserProfilePictureDTO profilePicture;
+
+    /** Their stories and comments are shown to admins only. */
+    private boolean postsHidden;
 }

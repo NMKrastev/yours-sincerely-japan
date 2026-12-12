@@ -24,6 +24,10 @@ public interface ReportService {
     /** The admin decided it may stay: its reports are deleted. */
     void keep(boolean story, Long id);
 
-    /** Deletes the story or comment with its reports and, if asked to, tells its writer why. */
-    void remove(boolean story, Long id, ReportReason reason, boolean tellWriter, UserDetails admin);
+    /**
+     * Deletes the story or comment with its reports and, if asked to, tells its writer why.
+     *
+     * @return the writer's id if they could be blocked next, otherwise null
+     */
+    Long remove(boolean story, Long id, ReportReason reason, boolean tellWriter, UserDetails admin);
 }

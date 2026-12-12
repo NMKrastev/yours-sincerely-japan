@@ -228,6 +228,40 @@ public class EmailServiceImpl implements EmailService {
                 String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl))));
     }
 
+    @Override
+    @Async
+    public void sendBlockedNotice(String name, String email, String reason, boolean postsHidden) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_BLOCKED,
+                PREHEADER_BLOCKED,
+                name,
+                List.of(String.format(TEXT_BLOCKED, this.mailSenderConfiguration.getFromName(), reason),
+                        postsHidden ? TEXT_BLOCKED_POSTS_HIDDEN : TEXT_BLOCKED_POSTS_VISIBLE,
+                        TEXT_BLOCKED_MISTAKE),
+                BUTTON_HOUSE_RULES,
+                EmailUtils.siteUrl(baseUrl) + "/house-rules",
+                String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
+    public void sendUnblockedNotice(String name, String email) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_UNBLOCKED,
+                PREHEADER_UNBLOCKED,
+                name,
+                List.of(String.format(TEXT_UNBLOCKED, this.mailSenderConfiguration.getFromName()), TEXT_UNBLOCKED_RULES),
+                BUTTON_SIGN_IN,
+                EmailUtils.siteUrl(baseUrl) + "/users/login",
+                String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl))));
+    }
+
     /**
      * Sends a templated email as HTML with a plain-text alternative, and records it.
      */

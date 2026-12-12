@@ -12,7 +12,10 @@
 
         <div class="page-title"><h1>Reports</h1></div>
 
-        <div class="alert alert-success" role="status" th:if="${done}" th:text="${done}"></div>
+        <div class="alert alert-success" role="status" th:if="${done}">
+            <th:block th:text="${done}"></th:block>
+            <a th:if="${writerId != null}" th:href="@{/admin/users/{id}/block(id=${writerId})}">Block the writer too</a>
+        </div>
 
         <p th:if="${#lists.isEmpty(items)}">Nothing to look at. When a reader reports a story or comment, it appears here
             and you get an email.</p>
@@ -63,6 +66,7 @@
                         <button type="submit" class="btn btn-danger">Yes, remove it</button>
                     </form>
                 </details>
+                <a class="btn btn-soft" th:if="${item.authorId() != null}" th:href="@{/admin/users/{id}/block(id=${item.authorId()})}">Block the writer...</a>
             </div>
         </article>
     </main>

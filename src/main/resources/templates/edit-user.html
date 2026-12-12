@@ -85,15 +85,15 @@
 
                 <div class="form-group pb-3">
                     <div class="label-holder">
-                        <label for="enabled">Is enabled</label>
+                        <label for="enabled">Email confirmed</label>
                     </div>
                     <select id="enabled"
                             name="enabled"
                             th:errorclass="is-invalid"
                             th:field="*{enabled}"
                             class="form-select">
-                        <option value="true">True</option>
-                        <option value="false">False</option>
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
                     </select>
                     <div class="invalid-feedback alert alert-danger">
                         <th:block th:if="${#fields.hasErrors()}"

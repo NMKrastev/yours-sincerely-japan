@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
@@ -16,14 +17,17 @@ import java.util.Optional;
 @Service
 public class MediaServiceImpl implements MediaService {
 
+    private final ArticleRepository articleRepository;
     private final ArticlePictureRepository articlePictureRepository;
     private final ProfilePictureRepository profilePictureRepository;
     private final PictureFiles pictureFiles;
 
-    public MediaServiceImpl(ArticlePictureRepository articlePictureRepository,
+    public MediaServiceImpl(ArticleRepository articleRepository,
+                            ArticlePictureRepository articlePictureRepository,
                             ProfilePictureRepository profilePictureRepository,
                             PictureFiles pictureFiles) {
 
+        this.articleRepository = articleRepository;
         this.articlePictureRepository = articlePictureRepository;
         this.profilePictureRepository = profilePictureRepository;
         this.pictureFiles = pictureFiles;
@@ -38,6 +42,13 @@ public class MediaServiceImpl implements MediaService {
                 .flatMap(picture -> picture.isStoredOnDisk()
                         ? this.pictureFiles.load(PictureKind.ARTICLE, id, size, picture.getType())
                         : fromDatabase(picture.getType(), picture.getImageData()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isArticlePictureHidden(Long id) {
+
+        return this.articleRepository.isPictureHidden(id);
     }
 
     @Override

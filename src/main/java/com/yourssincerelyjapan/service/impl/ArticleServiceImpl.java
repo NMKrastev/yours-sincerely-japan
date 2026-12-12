@@ -90,6 +90,7 @@ public class ArticleServiceImpl implements ArticleService {
         return this.articleMapper
                 .articleToGetArticleDto(this.articleRepository
                         .findById(id)
+                        .filter(article -> article.getUser() == null || !article.getUser().isPostsHidden())
                         .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id))));
     }
 

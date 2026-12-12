@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.model.dto;
 
+import java.time.LocalDateTime;
+import com.yourssincerelyjapan.model.enums.ReportReason;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -35,4 +37,10 @@ public class UserDTO {
     private ProfilePictureDTO profilePicture;
 
     private String pendingEmail;
+
+    private LocalDateTime blockedOn;
+
+    private ReportReason blockedReason;
+
+    private boolean postsHidden;
 }

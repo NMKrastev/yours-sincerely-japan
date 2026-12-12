@@ -65,6 +65,12 @@
                     </div>
                 </th:block>
 
+                <div class="alert alert-danger mt-3" role="alert" th:if="${blocked}">
+                    This account is blocked, because something posted from it went against our
+                    <a th:href="@{/house-rules}">house rules</a>. If you think this is a mistake,
+                    <a th:href="@{/contacts}">write to us</a>.
+                </div>
+
                 <th:block th:if="${badCredentials}">
                     <div class="invalid-feedback alert alert-danger d-flex align-items-center"
                          role="alert">
