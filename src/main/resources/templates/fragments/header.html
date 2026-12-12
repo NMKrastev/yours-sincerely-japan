@@ -50,7 +50,9 @@
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                     <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">My account</button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/users/page}">My page</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/articles}">My stories</a></li>
+                        <li><a class="dropdown-item" th:href="@{/users/following}">Following</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/saved}">Saved stories</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/want-to-go}">I want to go</a></li>
                         <li><a class="dropdown-item" th:href="@{/users/profile}">Settings</a></li>

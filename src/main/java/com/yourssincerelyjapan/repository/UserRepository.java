@@ -2,6 +2,8 @@ package com.yourssincerelyjapan.repository;
 
 import com.yourssincerelyjapan.model.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -16,4 +18,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByPendingEmailToken(String pendingEmailToken);
 
     Optional<User> findByPasswordResetTokenHash(String passwordResetTokenHash);
+
+    /** Whether their name already stands somewhere on the site: on a story, a comment, a dream or a "Me too". */
+    @Query("select exists (select a.id from Article a where a.user.id = :id) "
+            + "or exists (select c.id from Comment c where c.user.id = :id) "
+            + "or exists (select d.id from Dream d where d.user.id = :id) "
+            + "or exists (select m.id from DreamMeToo m where m.user.id = :id) from User u where u.id = :id")
+    boolean hasPosted(@Param("id") Long id);
 }

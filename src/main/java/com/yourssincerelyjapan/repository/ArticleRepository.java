@@ -19,6 +19,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     Page<Article> findArticleByUserOrderByCreatedOnDesc(Pageable pageable, User user);
 
+    Page<Article> findByUser_IdOrderByCreatedOnDesc(Long userId, Pageable pageable);
+
     // The lists readers see leave out the stories of members whose posts are hidden (User.postsHidden).
 
     @Query("select a from Article a join a.categories c left join a.user u "

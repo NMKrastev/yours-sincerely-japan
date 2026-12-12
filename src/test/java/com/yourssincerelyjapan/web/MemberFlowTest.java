@@ -1,0 +1,180 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.Dream;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.DreamRepository;
+import com.yourssincerelyjapan.repository.FollowRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Members' pages and following, with the real web layer and database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class MemberFlowTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private DreamRepository dreamRepository;
+    @Autowired private FollowRepository followRepository;
+
+    private User writer;
+    private User reader;
+    private Article story;
+
+    @BeforeEach
+    void setUp() {
+        this.writer = newUser("Writer");
+        this.reader = newUser("Reader");
+        this.story = this.articleRepository.save(Article.builder().title("Story " + UUID.randomUUID())
+                .content("A quiet week on the islands of Goto.").pictures(new ArrayList<>())
+                .createdOn(LocalDateTime.now()).user(this.writer).build());
+    }
+
+    private User newUser(String name) {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        return this.userRepository.save(User.builder().email(name.toLowerCase() + "-" + suffix + "@test.bg")
+                .fullName(name + " " + suffix).password("x").enabled(true).createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
+    }
+
+    private static RequestPostProcessor as(User member) {
+        return user(member.getEmail()).roles("USER");
+    }
+
+    private static RequestPostProcessor admin() {
+        return user("secret@test.bg").roles("ADMIN", "USER");
+    }
+
+    private static String pageOf(User member) {
+        return "/members/" + member.getId();
+    }
+
+    private void follow(User member, boolean on) throws Exception {
+        this.mockMvc.perform(post(pageOf(member) + "/follow").param("on", String.valueOf(on)).with(as(this.reader)).with(csrf()))
+                .andExpect(redirectedUrl(pageOf(member)));
+    }
+
+    @Test
+    void everyoneCanReadAWritersPageButNotTheirEmail() throws Exception {
+        this.dreamRepository.save(Dream.builder().user(this.writer).words("See the snow monkeys").createdOn(LocalDateTime.now()).build());
+
+        this.mockMvc.perform(get(pageOf(this.writer)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(this.story.getTitle())))
+                .andExpect(content().string(containsString("See the snow monkeys")))
+                .andExpect(content().string(containsString("content=\"noindex\"")))
+                .andExpect(content().string(not(containsString(this.writer.getEmail()))))
+                .andExpect(content().string(not(containsString("/follow\""))))
+                .andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
+        this.mockMvc.perform(get("/articles/single-article/" + this.story.getId()))
+                .andExpect(content().string(containsString("href=\"" + pageOf(this.writer) + "\"")));
+    }
+
+    @Test
+    void whoHasNotPostedHasNoPageForOthers() throws Exception {
+        this.mockMvc.perform(get(pageOf(this.reader))).andExpect(status().isNotFound());
+        this.mockMvc.perform(get(pageOf(this.reader)).with(as(this.writer))).andExpect(status().isNotFound());
+        this.mockMvc.perform(post(pageOf(this.reader) + "/follow").param("on", "true").with(as(this.writer)).with(csrf()))
+                .andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/members/999999999")).andExpect(status().isNotFound());
+
+        this.mockMvc.perform(get("/users/page").with(as(this.reader))).andExpect(redirectedUrl(pageOf(this.reader)));
+        this.mockMvc.perform(get(pageOf(this.reader)).with(as(this.reader))).andExpect(status().isOk());
+    }
+
+    @Test
+    void followingShowsTheirStoriesUntilYouStop() throws Exception {
+        follow(this.writer, true);
+        follow(this.writer, true);
+
+        assertThat(this.followRepository.countByMember_Id(this.writer.getId())).isEqualTo(1);
+        this.mockMvc.perform(get("/users/following").with(as(this.reader)))
+                .andExpect(content().string(containsString(this.writer.getFullName())))
+                .andExpect(content().string(containsString(this.story.getTitle())));
+        // The number is public, the names aren't.
+        this.mockMvc.perform(get(pageOf(this.writer)).with(as(this.writer)))
+                .andExpect(content().string(containsString("1 follower")))
+                .andExpect(content().string(not(containsString(this.reader.getFullName()))));
+
+        follow(this.writer, false);
+        this.mockMvc.perform(get("/users/following").with(as(this.reader)))
+                .andExpect(content().string(containsString("follow anyone yet")));
+    }
+
+    @Test
+    void nobodyFollowsThemselvesAndVisitorsSignInFirst() throws Exception {
+        this.mockMvc.perform(post(pageOf(this.writer) + "/follow").param("on", "true").with(as(this.writer)).with(csrf()));
+        this.mockMvc.perform(post(pageOf(this.writer) + "/follow").param("on", "true").with(csrf()))
+                .andExpect(redirectedUrl("/users/login"));
+        this.mockMvc.perform(get("/users/following")).andExpect(redirectedUrl("/users/login"));
+
+        assertThat(this.followRepository.countByMember_Id(this.writer.getId())).isZero();
+    }
+
+    @Test
+    void aBlockedMembersPageIsHidden() throws Exception {
+        follow(this.writer, true);
+        this.writer.setPostsHidden(true);
+        this.userRepository.save(this.writer);
+
+        this.mockMvc.perform(get(pageOf(this.writer))).andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/users/following").with(as(this.reader)))
+                .andExpect(content().string(not(containsString(this.writer.getFullName()))))
+                .andExpect(content().string(not(containsString(this.story.getTitle()))));
+        this.mockMvc.perform(get(pageOf(this.writer)).with(admin()))
+                .andExpect(content().string(containsString("Only admins can see this page")));
+    }
+
+    @Test
+    void aMemberWritesAboutThemselvesAndAnAdminCanRemoveIt() throws Exception {
+        saveAbout(" From Sofia.\r\n<b>I love</b> trains. ");
+        assertThat(about()).isEqualTo("From Sofia.\n<b>I love</b> trains.");
+        this.mockMvc.perform(get(pageOf(this.writer))).andExpect(content().string(containsString("&lt;b&gt;I love&lt;/b&gt; trains.")));
+
+        saveAbout("x".repeat(301));
+        assertThat(about()).startsWith("From Sofia.");
+
+        final String remove = "/admin/members/" + this.writer.getId() + "/about";
+        this.mockMvc.perform(delete(remove).with(as(this.reader)).with(csrf())).andExpect(status().isForbidden());
+        this.mockMvc.perform(delete(remove).with(admin()).with(csrf())).andExpect(redirectedUrl(pageOf(this.writer)));
+        assertThat(about()).isNull();
+    }
+
+    private void saveAbout(String text) throws Exception {
+        this.mockMvc.perform(patch("/users/profile/about").param("about", text).with(as(this.writer)).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile#about"));
+    }
+
+    private String about() {
+        return this.userRepository.findById(this.writer.getId()).orElseThrow().getAbout();
+    }
+}

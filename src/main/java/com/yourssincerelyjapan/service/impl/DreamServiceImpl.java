@@ -58,12 +58,21 @@ public class DreamServiceImpl implements DreamService {
     public Page<DreamDTO> findDreams(Pageable pageable, UserDetails principal) {
 
         final Page<Dream> dreams = this.dreamRepository.findVisible(pageable);
-        final Map<Long, List<DreamMeToo>> meToos = dreams.isEmpty() ? Map.of()
-                : this.meTooRepository.findVisible(dreams.map(Dream::getId).getContent())
-                .stream()
-                .collect(Collectors.groupingBy(meToo -> meToo.getDream().getId()));
+        final Map<Long, List<DreamMeToo>> meToos = this.findMeToos(dreams.getContent());
 
         return dreams.map(dream -> toDto(dream, meToos.getOrDefault(dream.getId(), List.of()), principal));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DreamDTO> findNewestDreamsOf(Long memberId, UserDetails principal) {
+
+        final List<Dream> dreams = this.dreamRepository.findTop6ByUser_IdOrderByCreatedOnDesc(memberId);
+        final Map<Long, List<DreamMeToo>> meToos = this.findMeToos(dreams);
+
+        return dreams.stream()
+                .map(dream -> toDto(dream, meToos.getOrDefault(dream.getId(), List.of()), principal))
+                .toList();
     }
 
     @Override
@@ -167,6 +176,14 @@ public class DreamServiceImpl implements DreamService {
         return this.articleRepository.findTitles(principal.getUsername());
     }
 
+    private Map<Long, List<DreamMeToo>> findMeToos(List<Dream> dreams) {
+
+        return dreams.isEmpty() ? Map.of()
+                : this.meTooRepository.findVisible(dreams.stream().map(Dream::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(meToo -> meToo.getDream().getId()));
+    }
+
     private User findUser(UserDetails principal) {
 
         return this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
@@ -189,12 +206,12 @@ public class DreamServiceImpl implements DreamService {
 
         return new DreamDTO(dream.getId(), dream.getWords(),
                 dream.getPicture() == null ? null : dream.getPicture().getId(),
-                writer.getFullName(),
+                writer.getId(), writer.getFullName(),
                 writer.getProfilePicture() == null ? null : writer.getProfilePicture().getId(),
                 dream.getCreatedOn(), dream.getCameTrueOn(),
                 story == null ? null : story.getId(),
                 story == null ? null : story.getTitle(),
-                meToos.stream().map(meToo -> meToo.getUser().getFullName()).toList(),
+                meToos.stream().map(meToo -> new DreamDTO.Person(meToo.getUser().getId(), meToo.getUser().getFullName())).toList(),
                 isWriter(dream, principal),
                 principal != null && meToos.stream()
                         .anyMatch(meToo -> meToo.getUser().getEmail().equalsIgnoreCase(principal.getUsername())),

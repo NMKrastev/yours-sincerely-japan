@@ -15,6 +15,9 @@ public interface DreamService {
     /** Everybody's dreams, the newest first. */
     Page<DreamDTO> findDreams(Pageable pageable, UserDetails principal);
 
+    /** One member's six newest dreams, for their page. */
+    List<DreamDTO> findNewestDreamsOf(Long memberId, UserDetails principal);
+
     DreamDTO findDream(Long id, UserDetails principal);
 
     Long create(DreamFormDTO form, UserDetails principal);

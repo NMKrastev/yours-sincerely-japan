@@ -1,0 +1,83 @@
+/* A member's public page, and the members somebody follows. */
+.member-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.member-who > div {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.member-who h1 {
+    margin-bottom: 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.member-who .avatar {
+    width: 6rem;
+    height: 6rem;
+}
+
+.member-about {
+    max-width: 42rem;
+    margin: 1.5rem 0 0;
+    font-size: 1.15rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.member-follow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1.5rem;
+}
+
+.member-follow .is-on {
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.member-note {
+    margin: 1.5rem 0 0;
+    color: var(--ink-soft);
+}
+
+.member-part {
+    margin-top: 3rem;
+}
+
+.member-part h2 {
+    margin-bottom: 1.25rem;
+}
+
+.member-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1.5rem 0 2.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.member-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
+    font-weight: 500;
+    background: var(--paper);
+    overflow-wrap: anywhere;
+}
+
+/* Names that lead to a member's page. */
+.member-link {
+    color: inherit;
+}
+
+.member-link:hover {
+    color: var(--red);
+}

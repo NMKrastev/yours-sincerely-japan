@@ -75,6 +75,10 @@ public class SecurityConfiguration {
                                 .requestMatchers("/dreams/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.GET, "/dreams", "/dreams/{id}").permitAll()
                                 .requestMatchers("/dreams/**").hasRole(UserRoleEnum.USER.name())
+                                // Everyone can read members' pages; members follow them
+                                .requestMatchers(HttpMethod.GET, "/members/{id}").permitAll()
+                                .requestMatchers("/members/{id}/follow", "/users/page", "/users/following",
+                                        "/users/profile/about").hasRole(UserRoleEnum.USER.name())
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN

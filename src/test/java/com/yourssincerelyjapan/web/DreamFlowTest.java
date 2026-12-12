@@ -150,7 +150,7 @@ class DreamFlowTest {
             this.mockMvc.perform(post(page() + "/me-too").param("on", "true").with(as(member)).with(csrf()))
                     .andExpect(redirectedUrl(page()));
         }
-        this.mockMvc.perform(get(page())).andExpect(content().string(containsString(this.reader.getFullName() + " dreams of this too")));
+        this.mockMvc.perform(get(page())).andExpect(content().string(containsString(this.reader.getFullName() + "</a> dreams of this too")));
 
         this.mockMvc.perform(post(page() + "/me-too").param("on", "false").with(as(this.reader)).with(csrf()));
         this.mockMvc.perform(get(page())).andExpect(content().string(not(containsString("dreams of this too"))));
