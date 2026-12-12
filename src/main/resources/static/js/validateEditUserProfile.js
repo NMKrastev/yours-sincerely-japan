@@ -30,7 +30,7 @@ function validateFullName(event) {
     event.preventDefault();
 }
 
-document.getElementById('fullNameForm').addEventListener('submit', validateFullName);
+document.getElementById('fullNameForm')?.addEventListener('submit', validateFullName);
 
 function validateEmail(event) {
 
@@ -65,7 +65,7 @@ function validateEmail(event) {
     event.preventDefault();
 }
 
-document.getElementById('emailForm').addEventListener('submit', validateEmail);
+document.getElementById('emailForm')?.addEventListener('submit', validateEmail);
 
 function validateProfilePicture(event) {
 
@@ -98,7 +98,7 @@ function validateProfilePicture(event) {
     event.preventDefault();
 }
 
-document.getElementById('profilePictureForm').addEventListener('submit', validateProfilePicture);
+document.getElementById('profilePictureForm')?.addEventListener('submit', validateProfilePicture);
 
 function validatePassword(event) {
 
@@ -175,4 +175,4 @@ function validatePassword(event) {
     event.preventDefault();
 }
 
-document.getElementById('passwordForm').addEventListener('submit', validatePassword);
+document.getElementById('passwordForm')?.addEventListener('submit', validatePassword);

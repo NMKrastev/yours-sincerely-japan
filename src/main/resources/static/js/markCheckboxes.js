@@ -1,11 +1,14 @@
-$('.modal').on('show.bs.modal', function (event) {
-    const button = $(event.relatedTarget);
-    const category = button.data('val');
-    const modal = $(this);
+// Ticks the category the "New article" dialog was opened from.
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('createNewPost');
+    if (!modal) {
+        return;
+    }
 
-    // Uncheck all checkboxes
-    modal.find('.form-check-input').prop('checked', false);
-
-    // Check the checkbox with the selected category
-    modal.find('input[value="' + category + '"]').prop('checked', true);
+    modal.addEventListener('show.bs.modal', (event) => {
+        const category = event.relatedTarget ? event.relatedTarget.dataset.val : null;
+        modal.querySelectorAll('.form-check-input').forEach((checkbox) => {
+            checkbox.checked = category != null && checkbox.value === category;
+        });
+    });
 });

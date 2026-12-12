@@ -77,4 +77,4 @@ function validateEditForm(event) {
     event.preventDefault();
 }
 
-document.getElementById('edit-form').addEventListener('submit', validateEditForm);
+document.getElementById('edit-form')?.addEventListener('submit', validateEditForm);

@@ -1,13 +1,16 @@
-$('.modal').on('show.bs.modal', function (event) {
-    const button = $(event.relatedTarget);
-    const username = button.data('username');
-    const userId = button.data('id');
-    const modal = $(this);
+// Fills the "Delete user" dialog with the user picked in the admin list.
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('deleteUserModal');
+    if (!modal) {
+        return;
+    }
+    const form = modal.querySelector('#delete');
+    // The address without a user id, kept so each opening starts from it.
+    const baseAction = form.getAttribute('action');
 
-    modal.find('#username').text(username);
-
-    const form = modal.find('#delete');
-    const originalAction = form.attr('action');
-    const newAction = originalAction + userId;
-    form.attr('action', newAction);
+    modal.addEventListener('show.bs.modal', (event) => {
+        const button = event.relatedTarget;
+        modal.querySelector('#username').textContent = button.dataset.username;
+        form.setAttribute('action', baseAction + encodeURIComponent(button.dataset.id));
+    });
 });

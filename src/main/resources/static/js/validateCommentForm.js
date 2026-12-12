@@ -30,4 +30,4 @@ function validateCommentForm(event) {
     event.preventDefault();
 }
 
-document.getElementById('comment-form').addEventListener('submit', validateCommentForm);
+document.getElementById('comment-form')?.addEventListener('submit', validateCommentForm);

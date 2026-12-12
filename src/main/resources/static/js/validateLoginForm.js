@@ -74,4 +74,4 @@ function validateLoginForm(event) {
     event.preventDefault();
 }
 
-document.getElementById('login-form').addEventListener('submit', validateLoginForm);
+document.getElementById('login-form')?.addEventListener('submit', validateLoginForm);
