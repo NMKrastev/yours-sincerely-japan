@@ -168,6 +168,25 @@ COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-s
 
 Posted stories move to `story-queue/posted`. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
 
+## Monitoring
+
+Two checks, because the server can't tell you that it is down itself.
+
+**1. The server checks itself** every morning at 06:30 (the server's clock is UTC) with `check.sh`, which the deploy installs: backups, off-server copies, disk space, HTTPS certificate, and that the site and its database answer. It emails the site's contact inbox if something is wrong, and on Mondays also when all is well. **No email on a Monday means the check itself needs a look.**
+
+```bash
+cd ~/yours-sincerely-japan && ./check.sh email
+```
+
+sends the result now; `./check.sh show` only prints it.
+
+**2. An outside service watches the site**, for example the free plan of [UptimeRobot](https://uptimerobot.com), which looks every 5 minutes. Add two HTTP(s) monitors that alert you by email:
+
+- `https://yourssincerelyjapan.com/`
+- `https://yourssincerelyjapan.com/actuator/health` (also fails when the database can't be reached)
+
+The **Uptime** workflow on GitHub does the same every 10 minutes when GitHub starts it, which it doesn't promise.
+
 ## Backups
 
 Every night at 03:00 the server runs `backup.sh` (the deploy installs it). It saves, in `~/backups`:
@@ -175,7 +194,7 @@ Every night at 03:00 the server runs `backup.sh` (the deploy installs it). It sa
 - `yours-sincerely-japan-<Weekday>.sql.gz`: the database
 - `media-<Weekday>.tar.gz`: the uploaded pictures
 
-That keeps the last 7 days, on the server only. The next section adds a copy somewhere else, in case the server itself is lost. The daily **Uptime** check emails you if a backup or an off-server copy is missing or old.
+That keeps the last 7 days, on the server only. The next section adds a copy somewhere else, in case the server itself is lost. The morning check (see [Monitoring](#monitoring)) emails you if a backup or an off-server copy is missing or old.
 
 ### Off-server copies (OVHcloud Object Storage)
 
