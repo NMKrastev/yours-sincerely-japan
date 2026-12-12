@@ -10,232 +10,171 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main-single-post">
-        <main class="single-post-site-content">
-            <div class="mt-2 mb-4 pb-2 fst-italic border-bottom border-3 border-danger-subtle">
-                <h2>
-                    <th:block th:text="*{title}"></th:block>
-                </h2>
+    <main class="page">
+
+        <article class="sheet story-sheet" th:with="category=*{#lists.isEmpty(categories) ? null : categories[0].name}">
+
+            <header class="story-head">
+                <div class="story-head-text">
+                    <p class="mb-2" th:unless="*{#lists.isEmpty(categories)}">
+                        <th:block th:each="c, stat : *{categories}"><a class="fw-bold text-decoration-none" th:href="@{/categories/{category}(category=${#strings.toLowerCase(c.name)})}"
+                           th:text="${#strings.capitalize(#strings.toLowerCase(c.name))}"></a><th:block th:unless="${stat.last}">, </th:block></th:block>
+                    </p>
+                    <h1 th:text="*{title}"></h1>
+                    <p class="byline">
+                        <img class="avatar exclude" loading="lazy" alt="" th:if="${article.user.profilePicture != null}"
+                             th:src="@{/media/profiles/{id}/small(id=${article.user.profilePicture.id})}"/>
+                        <span>
+                            From <strong th:text="*{user.fullName}"></strong> ·
+                            <time th:datetime="*{@friendlyDates.machine(createdOn)}" th:title="*{@friendlyDates.full(createdOn)}" th:text="*{@friendlyDates.relative(createdOn)}"></time>
+                        </span>
+                    </p>
+                </div>
+                <span th:replace="~{fragments/story-card.html :: stamp(${category}, 'stamp-large')}"></span>
+            </header>
+
+            <p class="letter-text" th:text="*{content}"></p>
+
+            <p class="sign-off">Yours sincerely,<br/><th:block th:text="*{user.fullName}"></th:block></p>
+
+            <div id="articlePicturesCarousel" class="carousel slide carousel-fade story-photos"
+                 th:unless="*{#lists.isEmpty(pictures)}">
+
+                <div class="carousel-inner">
+                    <div class="carousel-item" th:each="picture, iterStat : *{pictures}" th:classappend="${iterStat.first} ? 'active'">
+                        <img loading="lazy" class="d-block w-100" th:src="@{/media/articles/{id}(id=${picture.id})}"
+                             th:alt="|${article.title}, photo ${iterStat.count}|"/>
+                    </div>
+                </div>
+
+                <th:block th:if="*{pictures.size() > 1}">
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#articlePicturesCarousel"
+                                th:each="picture, iterStat : *{pictures}"
+                                th:data-bs-slide-to="${iterStat.index}"
+                                th:classappend="${iterStat.first} ? 'active'"
+                                th:aria-label="|Photo ${iterStat.count}|"></button>
+                    </div>
+                    <button class="carousel-control-prev" type="button"
+                            data-bs-target="#articlePicturesCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button"
+                            data-bs-target="#articlePicturesCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </th:block>
             </div>
 
-            <div class="single-post-main-section-content">
-
-                <section class="single-post-section-category">
-
-                    <div class="article-container">
-
-                        <article>
-
-                            <div class="person-info pt-3">
-                                <div class="ratio in-article ratio-1x1 rounded-circle overflow-hidden"
-                                     th:if="*{user.profilePicture != null}">
-                                    <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
-                                         th:alt="*{user.fullName}" class="exclude card-img-top img-cover">
-                                </div>
-                                <p class="posted-by">Posted by:
-                                    <th:block th:text="*{user.fullName}"></th:block>
-                                    on
-                                    <time th:datetime="*{@friendlyDates.machine(createdOn)}" th:title="*{@friendlyDates.full(createdOn)}" th:text="*{@friendlyDates.relative(createdOn)}"></time>
-                                </p>
-                            </div>
-
-                            <div class="article-content">
-                                <div class="article-text">
-                                        <p class="text-start pre">
-                                            <th:block th:text="*{content}"></th:block>
-                                        </p>
-                                </div>
-                                <div id="articlePicturesCarousel" class="carousel slide carousel-fade p-4"
-                                     th:if="*{pictures != null || !pictures.isEmpty()}">
-
-                                    <div class="carousel-inner">
-                                        <div class="carousel-item fullscreen-image"
-                                             th:each="picture, iterStat : *{pictures}"
-                                             th:classappend="${iterStat.index == 0} ? 'active' : ''">
-                                            <img loading="lazy" th:src="@{/media/articles/{id}(id=${picture.id})}"
-                                                 th:alt="${picture.name}" class="image-slideshow d-block w-100">
-                                        </div>
-
-                                        <div class="carousel-indicators">
-                                            <button type="button" data-bs-target="#articlePicturesCarouselIndicators"
-                                                    th:each="picture, iterStat : *{pictures}"
-                                                    th:data-bs-slide-to="${iterStat.index}" class="active"
-                                                    aria-current="true"
-                                                    th:aria-label="'Slide ' + ${iterStat.index + 1}"></button>
-                                        </div>
-
-                                    </div>
-
-                                    <th:block th:if="*{pictures.size() > 1}">
-                                        <button class="carousel-control-prev" type="button"
-                                                data-bs-target="#articlePicturesCarousel" data-bs-slide="prev">
-                                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                            <span class="visually-hidden">Previous</span>
-                                        </button>
-                                        <button class="carousel-control-next" type="button"
-                                                data-bs-target="#articlePicturesCarousel" data-bs-slide="next">
-                                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                            <span class="visually-hidden">Next</span>
-                                        </button>
-                                    </th:block>
-                                </div>
-                            </div>
-
-                            <div class="container d-flex justify-content-center pt-1 pb-3">
-                                <button type="button" class="btn btn-outline-dark border-1 share-article"
-                                        th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
-                                        th:data-share-title="*{title}">
-                                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-                                    <span class="share-label">Share</span>
-                                </button>
-                            </div>
-
-                            <th:block sec:authorize="hasRole('USER')">
-                                <th:block th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                                    <div class="container d-flex justify-content-around pt-1 pb-4">
-                                        <button type="button" class="btn btn-warning border-1 border-black"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#editPost">
-                                            Edit article
-                                        </button>
-                                        <button type="button" class="btn btn-danger border-1 border-black"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#deleteArticleModal">
-                                            Delete article
-                                        </button>
-                                    </div>
-                                </th:block>
-                            </th:block>
-                        </article>
+            <div class="story-actions">
+                <button type="button" class="btn btn-navy share-article"
+                        th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
+                        th:data-share-title="*{title}">
+                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                    <span class="share-label">Share</span>
+                </button>
+                <th:block sec:authorize="hasRole('USER')">
+                    <div th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
+                        <button type="button" class="btn btn-soft" data-bs-toggle="modal" data-bs-target="#editPost">Edit story</button>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteArticleModal">Delete story</button>
                     </div>
+                </th:block>
+            </div>
+        </article>
 
-                </section>
+        <section class="comments">
 
-                <section class="single-post-comments">
-                    <!--th:each="comment : ${article.comments}"-->
+            <th:block th:if="${!#lists.isEmpty(comments.getContent())}">
 
-                    <th:block th:if="${!#lists.isEmpty(comments.getContent())}">
+                <div class="section-heading">
+                    <h2>Comments</h2>
+                </div>
 
-                        <div class="mt-2 mb-4 pb-2 text-start fst-italic border-bottom border-3 border-danger-subtle">
-                            <h4>
-                                Comments
-                            </h4>
+                <article class="comment" th:each="comment : ${comments}">
+                    <p class="byline">
+                        <img class="avatar exclude" loading="lazy" alt="" th:if="${comment.user.profilePicture != null}"
+                             th:src="@{/media/profiles/{id}/small(id=${comment.user.profilePicture.id})}"/>
+                        <span>
+                            <strong th:text="${comment.user.fullName}"></strong> ·
+                            <time th:datetime="${@friendlyDates.machine(comment.createdOn)}" th:title="${@friendlyDates.full(comment.createdOn)}" th:text="${@friendlyDates.relative(comment.createdOn)}"></time>
+                        </span>
+                    </p>
+                    <p class="comment-words" th:text="${comment.commentContent}"></p>
+
+                    <th:block sec:authorize="hasRole('USER')">
+                        <div class="comment-actions"
+                             th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
+                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal"
+                                    th:data-bs-target="'#editComment' + ${commentStat.index}">Edit comment</button>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                    th:data-bs-target="'#deleteCommentModal' + ${commentStat.index}">Delete comment</button>
                         </div>
-
-                        <div class="comment-container" th:each="comment : ${comments}">
-                            <article>
-                                <div class="person-info pt-3">
-                                    <div class="ratio in-comment ratio-1x1 rounded-circle overflow-hidden"
-                                         th:if="${comment.user.profilePicture != null}">
-                                        <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=${comment.user.profilePicture.id})}"
-                                             th:alt="${comment.user.fullName}" class="exclude card-img-top img-cover">
-                                    </div>
-                                    <p class="posted-by">Posted by:
-                                        <th:block th:text="${comment.user.fullName}"></th:block>
-                                        on
-                                        <time th:datetime="${@friendlyDates.machine(comment.createdOn)}" th:title="${@friendlyDates.full(comment.createdOn)}" th:text="${@friendlyDates.relative(comment.createdOn)}"></time>
-                                    </p>
-                                </div>
-                                <div class="comment-content">
-                                    <div class="comment-text">
-                                        <p class="text-start pre">
-                                            <th:block th:text="${comment.commentContent}"></th:block>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <th:block sec:authorize="hasRole('USER')">
-                                    <th:block th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                                        <div class="container d-flex justify-content-around pt-1 pb-4">
-                                            <button type="button" class="btn btn-warning btn-sm border-1 border-black"
-                                                    data-bs-toggle="modal"
-                                                    th:data-bs-target="'#editComment' + ${commentStat.index}">
-                                                Edit comment
-                                            </button>
-                                            <button type="button" class="btn btn-danger btn-sm border-1 border-black"
-                                                    data-bs-toggle="modal"
-                                                    th:data-bs-target="'#deleteCommentModal' + ${commentStat.index}">
-                                                Delete comment
-                                            </button>
-                                        </div>
-                                    </th:block>
-                                </th:block>
-
-                                <!-- Only the comment's author or an admin gets the edit and delete forms -->
-                                <th:block sec:authorize="hasRole('USER')">
-                                    <th:block th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
-                                        <div th:replace="~{fragments/modal-edit-comment.html :: modal-edit-comment}"></div>
-                                        <div th:replace="~{fragments/modal-delete-comment.html :: modal-delete-comment}"></div>
-                                    </th:block>
-                                </th:block>
-
-                                <th:block th:if="${badCommentEditContent}">
-                                    <th:block th:if="${commentId == comment.getId()}">
-                                        <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
-                                            The field is mandatory.</br>
-                                            Comment length must be at least 1 character long.
-                                            Please make sure you are entering correct data.
-                                        </div>
-                                    </th:block>
-                                </th:block>
-
-                                <th:block th:if="${badCommentDeletion}">
-                                    <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
-                                        Something went wrong. Please try to delete your comment again.
-                                    </div>
-                                </th:block>
-
-                            </article>
-                        </div>
-
-                        <nav th:replace="~{fragments/pagination-article-comments.html :: pagination-article-comments}"></nav>
-
                     </th:block>
 
-                    <div class="comment-container" sec:authorize="isAuthenticated()">
-                        <article>
-                            <form th:method="POST"
-                                  th:action="@{/articles/single-article/comment/{articleId}(articleId=${article.id})}"
-                                  id="comment-form">
+                    <!-- Only the comment's author or an admin gets the edit and delete forms -->
+                    <th:block sec:authorize="hasRole('USER')">
+                        <th:block th:if="${comment.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
+                            <div th:replace="~{fragments/modal-edit-comment.html :: modal-edit-comment}"></div>
+                            <div th:replace="~{fragments/modal-delete-comment.html :: modal-delete-comment}"></div>
+                        </th:block>
+                    </th:block>
 
-                                <!--<th:block th:if="${param.articleNotCreated}">
-                                    <div class="alert alert-danger text-center mt-2 mb-3" role="alert">
-                                        <small>Something went wrong! Please try again!</small>
-                                    </div>
-                                </th:block>-->
+                    <th:block th:if="${badCommentEditContent}">
+                        <th:block th:if="${commentId == comment.getId()}">
+                            <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
+                                The field is mandatory.</br>
+                                Comment length must be at least 1 character long.
+                                Please make sure you are entering correct data.
+                            </div>
+                        </th:block>
+                    </th:block>
 
-                                <div class="mb-3 text-start">
-                                    <label for="commentContent" class="form-label m-3">Comment:</label>
-                                    <textarea class="form-control m-auto mw-90"
-                                              id="commentContent"
-                                              name="commentContent"
-                                              rows="5"
-                                              placeholder="Write your comment here..."></textarea>
-                                    <div class="invalid-feedback alert alert-danger mt-2" id="comment-content-alert">
+                    <th:block th:if="${badCommentDeletion}">
+                        <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
+                            Something went wrong. Please try to delete your comment again.
+                        </div>
+                    </th:block>
+                </article>
 
-                                    </div>
-                                    <th:block th:if="${badCommentContent}">
-                                        <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
-                                            The field is mandatory.</br>
-                                            Comment length must be at least 1 character long.
-                                        </div>
-                                    </th:block>
-                                </div>
+                <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+                <th:block th:if="${comments.getTotalPages() > 1}">
+                    <nav th:replace="~{fragments/pagination-article-comments.html :: pagination-article-comments}"></nav>
+                </th:block>
 
-                                <div class="modal-footer justify-content-around border-top mt-3 mb-3">
-                                    <button type="button" class="btn btn-secondary mt-3" onclick="redirectToHome()">
-                                        Go to Home page
-                                    </button>
-                                    <button type="submit" class="btn btn-primary mt-3">Post comment</button>
-                                </div>
-                            </form>
+            </th:block>
 
-                        </article>
+            <div class="sheet" sec:authorize="isAuthenticated()">
+                <form th:method="POST"
+                      th:action="@{/articles/single-article/comment/{articleId}(articleId=${article.id})}"
+                      id="comment-form">
+                    <div class="mb-3 text-start">
+                        <label for="commentContent" class="form-label">Write back</label>
+                        <textarea class="form-control"
+                                  id="commentContent"
+                                  name="commentContent"
+                                  rows="5"
+                                  placeholder="Say hello, ask a question, or add a tip of your own."></textarea>
+                        <div class="invalid-feedback alert alert-danger mt-2" id="comment-content-alert">
+
+                        </div>
+                        <th:block th:if="${badCommentContent}">
+                            <div class="alert alert-danger text-center mt-2 mx-5" role="alert">
+                                The field is mandatory.</br>
+                                Comment length must be at least 1 character long.
+                            </div>
+                        </th:block>
                     </div>
-                </section>
+                    <button type="submit" class="btn btn-primary">Post comment</button>
+                </form>
             </div>
-        </main>
-    </div>
+
+            <p class="text-center" sec:authorize="!isAuthenticated()">
+                <a th:href="@{/users/login}">Sign in</a> to write back.
+            </p>
+        </section>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
@@ -252,8 +191,6 @@
 
 <!-- Works - when entering full screen to exit on mobile or desktop click on the image again -->
 <script th:src="@{/js/enterAndExitFullScreenImage.js}"></script>
-
-<script th:src="@{/js/redirectToHomeButton.js}"></script>
 
 <script th:src="@{/js/validateCommentForm.js}"></script>
 

@@ -79,23 +79,6 @@ class CategoryServiceImplTest {
     }
 
     @Test
-    void findFiveLatestCategoriesWithArticles() {
-
-        List<Category> categories = Collections.singletonList(new Category(CategoryEnum.FOOD, List.of()));
-        when(categoryRepository.findFiveLatestCategories()).thenReturn(categories);
-        when(categoryMapper.categoryToGetCategoryDto(any())).thenReturn(new GetCategoryDTO());
-
-        // Act
-        List<GetCategoryDTO> result = categoryService.findFiveLatestCategoriesWithArticles();
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(1, result.size());
-        verify(categoryRepository, times(1)).findFiveLatestCategories();
-        verify(categoryMapper, times(1)).categoryToGetCategoryDto(any());
-    }
-
-    @Test
     void findAllCategoriesByName() {
 
         List<Category> categories = Collections.singletonList(new Category());

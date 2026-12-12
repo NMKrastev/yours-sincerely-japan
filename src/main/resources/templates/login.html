@@ -9,20 +9,20 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main" id="main-login">
+    <main class="page">
 
-        <main class="site-login">
+            <div class="sheet sheet-narrow letter-form">
 
-            <div class="mt-2 mb-4 pb-2 text-center border-bottom border-3 border-danger-subtle"><h2>Login</h2></div>
+            <h1 class="mb-4">Sign in</h1>
 
-            <form class="mx-auto w-auto h-auto bg-blur needs-validation" id="login-form"
+            <form class="needs-validation" id="login-form"
                   th:action="@{/users/login}" th:method="POST"
                   novalidate>
 
                 <div class="form-group pb-3">
 
-                    <div class="label-holder text-white text-center justify-content-center">
-                        <h3><label for="email">Email:</label></h3>
+                    <div class="label-holder">
+                        <label for="email">Email</label>
                     </div>
                     <input type="text"
                            class="form-control"
@@ -37,8 +37,8 @@
                 </div>
 
                 <div class="form-group">
-                    <div class="label-holder text-white text-center d-flex justify-content-center">
-                        <h3><label for="password">Password:</label></h3>
+                    <div class="label-holder">
+                        <label for="password">Password</label>
                     </div>
                     <input type="password"
                            class="form-control"
@@ -50,7 +50,7 @@
                     </div>
                 </div>
 
-                <div class="form-check text-white mt-3 d-flex justify-content-center gap-2">
+                <div class="form-check mt-3">
                     <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me"/>
                     <label class="form-check-label" for="remember-me">Keep me signed in for 30 days</label>
                 </div>
@@ -74,20 +74,21 @@
                     </div>
                 </th:block>
 
-                <div class="button-holder d-flex justify-content-center">
+                <div class="button-holder">
                     <button type="submit"
-                            class="btn btn-lg btn-primary mt-3 mb-2 border">
-                        Login
+                            class="btn btn-lg btn-primary mt-3">
+                        Sign in
                     </button>
                 </div>
 
-                <p class="text-center mb-0">
-                    <a class="text-white" th:href="@{/users/password/forgot}">Forgot your password?</a>
+                <p class="form-links">
+                    <a th:href="@{/users/password/forgot}">Forgot your password?</a>
                 </p>
+                <p class="form-links mt-2">New here? <a th:href="@{/users/registration}">Create an account</a></p>
 
             </form>
 
-            <div class="d-flex mw-50 justify-content-center align-items-center">
+            <div class="mt-3">
                 <th:block th:if="${param.isRegistered}">
                     <div class="alert alert-success text-center" role="alert">
                         <strong>Thank you for signing up!</strong></br>
@@ -105,7 +106,7 @@
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'link_invalid'}">
                     <div class="alert alert-danger text-center" role="alert">
                         This email change link is invalid, already used or older than 24 hours.</br>
-                        Sign in with your current email and request the change again from My profile.
+                        Sign in with your current email and request the change again from My account.
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'email_taken'}">
@@ -127,8 +128,8 @@
                 </th:block>
             </div>
 
+            </div>
         </main>
-    </div>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
@@ -142,26 +143,5 @@
 
 <script th:src="@{/js/validateLoginForm.js}"></script>
 
-<!--<script>
-    // Example starter JavaScript for disabling form submissions if there are invalid fields
-    (() => {
-        'use strict'
-
-        // Fetch all the forms we want to apply custom Bootstrap validation styles to
-        const forms = document.querySelectorAll('.needs-validation')
-
-        // Loop over them and prevent submission
-        Array.from(forms).forEach(form => {
-            form.addEventListener('submit', event => {
-                if (!form.checkValidity()) {
-                    event.preventDefault()
-                    event.stopPropagation()
-                }
-
-                form.classList.add('was-validated')
-            }, false)
-        })
-    })()
-</script>-->
 </body>
 </html>

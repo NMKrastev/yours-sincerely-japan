@@ -92,6 +92,17 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<GetArticleDTO> findLatestStories() {
+
+        return this.articleRepository
+                .findTop6ByOrderByCreatedOnDesc()
+                .stream()
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<GetArticleDTO> findUserArticles(Pageable pageable, UserDetails principal) {
 
         final User user = this.userService

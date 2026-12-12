@@ -11,92 +11,60 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main">
+    <main>
 
-        <main class="site-content">
-
-            <div class="alert alert-success text-center my-3" role="status" th:if="${param.accountDeleted}">
+        <div class="band-inner pt-4" th:if="${param.accountDeleted}">
+            <div class="alert alert-success text-center mb-0" role="status">
                 Your account and everything you posted have been deleted. Thank you for sharing your Japan with us.
             </div>
+        </div>
 
-            <section th:replace="~{fragments/welcome.html :: welcome}"></section>
+        <section th:replace="~{fragments/home.html :: hero}"></section>
 
-            <div class="mt-2 mb-4 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle"
-                 th:unless="${#lists.isEmpty(categories)}">
-                <h2>Latest stories</h2>
+        <section class="band band-deep">
+            <div class="band-inner">
+
+                <div class="section-heading" th:unless="${#lists.isEmpty(stories)}">
+                    <h2>Just arrived</h2>
+                    <a class="fw-bold" th:href="@{/categories/all}">All stories</a>
+                </div>
+
+                <div class="story-grid">
+                    <th:block th:each="article : ${stories}">
+                        <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+                    </th:block>
+                </div>
+
+                <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+                <th:block th:if="${#lists.isEmpty(stories)}">
+                    <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories yet', text='Yours could be the very first. A trip, a tip, a favourite place or a dream: every story starts here.')}"></div>
+                </th:block>
             </div>
+        </section>
 
-            <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
-            <th:block th:if="${#lists.isEmpty(categories)}">
-                <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories yet', text='Yours could be the very first. A trip, a tip, a favourite place or a dream: every story starts here.')}"></div>
-            </th:block>
-
-            <div class="main-section-content">
-
-                <section class="section-category" th:each="category: ${categories}" th:object="${category}">
-
-                    <div class="section-title">
-                        <h3><th:block th:text="*{#strings.capitalize(#strings.toLowerCase(name))}"></th:block></h3>
-                        <th:block th:if="${#authorization.expression('hasRole(''USER'')')}">
-                            <a href="#"
-                               class="text-decoration-none"
-                               data-bs-toggle="modal"
-                               data-bs-target="#createNewPost"
-                               th:data-val="*{#strings.toLowerCase(name)}">
-                                <div class="icon new-post">
-                                    <div class="tooltip">New article</div>
-                                    <i class="fa-solid fa-plus"></i>
-                                </div>
-                            </a>
-                        </th:block>
-                    </div>
-
-                    <div class="article-container">
-                        <th:block th:if="${!category.getArticles().isEmpty() || category.getArticles() != null}">
-                            <article th:each="article : ${category.articles}" th:object="${article}">
-                                <h5 class="article-title pt-2">
-                                    <a th:href="@{/articles/single-article/{id}(id=${article.id})}">
-                                        <th:block th:text="*{title}"></th:block>
-                                    </a>
-                                </h5>
-                                <div class="person-info">
-                                    <div class="ratio ratio-1x1 rounded-circle overflow-hidden" th:if="*{user.profilePicture != null}">
-                                        <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
-                                             th:alt="*{user.fullName}" class="card-img-top img-cover"/>
-                                    </div>
-                                    <p class="posted-by">Posted by
-                                        <th:block th:text="${article.user.fullName}"></th:block> ·
-                                        <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
-                                </div>
-                                <div class="article-content">
-                                    <div class="article-text">
-                                        <p>
-                                            <th:block th:text="${#strings.abbreviate(article.content, 150)}"></th:block>
-                                            <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
-                                        </p>
-                                        <th:block th:if="*{!pictures.isEmpty()}">
-                                        <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=*{pictures[0].id})}"
-                                             th:alt="*{pictures[0].name}" class="article-img"/>
-                                        </th:block>
-                                    </div>
-                                </div>
-                            </article>
-                        </th:block>
-                    </div>
-                </section>
-
+        <section class="band" th:unless="${#lists.isEmpty(allCategoriesNames)}">
+            <div class="band-inner">
+                <div class="section-heading">
+                    <h2>Pick a stamp</h2>
+                </div>
+                <ul class="category-stamps">
+                    <li th:each="category : ${allCategoriesNames}">
+                        <a th:href="@{/categories/{category}(category=${#strings.toLowerCase(category.name)})}">
+                            <span th:replace="~{fragments/story-card.html :: stamp(${category.name}, 'stamp-large')}"></span>
+                            <span th:text="${#strings.capitalize(#strings.toLowerCase(category.name))}"></span>
+                        </a>
+                    </li>
+                </ul>
             </div>
-        </main>
-    </div>
+        </section>
+
+        <section th:replace="~{fragments/home.html :: first-lines}"></section>
+
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
-
-<!-- Only signed-in users can post; rendering it for visitors would also give them a session for its CSRF token -->
-<th:block sec:authorize="hasRole('USER')">
-    <div th:replace="~{fragments/modal-new-article.html :: modal-new-article}"></div>
-</th:block>
 
 </body>
 </html>

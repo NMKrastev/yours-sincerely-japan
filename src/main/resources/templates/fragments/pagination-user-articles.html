@@ -6,17 +6,17 @@
 </head>
 <body>
 
-<nav aria-label="Page navigation example" th:fragment="pagination-user-articles">
+<nav class="mt-5" aria-label="Pages" th:fragment="pagination-user-articles">
     <ul class="pagination justify-content-center">
         <li class="page-item" th:classappend="${userArticles.isFirst()} ? 'disabled' : ''">
             <a th:unless="${userArticles.isFirst()}" class="page-link"
-               th:href="@{/users/articles(page=0)}"><i class="fa-solid fa-angles-left"></i></a>
-            <a th:if="${userArticles.isFirst()}" class="page-link" href="#"><i class="fa-solid fa-angles-left"></i></a>
+               th:href="@{/users/articles(page=0)}"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
+            <a th:if="${userArticles.isFirst()}" class="page-link" href="#"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
         </li>
         <li class="page-item" th:classappend="${userArticles.hasPrevious()} ? '' : 'disabled'">
             <a th:if="${userArticles.hasPrevious()}" class="page-link"
-               th:href="@{/users/articles(page=${userArticles.getNumber() - 1})}"><i class="fa-solid fa-angle-left"></i></a>
-            <a th:unless="${userArticles.hasPrevious()}" class="page-link" href="#"><i class="fa-solid fa-angle-left"></i></a>
+               th:href="@{/users/articles(page=${userArticles.getNumber() - 1})}"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
+            <a th:unless="${userArticles.hasPrevious()}" class="page-link" href="#"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
         </li>
         <th:block th:each="pageNumber : ${#numbers.sequence(1, userArticles.getTotalPages())}">
             <li class="page-item" th:classappend="${pageNumber == userArticles.getNumber() + 1} ? 'active' : ''">
@@ -25,13 +25,13 @@
         </th:block>
         <li class="page-item" th:classappend="${userArticles.hasNext()} ? '' : 'disabled'">
             <a th:if="${userArticles.hasNext()}" class="page-link"
-               th:href="@{/users/articles(page=${userArticles.getNumber() + 1})}"><i class="fa-solid fa-angle-right"></i></a>
-            <a th:unless="${userArticles.hasNext()}" class="page-link" href="#"><i class="fa-solid fa-angle-right"></i></a>
+               th:href="@{/users/articles(page=${userArticles.getNumber() + 1})}"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
+            <a th:unless="${userArticles.hasNext()}" class="page-link" href="#"><i class="fa-solid fa-angle-right" aria-hidden="true"></i><span class="visually-hidden">Next page</span></a>
         </li>
         <li class="page-item" th:classappend="${userArticles.isLast()} ? 'disabled' : ''">
             <a th:unless="${userArticles.isLast()}" class="page-link"
-               th:href="@{/users/articles(page=${userArticles.getTotalPages() - 1})}"><i class="fa-solid fa-angles-right"></i></a>
-            <a th:if="${userArticles.isLast()}" class="page-link" href="#"><i class="fa-solid fa-angles-right"></i></a>
+               th:href="@{/users/articles(page=${userArticles.getTotalPages() - 1})}"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
+            <a th:if="${userArticles.isLast()}" class="page-link" href="#"><i class="fa-solid fa-angles-right" aria-hidden="true"></i><span class="visually-hidden">Last page</span></a>
         </li>
     </ul>
 </nav>

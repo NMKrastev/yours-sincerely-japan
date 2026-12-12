@@ -8,25 +8,12 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main-news">
-        <main class="news-site-content">
-            <div class="mt-2 mb-4 pb-2 border-bottom border-3 border-danger-subtle">
-                <h2 class="fst-italic">Latest news from Japan</h2>
-            </div>
-
-            <div class="news-main-section-content">
-
-                <section class="news-section-category">
-
-                    <div id="news-article-container" class="article-container">
-
-
-                    </div>
-                </section>
-            </div>
-
-        </main>
-    </div>
+    <main class="page">
+        <div class="page-title">
+            <h1>Latest news from Japan</h1>
+        </div>
+        <div id="news-article-container" class="story-grid news-list"></div>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

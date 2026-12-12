@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title='All categories')}"></head>
+<head th:replace="~{fragments/head.html :: head(title='All stories')}"></head>
 
 <body>
 
@@ -10,80 +10,40 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main">
+    <main class="page">
 
-        <main class="site-content">
+        <div class="page-title">
+            <h1>All stories</h1>
+        </div>
 
-            <div class="main-section-content" id="main-categories">
+        <section class="mb-5" th:each="category : ${allCategories}">
 
-                <div class="mt-2 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle"><h2>All categories</h2>
-                </div>
-
-                <nav th:replace="~{fragments/pagination-all-categories.html :: pagination-all-categories}"></nav>
-
-                <section class="section-category" id="section-categories" th:each="category, categoryStat : ${allCategories}" th:object="${category}">
-
-                    <div class="section-title">
-                        <h3><th:block th:text="*{#strings.capitalize(#strings.toLowerCase(name))}"></th:block></h3>
-                        <th:block th:if="${#authorization.expression('hasRole(''USER'')')}">
-                            <a href="#"
-                               class="text-decoration-none"
-                               data-bs-toggle="modal"
-                               data-bs-target="#createNewPost"
-                               th:data-val="*{#strings.toLowerCase(name)}">
-                                <div class="icon new-post">
-                                    <div class="tooltip">New article</div>
-                                    <i class="fa-solid fa-plus"></i>
-                                </div>
-                            </a>
-                        </th:block>
-                    </div>
-
-                    <div class="article-container" id="article-container-categories">
-
-                        <p class="category-empty" th:if="${#lists.isEmpty(category.articles)}">
-                            No stories yet.
-                            <a sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Be the first to write one.</a>
-                            <a sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and be the first to write one.</a>
-                        </p>
-
-                        <article th:each="article : ${category.articles}" th:object="${article}">
-                            <h4 class="article-title">
-                                <a th:href="@{/articles/single-article/{id}(id=${article.id})}">
-                                    <th:block th:text="*{title}"></th:block>
-                                </a>
-                            </h4>
-                            <div class="person-info">
-                                <div class="ratio ratio-1x1 rounded-circle overflow-hidden" th:if="*{user.profilePicture != null}">
-                                    <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
-                                         th:alt="*{user.fullName}" class="card-img-top img-cover"/>
-                                </div>
-                                <p class="posted-by">Posted by:
-                                    <th:block th:text="${article.user.fullName}"></th:block> on
-                                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
-                            </div>
-                            <div class="article-content">
-                                <div class="article-text">
-                                    <p>
-                                        <th:block th:text="${#strings.abbreviate(article.content, 150)}"></th:block>
-                                        <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
-                                    </p>
-                                    <th:block th:if="*{!pictures.isEmpty()}">
-                                        <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=*{pictures[0].id})}"
-                                             th:alt="*{pictures[0].name}" class="article-img"/>
-                                    </th:block>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                    <div th:classappend="${categoryStat.index != allCategories.getContent().size() - 1} ? 'border-bottom border-2 border-danger-subtle' : ''"></div>
-                </section>
-
-                <nav th:replace="~{fragments/pagination-all-categories.html :: pagination-all-categories}"></nav>
-
+            <div class="section-heading align-items-center">
+                <h2><a class="text-reset text-decoration-none" th:href="@{/categories/{category}(category=${#strings.toLowerCase(category.name)})}"
+                       th:text="${#strings.capitalize(#strings.toLowerCase(category.name))}"></a></h2>
+                <button type="button" class="btn btn-sm btn-paper" sec:authorize="hasRole('USER')"
+                        data-bs-toggle="modal" data-bs-target="#createNewPost"
+                        th:data-val="${#strings.toLowerCase(category.name)}">Write in this category</button>
             </div>
-        </main>
-    </div>
+
+            <p th:if="${#lists.isEmpty(category.articles)}">
+                No stories yet.
+                <a sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Be the first to write one.</a>
+                <a sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and be the first to write one.</a>
+            </p>
+
+            <div class="story-grid">
+                <th:block th:each="article : ${category.articles}">
+                    <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+                </th:block>
+            </div>
+        </section>
+
+        <th:block th:if="${allCategories.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-all-categories.html :: pagination-all-categories}"></nav>
+        </th:block>
+
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

@@ -11,79 +11,31 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main">
+    <main class="page">
 
-        <main class="site-content">
+        <div class="page-title">
+            <h1 th:text="${#strings.capitalize(#strings.toLowerCase(categoryName))}"></h1>
+            <button type="button" class="btn  btn-primary" sec:authorize="hasRole('USER')"
+                        data-bs-toggle="modal" data-bs-target="#createNewPost"
+                        th:data-val="${#strings.toLowerCase(categoryName)}">Write in this category</button>
+        </div>
 
-            <div class="main-section-content" id="main-categories">
+        <div class="story-grid">
+            <th:block th:each="article : ${allArticlesFromCategory}">
+                <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+            </th:block>
+        </div>
 
-                <div class="section-title mt-2 fst-italic pb-2 justify-content-center border-bottom border-3 border-danger-subtle" id="section-title-category">
-                    <h2 class="category-name"><th:block th:text="*{#strings.capitalize(#strings.toLowerCase(categoryName))}"></th:block></h2>
-                    <th:block th:if="${#authorization.expression('hasRole(''USER'')')}">
-                        <a href="#" class="text-decoration-none"
-                           data-bs-toggle="modal"
-                           data-bs-target="#createNewPost"
-                           th:data-val="*{#strings.toLowerCase(categoryName)}">
-                            <div class="icon new-post">
-                                <div class="tooltip">New article</div>
-                                <i class="fa-solid fa-plus"></i>
-                            </div>
-                        </a>
-                    </th:block>
-                </div>
+        <!--/* th:replace runs before th:if, so the conditions sit on wrappers. */-->
+        <th:block th:if="${allArticlesFromCategory.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
+        </th:block>
 
-                <th:block th:if="${!#lists.isEmpty(allArticlesFromCategory.getContent())}">
-                    <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
-                </th:block>
+        <th:block th:if="${#lists.isEmpty(allArticlesFromCategory.getContent())}">
+            <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories here yet', text='This category is waiting for its first story. Will it be yours?')}"></div>
+        </th:block>
 
-                <section class="section-category" id="section-categories">
-
-                    <div class="article-container" id="article-container-categories">
-
-                        <article th:each="article : ${allArticlesFromCategory}" th:object="${article}">
-                            <h4 class="article-title">
-                                <a th:href="@{/articles/single-article/{id}(id=${article.id})}">
-                                    <th:block th:text="*{title}"></th:block>
-                                </a>
-                            </h4>
-                            <div class="person-info">
-                                <div class="ratio ratio-1x1 rounded-circle overflow-hidden" th:if="*{user.profilePicture != null}">
-                                    <img loading="lazy" th:src="@{/media/profiles/{id}/small(id=*{user.profilePicture.id})}"
-                                         th:alt="*{user.fullName}" class="card-img-top img-cover"/>
-                                </div>
-                                <p class="posted-by">Posted by:
-                                    <th:block th:text="${article.user.fullName}"></th:block> on
-                                    <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time></p>
-                            </div>
-                            <div class="article-content">
-                                <div class="article-text">
-                                    <p>
-                                        <th:block th:text="${#strings.abbreviate(article.content, 150)}"></th:block>
-                                        <a th:href="@{/articles/single-article/{id}(id=${article.id})}">...read more</a>
-                                    </p>
-                                    <th:block th:if="*{!pictures.isEmpty()}">
-                                        <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=*{pictures[0].id})}"
-                                             th:alt="*{pictures[0].name}" class="article-img"/>
-                                    </th:block>
-                                </div>
-                            </div>
-                        </article>
-
-                    </div>
-                </section>
-
-                <th:block th:if="${!#lists.isEmpty(allArticlesFromCategory.getContent())}">
-                    <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
-                </th:block>
-
-                <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
-                <th:block th:if="${#lists.isEmpty(allArticlesFromCategory.getContent())}">
-                    <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories here yet', text='This category is waiting for its first story. Will it be yours?')}"></div>
-                </th:block>
-
-            </div>
-        </main>
-    </div>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

@@ -1,0 +1,260 @@
+/* Text, the page frame, and the pieces every page shares. */
+body {
+    overflow-wrap: break-word;
+}
+
+h1, h2, h3, h4, h5 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--navy);
+    outline-offset: 3px;
+}
+
+.site {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* The area between header and footer. */
+.page {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4.5rem;
+}
+
+.page-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.page-title h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+}
+
+.section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.section-heading h2 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+}
+
+/* A sheet of letter paper. */
+.sheet {
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.sheet-narrow {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto;
+}
+
+.sheet-reading {
+    width: 100%;
+    max-width: 50rem;
+    margin: 0 auto;
+}
+
+.btn {
+    --bs-btn-font-weight: 700;
+    --bs-btn-padding-x: 1.4rem;
+    --bs-btn-padding-y: 0.7rem;
+    --bs-btn-border-radius: var(--radius);
+    --bs-btn-border-width: 0;
+}
+
+.btn-sm {
+    --bs-btn-padding-x: 1rem;
+    --bs-btn-padding-y: 0.55rem;
+    --bs-btn-border-radius: var(--radius);
+}
+
+.btn-lg {
+    --bs-btn-padding-x: 1.75rem;
+    --bs-btn-padding-y: 0.85rem;
+    --bs-btn-font-size: 1.0625rem;
+    --bs-btn-border-radius: var(--radius);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--red);
+    --bs-btn-hover-bg: var(--red-dark);
+    --bs-btn-active-bg: var(--red-dark);
+    --bs-btn-disabled-bg: var(--red);
+    --bs-btn-focus-shadow-rgb: 36, 64, 122;
+}
+
+.btn-navy {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--navy);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--ink);
+}
+
+.btn-paper {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--paper);
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--sky-deep);
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--sky-deep);
+}
+
+.btn-soft {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--sky);
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--sky-deep);
+    --bs-btn-active-color: var(--ink);
+    --bs-btn-active-bg: var(--sky-deep);
+}
+
+/* Deleting something: outlined, so it never competes with the page's main button. */
+.btn-danger {
+    --bs-btn-border-width: 2px;
+    --bs-btn-color: var(--red);
+    --bs-btn-bg: var(--paper);
+    --bs-btn-border-color: var(--red);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--red);
+    --bs-btn-hover-border-color: var(--red);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--red-dark);
+    --bs-btn-active-border-color: var(--red-dark);
+}
+
+.form-control {
+    padding: 0.7rem 0.85rem;
+    font-size: 1.0625rem;
+    color: var(--ink);
+    background-color: var(--paper);
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+}
+
+/* Bootstrap fills these with the page's colour; here they sit on white paper. */
+.form-select,
+.form-check-input:not(:checked) {
+    background-color: var(--paper);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(36, 64, 122, 0.25);
+}
+
+.form-control::placeholder {
+    color: #5f6d88;
+}
+
+.form-label,
+.label-holder label {
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+}
+
+.form-check-input {
+    width: 1.25em;
+    height: 1.25em;
+    margin-top: 0.15em;
+    border-color: var(--field-line);
+}
+
+.form-check-input:checked {
+    background-color: var(--red);
+    border-color: var(--red);
+}
+
+.form-check-label {
+    margin-left: 0.35rem;
+}
+
+.required-asterisk {
+    color: var(--red);
+}
+
+.modal-content {
+    background: var(--paper);
+    border: 0;
+    border-radius: var(--radius);
+}
+
+.page-link {
+    min-width: 2.75rem;
+    padding: 0.6rem 0.8rem;
+    text-align: center;
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+.page-link:hover {
+    color: var(--ink);
+    background: var(--sky-deep);
+    border-color: var(--line);
+}
+
+.page-item.active .page-link {
+    background: var(--navy);
+    border-color: var(--navy);
+}
+
+.empty-state {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+}
+
+.empty-state .stamp {
+    margin: 0 auto 1.25rem;
+}
+
+.empty-state-title {
+    font-size: 1.7rem;
+}
+
+.empty-state-text {
+    max-width: 28rem;
+    margin: 0 auto 1.5rem;
+}
+
+.grecaptcha-badge {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

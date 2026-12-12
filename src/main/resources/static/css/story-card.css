@@ -1,0 +1,166 @@
+/* A story in a list: a postcard with a photo (or a handwritten note), and its category's stamp. */
+.story-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1.75rem;
+}
+
+.story-card {
+    position: relative; /* the title's link covers the whole card */
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 0.9rem;
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+    transition: transform 0.18s ease;
+}
+
+.story-card:hover {
+    transform: translateY(-3px) rotate(-0.4deg);
+}
+
+.story-card:focus-within {
+    outline: 3px solid var(--navy);
+    outline-offset: 3px;
+}
+
+.story-card-photo {
+    display: block;
+    width: 100%;
+    height: 14.5rem;
+    object-fit: cover;
+    background: var(--sky);
+}
+
+/* No photo: the story's first words, on ruled paper. */
+.story-card-note {
+    flex: 1 0 auto;
+    min-height: 14.5rem;
+    margin: 0;
+    padding: 0.35rem 1rem;
+    overflow: hidden;
+    font-family: var(--font-pen);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 2.25rem;
+    color: var(--navy);
+    background: repeating-linear-gradient(var(--paper) 0 calc(2.25rem - 1px), var(--sky-deep) calc(2.25rem - 1px) 2.25rem);
+    background-position-y: 0.35rem;
+}
+
+.story-card-body {
+    display: flex;
+    flex: 1;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.story-card-note + .story-card-body {
+    flex: none;
+}
+
+.story-card-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.story-card-title {
+    margin: 0;
+    font-size: 1.45rem;
+}
+
+.story-card-title a {
+    color: var(--ink);
+    text-decoration: none;
+    outline: 0;
+}
+
+.story-card-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.story-card:hover .story-card-title a {
+    color: var(--red);
+}
+
+.story-card-excerpt {
+    margin: 0;
+    color: var(--ink-soft);
+}
+
+.story-card-from {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: auto 0 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.avatar {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* ---------- Postage stamps ---------- */
+
+.stamp {
+    --stamp-color: var(--red);
+    --edge: var(--sky-deep);
+    box-sizing: border-box;
+    flex: none;
+    display: block;
+    width: 3.75rem;
+    height: 4.5rem;
+    padding: 0.4rem;
+    /* The perforated edge: a row of half-holes all round. */
+    background:
+            radial-gradient(circle at 50% 50%, var(--edge) 2.2px, transparent 2.6px) -3.75px -3.75px / 7.5px 7.5px,
+            var(--paper);
+}
+
+.stamp-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    writing-mode: vertical-rl; /* Japanese words read downwards on a stamp */
+    color: #fff;
+    background: var(--stamp-color);
+}
+
+.stamp-large {
+    width: 6rem;
+    height: 7.5rem;
+    padding: 0.45rem;
+}
+
+.stamp-large .stamp-face {
+    font-size: 1.75rem;
+}
+
+.stamp-travel,
+.stamp-default { --stamp-color: var(--red); }
+.stamp-food { --stamp-color: #a84a1f; }
+.stamp-guides { --stamp-color: var(--navy); }
+.stamp-tips { --stamp-color: #236179; }
+.stamp-life { --stamp-color: #7a3f6d; }
+.stamp-cars { --stamp-color: #4b5568; }
+.stamp-work { --stamp-color: #66512f; }

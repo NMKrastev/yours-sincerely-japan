@@ -9,15 +9,17 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="m-5 justify-content-start">
+    <main class="page">
+        <div class="page-title"><h1>All users</h1></div>
+        <div class="admin-table">
 
-    <table class="table align-items-center table-striped table-dark border-4 border-danger-subtle">
+    <table class="table">
         <thead>
         <tr>
             <th scope="col">#</th>
             <th scope="col">Id</th>
-            <th scope="col">First</th>
-            <th scope="col">Last</th>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
             <th scope="col">Roles</th>
             <th scope="col">Is enabled</th>
             <th scope="col">Edit user</th>
@@ -47,7 +49,7 @@
             </td>
             <td>
                 <form th:action="@{/admin/users/edit/{id}(id=${user.id})}" th:method="GET">
-                    <button type="submit" class="btn btn-sm btn-warning">
+                    <button type="submit" class="btn btn-sm btn-soft">
                         Edit user
                     </button>
                 </form>
@@ -61,8 +63,8 @@
         </tr>
         </tbody>
     </table>
-
-    </div>
+        </div>
+    </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 

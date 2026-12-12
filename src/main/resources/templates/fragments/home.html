@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* The home page's opening: what the site is and how to take part. */-->
+<section class="band home-hero" th:fragment="hero">
+    <div class="band-inner">
+        <div class="home-hero-text">
+            <h1>Write home about Japan</h1>
+            <p class="home-hero-lead">
+                Been there, or dreaming of going? Every story here is a letter:
+                a trip, a tip, or the place you long to see one day.
+            </p>
+            <div class="home-hero-actions">
+                <a class="btn btn-lg btn-primary" sec:authorize="hasRole('USER')" th:href="@{/articles/new}">Write your story</a>
+                <a class="btn btn-lg btn-primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share your story</a>
+                <a class="btn btn-lg btn-paper" th:href="@{/categories/all}">Read the stories</a>
+            </div>
+        </div>
+        <div class="postcard">
+            <img class="postcard-photo" src="/images/postcard-kyoto.jpg" width="1300" height="867"
+                 alt="A pagoda above Kyoto at dusk, with red autumn trees"/>
+            <div class="postcard-foot">
+                <span class="postcard-words">Wish you were here. Kyoto, November</span>
+                <span class="postcard-marks" aria-hidden="true">
+                    <svg class="postmark" viewBox="0 0 120 120">
+                        <g fill="none" stroke="currentColor" stroke-width="2.5">
+                            <circle cx="60" cy="60" r="54"></circle>
+                            <circle cx="60" cy="60" r="38"></circle>
+                            <path d="M22 52H98M22 70H98"></path>
+                        </g>
+                        <g fill="currentColor" text-anchor="middle" font-size="12" font-weight="700">
+                            <text x="60" y="43">KYOTO</text>
+                            <text x="60" y="66">12 NOV</text>
+                            <text x="60" y="87">日本</text>
+                        </g>
+                    </svg>
+                    <span class="stamp stamp-large stamp-default"><span class="stamp-face" lang="ja">京都</span></span>
+                </span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!--/* First lines to start from. */-->
+<section class="band band-paper first-lines" th:fragment="first-lines">
+    <div class="band-inner">
+        <div class="first-lines-text">
+            <h2>Not sure what to write?</h2>
+            <p>Pick a first line and keep going. A few sentences and a photo are plenty.</p>
+        </div>
+        <ul th:with="start=${#authorization.expression('hasRole(''USER'')') ? '/articles/new' : '/users/registration'}">
+            <li><a th:href="@{${start}}">The best meal you had in Japan</a></li>
+            <li><a th:href="@{${start}}">A place that surprised you</a></li>
+            <li><a th:href="@{${start}}">One thing you wish you'd known before going</a></li>
+            <li><a th:href="@{${start}}">The place you dream of seeing</a></li>
+        </ul>
+    </div>
+</section>
+
+</body>
+</html>

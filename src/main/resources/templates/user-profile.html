@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title='My profile', noindex=true)}"></head>
+<head th:replace="~{fragments/head.html :: head(title='My account', noindex=true)}"></head>
 
 <body th:object="${userDTO}">
 
@@ -11,28 +11,24 @@
 
     <header th:replace="~{fragments/header.html :: header}"></header>
 
-    <div class="main">
+    <main class="page">
 
-        <main class="site-content" id="main-profile">
-
-            <div class="mt-2 pb-2 text-center fst-italic border-bottom border-3 border-danger-subtle" id="main-categories">
-                <h2>My Profile</h2>
+            <div class="page-title">
+                <h1>My account</h1>
             </div>
 
             <th:block th:if="*{email.equals(#authentication.name)}">
 
-                <div class="main-section-content" id="main-profile-section">
+                <div class="profile-grid">
 
                    <section class="profile-section">
-                       <h5>
-                           Name:
-                       </h5>
-                       <div class="container d-flex justify-content-between align-items-center">
+                       <h2>Name</h2>
+                       <div class="profile-row">
                            <p th:text="*{fullName}"></p>
-                           <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#editUserFullName">Edit name</a>
+                           <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserFullName">Edit name</button>
                        </div>
                        <th:block th:if="${badNameData}">
-                           <div class="alert alert-danger mx-3">
+                           <div class="alert alert-danger">
                                <small>
                                    Please, provide correct data for your name.
                                </small>
@@ -41,70 +37,61 @@
                    </section>
 
                     <section class="profile-section">
-                        <h5>
-                            Email:
-                        </h5>
-                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                        <h2>Email</h2>
+                        <div class="profile-row">
                             <p th:text="*{email}"></p>
-                            <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#editUserEmail">Edit email</a>
+                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserEmail">Edit email</button>
                         </div>
-                        <div class="alert alert-info mx-3" th:if="${userDTO.pendingEmail != null and emailChangeStatus == null}">
+                        <div class="alert alert-info" th:if="${userDTO.pendingEmail != null and emailChangeStatus == null}">
                             <small>
                                 Waiting for you to confirm <strong th:text="*{pendingEmail}">new address</strong>:
                                 open the link we sent there. Until then, keep signing in with your current email.
                             </small>
                         </div>
                         <th:block th:switch="${emailChangeStatus}">
-                            <div class="alert alert-success mx-3" th:case="'SENT'">
+                            <div class="alert alert-success" th:case="'SENT'">
                                 <small>
                                     We sent a confirmation link to <strong th:text="*{pendingEmail}">new address</strong>.
                                     Your email changes once you open it (within 24 hours). Check the spam folder if it doesn't arrive.
                                 </small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your email was not changed.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'INVALID_EMAIL'">
+                            <div class="alert alert-danger" th:case="'INVALID_EMAIL'">
                                 <small>Please enter a valid email address.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'SAME_EMAIL'">
+                            <div class="alert alert-danger" th:case="'SAME_EMAIL'">
                                 <small>That is already your email address.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'EMAIL_TAKEN'">
+                            <div class="alert alert-danger" th:case="'EMAIL_TAKEN'">
                                 <small>That email address is already used by another account. Please use a different one.</small>
                             </div>
                         </th:block>
                     </section>
 
                     <section class="profile-section">
-                        <h5>
-                            Profile picture:
-                        </h5>
-                        <div class="container-fluid d-flex justify-content-between align-items-center">
-                            <div class="in-profile ratio ratio-1x1 rounded-circle overflow-hidden"
-                                 th:if="*{profilePicture != null}">
-                                <img th:src="@{/media/profiles/{id}(id=*{profilePicture.id})}"
-                                     th:alt="*{fullName}" class="card-img-top img-cover">
-                            </div>
-                            <div class="in-profile ratio ratio-1x1 rounded-circle overflow-hidden"
-                                 th:unless="*{profilePicture != null}">
-                                <img th:src="@{/images/blank-profile-picture.webp}">
-                            </div>
+                        <h2>Profile picture</h2>
+                        <div class="profile-row">
+                            <img class="avatar" th:if="*{profilePicture != null}"
+                                 th:src="@{/media/profiles/{id}/small(id=*{profilePicture.id})}" alt=""/>
+                            <img class="avatar" th:unless="*{profilePicture != null}"
+                                 th:src="@{/images/blank-profile-picture.webp}" alt=""/>
                             <th:block th:if="*{profilePicture != null}">
-                                <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#deleteProfilePictureModal">Delete picture</a>
+                                <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#deleteProfilePictureModal">Delete picture</button>
                             </th:block>
 
-                            <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#editUserProfilePicture">Add/Change picture</a>
+                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserProfilePicture">Add/Change picture</button>
                         </div>
                         <th:block th:if="${badProfilePictureData}">
-                            <div class="alert alert-danger mx-3 mt-2">
+                            <div class="alert alert-danger">
                                 <small>
                                     Please attach profile picture.
                                 </small>
                             </div>
                         </th:block>
                         <th:block th:if="${badProfilePictureDelete}">
-                            <div class="alert alert-danger mx-3 mt-2">
+                            <div class="alert alert-danger">
                                 <small>
                                     Your profile picture was not deleted. Please, try again later.
                                 </small>
@@ -113,27 +100,25 @@
                     </section>
 
                     <section class="profile-section">
-                        <h5>
-                            Password:
-                        </h5>
-                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                        <h2>Password</h2>
+                        <div class="profile-row">
                             <p>********</p>
-                            <a href="#" class="open-profile-modal" data-bs-toggle="modal" data-bs-target="#editUserPassword">Change password</a>
+                            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#editUserPassword">Change password</button>
                         </div>
                         <th:block th:switch="${passwordChangeStatus}">
-                            <div class="alert alert-success mx-3" th:case="'CHANGED'">
+                            <div class="alert alert-success" th:case="'CHANGED'">
                                 <small>Your password was changed. Any other devices were signed out.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your password was not changed.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'MISMATCH'">
+                            <div class="alert alert-danger" th:case="'MISMATCH'">
                                 <small>The new passwords didn't match. Please type the same new password twice.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'SAME_AS_CURRENT'">
+                            <div class="alert alert-danger" th:case="'SAME_AS_CURRENT'">
                                 <small>The new password is the same as your current one.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'TOO_WEAK'">
+                            <div class="alert alert-danger" th:case="'TOO_WEAK'">
                                 <small>
                                     The new password must be 8–20 characters long and contain a lower case letter,
                                     an upper case letter, a number and one of ! @ # % &amp; $ *.
@@ -143,25 +128,23 @@
                     </section>
 
                     <section class="profile-section" id="your-data">
-                        <h5>
-                            Your data:
-                        </h5>
-                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                        <h2>Your data</h2>
+                        <div class="profile-row">
                             <p>Your account, stories and comments as a file.</p>
-                            <a th:href="@{/users/profile/export}" class="open-profile-modal" download>Download my data</a>
+                            <a th:href="@{/users/profile/export}" class="btn btn-sm btn-soft" download>Download my data</a>
                         </div>
-                        <div class="container-fluid d-flex justify-content-between align-items-center">
+                        <div class="profile-row">
                             <p>Delete your account and everything you've posted.</p>
-                            <a href="#" class="open-profile-modal text-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete my account</a>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete my account</button>
                         </div>
                         <th:block th:switch="${accountDeletionStatus}">
-                            <div class="alert alert-danger mx-3" th:case="'WRONG_PASSWORD'">
+                            <div class="alert alert-danger" th:case="'WRONG_PASSWORD'">
                                 <small>Your password was not correct, so your account was not deleted.</small>
                             </div>
-                            <div class="alert alert-danger mx-3" th:case="'NOT_CONFIRMED'">
+                            <div class="alert alert-danger" th:case="'NOT_CONFIRMED'">
                                 <small>Please tick the box to confirm, so we know you really mean it.</small>
                             </div>
-                            <div class="alert alert-warning mx-3" th:case="'ADMIN_CANNOT_DELETE_SELF'">
+                            <div class="alert alert-warning" th:case="'ADMIN_CANNOT_DELETE_SELF'">
                                 <small>Admin accounts can't delete themselves. Ask another admin to remove your admin role first.</small>
                             </div>
                         </th:block>
@@ -170,7 +153,6 @@
                 </div>
             </th:block>
         </main>
-    </div>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
