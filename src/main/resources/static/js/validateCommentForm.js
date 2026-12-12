@@ -1,33 +1,14 @@
-function validateCommentForm(event) {
+// An empty comment, new or edited, isn't sent: the form says so and puts the cursor back.
+document.querySelectorAll('.comment-form').forEach(form => {
+    const words = form.querySelector('textarea');
 
-    let isValid = true;
-
-    let commentContentInput = document.getElementById('commentContent');
-    let commentContentValue = commentContentInput.value.trim();
-    let commentContentAlert = document.getElementById('comment-content-alert');
-    let commentContentError = document.getElementById('comment-content-error');
-
-    if (!commentContentError) {
-        commentContentError = document.createElement('small');
-        commentContentError.setAttribute('id', 'comment-content-error');
-    }
-
-    commentContentInput.classList.remove('is-invalid');
-    commentContentAlert.innerHTML = '';
-
-    if (commentContentValue.length < 1) {
-        isValid = false;
-        commentContentError.textContent = 'Comment length must be at least 1 character long.';
-        commentContentInput.classList.add('is-invalid');
-        commentContentAlert.appendChild(commentContentError);
-        event.preventDefault();
-    }
-
-    if (isValid) {
-        return true;
-    }
-
-    event.preventDefault();
-}
-
-document.getElementById('comment-form')?.addEventListener('submit', validateCommentForm);
+    form.addEventListener('submit', event => {
+        const empty = words.value.trim() === '';
+        words.classList.toggle('is-invalid', empty);
+        words.toggleAttribute('aria-invalid', empty);
+        if (empty) {
+            event.preventDefault();
+            words.focus();
+        }
+    });
+});

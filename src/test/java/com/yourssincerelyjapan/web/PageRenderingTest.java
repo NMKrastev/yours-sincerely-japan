@@ -508,7 +508,56 @@ class PageRenderingTest {
 
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1")));
+                .andExpect(content().string(containsString("/articles/single-article/" + this.travelArticle.getId() + "?page=1#comments\"")))
+                .andExpect(content().string(containsString("Comments (7)")));
+    }
+
+    @Test
+    void storyPageOffersOtherStoriesButNotItself() throws Exception {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final Article another = saveArticle("Another trip " + suffix, CategoryEnum.TRAVEL);
+
+        final String html = this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        final String more = html.substring(html.indexOf("more-stories-heading"));
+        assertThat(more).contains(another.getTitle()).doesNotContain(this.travelTitle);
+        assertThat(more.split("class=\"story-card\"", -1).length - 1).isBetween(1, 3);
+    }
+
+    @Test
+    void storyWithoutCommentsInvitesTheFirstOne() throws Exception {
+        final Article quiet = saveArticle("Quiet story", CategoryEnum.LIFE);
+
+        this.mockMvc.perform(get("/articles/single-article/" + quiet.getId()))
+                .andExpect(content().string(containsString("No comments yet")));
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(not(containsString("No comments yet"))));
+    }
+
+    @Test
+    void commentsAreCheckedAndTheReaderComesBackToThem() throws Exception {
+        final String story = "/articles/single-article/" + this.travelArticle.getId();
+        final String comment = "/articles/single-article/comment/";
+        final Long commentId = this.commentRepository.findAll().stream()
+                .filter(c -> this.commentText.equals(c.getCommentContent())).findFirst().orElseThrow().getId();
+        final long before = this.commentRepository.count();
+
+        this.mockMvc.perform(post(comment + this.travelArticle.getId()).param("commentContent", "   ")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertEquals(before, this.commentRepository.count());
+
+        this.mockMvc.perform(patch(comment + "edit/" + commentId).param("commentContent", "  ")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertEquals(this.commentText, this.commentRepository.findById(commentId).orElseThrow().getCommentContent());
+
+        this.mockMvc.perform(delete(comment + "delete/" + commentId)
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl(story + "#comments"));
+        assertTrue(this.commentRepository.findById(commentId).isEmpty());
     }
 
     @Test

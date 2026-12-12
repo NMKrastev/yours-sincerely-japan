@@ -45,7 +45,7 @@ public class CommentController {
 
             session.setAttribute("badCommentContent", true);
 
-            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d", articleId));
+            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
             return modelAndView;
         }
@@ -54,7 +54,7 @@ public class CommentController {
 
         if (isCommentCreated) {
 
-            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d", articleId));
+            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
         } else {
 
@@ -73,13 +73,13 @@ public class CommentController {
 
         final Long articleId = this.commentService.editComment(id, commentContent, principal);
 
-        if (commentContent.isEmpty()) {
+        if (commentContent.isBlank()) {
 
             session.setAttribute("badCommentEditContent", true);
             session.setAttribute("commentId", id);
         }
 
-        modelAndView.setViewName(String.format("redirect:/articles/single-article/%d", articleId));
+        modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
         return modelAndView;
     }
@@ -87,20 +87,11 @@ public class CommentController {
     @DeleteMapping("/comment/delete/{id}")
     public ModelAndView deleteComment(ModelAndView modelAndView,
                                       @PathVariable("id") Long id,
-                                      @AuthenticationPrincipal UserDetails principal,
-                                      HttpSession session) {
+                                      @AuthenticationPrincipal UserDetails principal) {
 
         final Long articleId = this.commentService.deleteComment(id, principal);
 
-        if (articleId != null) {
-
-            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d", articleId));
-
-        } else {
-
-            session.setAttribute("badCommentDeletion", true);
-
-        }
+        modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
         return modelAndView;
     }

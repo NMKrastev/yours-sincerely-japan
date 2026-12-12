@@ -1,6 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,7 +20,7 @@ public class CommentDTO {
 
     private Long id;
 
-    @NotEmpty(message = FIELD_MUST_NOT_BE_EMPTY)
+    @NotBlank(message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = COMMENT_LENGTH)
     private String commentContent;
 

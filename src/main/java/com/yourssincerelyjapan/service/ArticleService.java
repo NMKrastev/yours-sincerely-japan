@@ -18,6 +18,9 @@ public interface ArticleService {
     /** The newest stories across all categories, for the home page. */
     List<GetArticleDTO> findLatestStories();
 
+    /** Up to three other stories to read next: from the story's first category, then the newest ones. */
+    List<GetArticleDTO> findMoreStories(Long id);
+
     Page<GetArticleDTO> findUserArticles(Pageable pageable, UserDetails principal);
 
     Page<GetArticleDTO> findAllArticlesFromCategory(Pageable pageable, Category category);
