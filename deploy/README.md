@@ -149,10 +149,53 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 
 ## Backups
 
-The database lives only on the server. Add a nightly dump with `crontab -e`:
+Every night at 03:00 the server runs `backup.sh` (the deploy installs it). It saves, in `~/backups`:
 
-```
-0 3 * * * cd ~/yours-sincerely-japan && docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction yours_sincerely_japan' | gzip > ~/backup-$(date +\%a).sql.gz
+- `yours-sincerely-japan-<Weekday>.sql.gz`: the database
+- `media-<Weekday>.tar.gz`: the uploaded pictures
+
+That keeps the last 7 days, on the server only. The next section adds a copy somewhere else, in case the server itself is lost. The daily **Uptime** check emails you if a backup or an off-server copy is missing or old.
+
+### Off-server copies (OVHcloud Object Storage)
+
+Each night's backup is also encrypted on the server and copied to Object Storage, where copies are kept for 30 days.
+
+**1. Create the storage** in the OVHcloud control panel, under **Public Cloud** (create a project if you have none), then **Storage → Object Storage**:
+
+1. **Users** tab → **Create a user**, for example `backup`. Save its access key and secret key in your password manager.
+2. **Containers** tab → create a container:
+   - **Region:** Paris (`eu-west-par`), which keeps the data in three data centres
+   - **Storage class:** Standard
+   - **Versioning:** off (the backup tool keeps its own 30 days of copies, and versioning would keep deleted data longer than the privacy policy says)
+   - **Access:** private, with the user from step 1 linked to it
+3. In the container's **Overview** tab, copy the **Endpoint**.
+
+**2. Make a backup password** of 16 characters or more in your password manager. **Without it the copies can't be opened, by anyone.** If it existed only on the server, losing the server would mean losing the backups too.
+
+**3. Set it up** on the server:
+
+```bash
+cd ~/yours-sincerely-japan && ./offsite.sh setup
 ```
 
-This keeps one backup per weekday. Copy them off the server now and then, for example with `scp ubuntu@SERVER_IP:backup-*.sql.gz .`
+It asks for the values above, checks them, and makes the first copy. They are saved in `.offsite.env`, readable only by you. If something is wrong it says so and saves nothing.
+
+**See the copies:** `./offsite.sh list`
+
+### Restoring
+
+`./offsite.sh restore` puts the newest copy in `~/restore` without touching the live site. Add an id from `list` for an older one. On a new server, first do the setup steps at the top of this page, then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
+
+To put the restored copy live (this **replaces** the current database):
+
+```bash
+cd ~/yours-sincerely-japan
+docker compose stop app
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan' < ~/restore/database/database.sql
+docker compose up -d app
+tar cf - -C ~/restore/media . | docker compose exec -T app tar xf - -C /data/media
+```
+
+Then delete `~/restore`: it holds everyone's data unencrypted.
+
+The copies don't include `.env`. Keep its values in your password manager too.
