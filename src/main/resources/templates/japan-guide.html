@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head(title=${title}, description=${description})}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${title}, description=${description}, image=${'/images/guide-' + page + '.jpg'})}"></head>
 
 <body>
 
@@ -19,6 +19,11 @@
                 <span class="stamp stamp-large" aria-hidden="true"><span class="stamp-face" lang="ja" th:text="${stamp}"></span></span>
             </div>
 
+            <figure class="guide-photo">
+                <img th:src="@{|/images/guide-${page}.jpg|}" width="1280" th:height="${photoHeight}" th:alt="${photoAlt}"/>
+                <figcaption><th:block th:text="${photoCaption}"></th:block> <span class="guide-credit" th:text="|Photo: ${photoBy}, Wikimedia Commons|"></span></figcaption>
+            </figure>
+
             <!--/* The page's own text: templates/japan. */-->
             <th:block th:insert="~{${'japan/' + page} :: text}"></th:block>
 
@@ -27,6 +32,18 @@
                 <ul th:replace="~{fragments/japan-links.html :: links('')}"></ul>
             </nav>
         </div>
+
+        <section class="more-stories" aria-labelledby="guide-stories-heading" th:unless="${#lists.isEmpty(stories)}">
+            <div class="section-heading">
+                <h2 id="guide-stories-heading">Stories from Japan</h2>
+                <a th:href="@{/categories/all}">All stories</a>
+            </div>
+            <div class="story-grid">
+                <th:block th:each="story : ${stories}">
+                    <article th:replace="~{fragments/story-card.html :: story-card(${story})}"></article>
+                </th:block>
+            </div>
+        </section>
     </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>

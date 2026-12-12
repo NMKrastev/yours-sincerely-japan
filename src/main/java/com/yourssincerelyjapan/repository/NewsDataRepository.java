@@ -16,7 +16,7 @@ import java.util.Set;
 @Repository
 public interface NewsDataRepository extends JpaRepository<NewsData, Long> {
 
-    List<NewsData> findTop10ByOrderByIdDesc();
+    List<NewsData> findTop10ByOrderByCreatedOnDesc();
 
     /**
      * Which of these newsdata.io article ids are already saved, in one query.

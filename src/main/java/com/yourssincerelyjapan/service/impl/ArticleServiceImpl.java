@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.model.mapper.ArticleMapper;
 import com.yourssincerelyjapan.repository.ArticleRepository;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -137,6 +139,17 @@ public class ArticleServiceImpl implements ArticleService {
         return Stream.concat(sameCategory, this.articleRepository.findTop6ByOrderByCreatedOnDesc().stream())
                 .filter(story -> seen.add(story.getId()))
                 .limit(3)
+                .map(this.articleMapper::articleToGetArticleDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GetArticleDTO> findNewestStories(Collection<CategoryEnum> categories) {
+
+        return this.articleRepository
+                .findNewestInCategories(categories)
+                .stream()
                 .map(this.articleMapper::articleToGetArticleDto)
                 .toList();
     }

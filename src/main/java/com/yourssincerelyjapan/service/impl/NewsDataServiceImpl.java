@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClient;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -48,14 +49,16 @@ public class NewsDataServiceImpl implements NewsDataService {
                             .append(this.newsDataConfiguration.getHost())
                             .append(this.newsDataConfiguration.getPath())
                             .append(API_KEY)
-                            .append(COUNTRY_PARAM)
+                            .append(WORDS_IN_TITLE_PARAM)
+                            .append(EXCLUDE_CATEGORY_PARAM)
                             .append(LANGUAGE_PARAM)
                             /*.append(IMAGE_PARAM)*/
                             /*.append(TIMEFRAME_IN_HOURS_PARAM)*/;
 
             final Map<String, String> requestParams = Map.of(
                     "apikey", this.newsDataConfiguration.getApikey(),
-                    "country", this.newsDataConfiguration.getCountry(),
+                    "words", String.join(" OR ", this.newsDataConfiguration.getWords()),
+                    "excludeCategories", this.newsDataConfiguration.getExcludeCategories(),
                     "language", this.newsDataConfiguration.getLanguage()
                     /*"image", this.newsDataConfiguration.getImage(),*/
                     /*"timeframe", this.newsDataConfiguration.getTimeframe()*/
@@ -79,7 +82,7 @@ public class NewsDataServiceImpl implements NewsDataService {
     @Override
     public List<NewsDataDTO> getLatestNews() {
 
-        return this.newsDataRepository.findTop10ByOrderByIdDesc()
+        return this.newsDataRepository.findTop10ByOrderByCreatedOnDesc()
                 .stream()
                 .map(this.newsDataMapper::newsDataToNewsDataDto)
                 .toList();
@@ -133,6 +136,15 @@ public class NewsDataServiceImpl implements NewsDataService {
         return fetchNewsDataDTO
                 .stream()
                 .filter(e -> e.getArticle_id() != null && seen.add(e.getArticle_id()))
+                .filter(e -> this.isAboutJapan(e.getTitle()))
                 .toList();
+    }
+
+    /** The news service is asked for this too; checked here as well, so that other news never reaches the page. */
+    private boolean isAboutJapan(String title) {
+
+        return title != null && this.newsDataConfiguration.getWords()
+                .stream()
+                .anyMatch(word -> title.toLowerCase(Locale.ROOT).contains(word.toLowerCase(Locale.ROOT)));
     }
 }
