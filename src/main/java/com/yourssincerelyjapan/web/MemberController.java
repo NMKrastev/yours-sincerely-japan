@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.model.dto.MemberDTO;
 import com.yourssincerelyjapan.service.DreamService;
 import com.yourssincerelyjapan.service.MemberService;
+import com.yourssincerelyjapan.service.StampBookService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,11 +21,13 @@ public class MemberController {
 
     private final MemberService memberService;
     private final DreamService dreamService;
+    private final StampBookService stampBookService;
 
-    public MemberController(MemberService memberService, DreamService dreamService) {
+    public MemberController(MemberService memberService, DreamService dreamService, StampBookService stampBookService) {
 
         this.memberService = memberService;
         this.dreamService = dreamService;
+        this.stampBookService = stampBookService;
     }
 
     @GetMapping("/members/{id}")
@@ -36,7 +39,15 @@ public class MemberController {
 
         return new ModelAndView("member", "member", member)
                 .addObject("stories", this.memberService.findStories(id, PageRequest.of(Math.max(page, 0), STORIES_PER_PAGE)))
-                .addObject("dreams", this.dreamService.findNewestDreamsOf(id, principal));
+                .addObject("dreams", this.dreamService.findNewestDreamsOf(id, principal))
+                .addObject("stampCount", this.stampBookService.findStamps(id).size());
+    }
+
+    @GetMapping("/members/{id}/stamps")
+    public ModelAndView stamps(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails principal) {
+
+        return new ModelAndView("stamp-book", "member", this.memberService.findMember(id, principal))
+                .addObject("stamps", this.stampBookService.findStamps(id));
     }
 
     @PostMapping("/members/{id}/follow")
@@ -66,6 +77,13 @@ public class MemberController {
     public ModelAndView ownPage(@AuthenticationPrincipal UserDetails principal) {
 
         return new ModelAndView(String.format("redirect:/members/%d", this.memberService.findOwnId(principal)));
+    }
+
+    /** "Stamp book" in the menu. */
+    @GetMapping("/users/stamps")
+    public ModelAndView ownStamps(@AuthenticationPrincipal UserDetails principal) {
+
+        return new ModelAndView(String.format("redirect:/members/%d/stamps", this.memberService.findOwnId(principal)));
     }
 
     @GetMapping("/users/following")

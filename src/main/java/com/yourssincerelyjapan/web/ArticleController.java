@@ -2,10 +2,13 @@ package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
+import com.yourssincerelyjapan.model.dto.StampDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CommentService;
+import com.yourssincerelyjapan.service.MemberService;
+import com.yourssincerelyjapan.service.StampBookService;
 import com.yourssincerelyjapan.service.StoryMarkService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -33,13 +36,18 @@ public class ArticleController {
     private final ArticleService articleService;
     private final CommentService commentService;
     private final StoryMarkService storyMarkService;
+    private final MemberService memberService;
+    private final StampBookService stampBookService;
 
     public ArticleController(ArticleService articleService, CommentService commentService,
-                             StoryMarkService storyMarkService) {
+                             StoryMarkService storyMarkService, MemberService memberService,
+                             StampBookService stampBookService) {
 
         this.articleService = articleService;
         this.commentService = commentService;
         this.storyMarkService = storyMarkService;
+        this.memberService = memberService;
+        this.stampBookService = stampBookService;
     }
 
     /**
@@ -133,6 +141,15 @@ public class ArticleController {
         final Long id = this.articleService.createArticle(story, principal.getUsername());
 
         redirectAttributes.addFlashAttribute("storyPosted", true);
+
+        if (story.getPlace() != null) {
+            final Long memberId = this.memberService.findOwnId(principal);
+            final StampDTO stamp = this.stampBookService.findStamps(memberId).get(story.getPlace());
+            // Only the first story from a place earns its stamp.
+            if (stamp != null && stamp.storyId().equals(id)) {
+                redirectAttributes.addFlashAttribute("newStamp", story.getPlace().getLabel());
+            }
+        }
 
         return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
     }

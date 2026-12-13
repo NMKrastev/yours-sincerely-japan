@@ -76,8 +76,8 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.GET, "/dreams", "/dreams/{id}").permitAll()
                                 .requestMatchers("/dreams/**").hasRole(UserRoleEnum.USER.name())
                                 // Everyone can read members' pages; members follow them
-                                .requestMatchers(HttpMethod.GET, "/members/{id}").permitAll()
-                                .requestMatchers("/members/{id}/follow", "/users/page", "/users/following", "/users/notifications",
+                                .requestMatchers(HttpMethod.GET, "/members/{id}", "/members/{id}/stamps").permitAll()
+                                .requestMatchers("/members/{id}/follow", "/users/page", "/users/stamps", "/users/following", "/users/notifications",
                                         "/users/profile/about").hasRole(UserRoleEnum.USER.name())
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
