@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -17,6 +18,12 @@ import java.util.Map;
  */
 @Component("structuredData")
 public class StructuredData {
+
+    /** The site's own accounts, the same ones as in the footer. */
+    private static final List<String> ACCOUNTS = List.of(
+            "https://www.facebook.com/YoursSincerelyJapan",
+            "https://www.instagram.com/yourssincerelyjapan/",
+            "https://x.com/YoursJapan");
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -27,12 +34,17 @@ public class StructuredData {
         this.pageMeta = pageMeta;
     }
 
-    /** Tells search engines the site's name. */
+    /** Tells search engines the site's name, its logo and which social accounts belong to it. */
     public String site() {
 
         return json(thing("WebSite", Map.of(
                 "name", PageMeta.SITE_NAME,
-                "url", this.pageMeta.absolute("/"))));
+                "url", this.pageMeta.absolute("/"),
+                "publisher", Map.of("@type", "Organization",
+                        "name", PageMeta.SITE_NAME,
+                        "url", this.pageMeta.absolute("/"),
+                        "logo", this.pageMeta.absolute("/favicon/android-chrome-512x512.png"),
+                        "sameAs", ACCOUNTS))));
     }
 
     /** @param image the path of its first photo, or null */
