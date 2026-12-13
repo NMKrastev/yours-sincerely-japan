@@ -26,6 +26,7 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 import java.time.Duration;
@@ -48,6 +49,11 @@ public class SecurityConfiguration {
                 // Too many wrong passwords: answer before the password is even checked.
                 .addFilterBefore(new SignInLimitFilter(attemptLimits, "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
+                // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
+                .headers(headers -> headers
+                        .contentSecurityPolicy(policy -> policy.policyDirectives(BrowserRules.CONTENT_SECURITY_POLICY))
+                        .referrerPolicy(policy -> policy.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(policy -> policy.policy(BrowserRules.PERMISSIONS_POLICY)))
                 .sessionManagement(session -> {
                     // Sessions only when something needs one (login, a form's CSRF token), not for every visitor and bot.
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);

@@ -231,10 +231,7 @@
 
 <script th:src="@{/js/inPlace.js}"></script>
 
-<!-- Posted, so the draft on this device isn't needed any more -->
-<script th:if="${storyPosted}">
-    localStorage.removeItem(document.querySelector('.story-posted').dataset.draft);
-</script>
+<script th:if="${storyPosted}" th:src="@{/js/storyPosted.js}"></script>
 
 </body>
 </html>
