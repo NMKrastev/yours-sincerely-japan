@@ -12,6 +12,7 @@ import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.model.mapper.ArticleMapper;
 import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.StorySearch;
 import com.yourssincerelyjapan.service.ArticlePictureService;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CategoryService;
@@ -188,6 +189,17 @@ public class ArticleServiceImpl implements ArticleService {
                 .toList();
 
         return new PageImpl<>(allArticles, pageable, allCategoryArticles.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<GetArticleDTO> search(String text, Pageable pageable) {
+
+        final List<String> words = StorySearch.words(text);
+
+        return words.isEmpty() ? Page.empty(pageable) : this.articleRepository
+                .findAll(StorySearch.matching(words), pageable)
+                .map(this.articleMapper::articleToGetArticleDto);
     }
 
     @Override

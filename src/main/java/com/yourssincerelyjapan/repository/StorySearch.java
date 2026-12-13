@@ -1,0 +1,113 @@
+package com.yourssincerelyjapan.repository;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * Finds stories by words. Every word has to be in the title, the text, the writer's name or the category.
+ * Stories with a word in the title come first, then the newest.
+ */
+public final class StorySearch {
+
+    private static final int MAX_WORDS = 8;
+    private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
+    private static final Pattern JAPANESE = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]");
+    /** What can stand before a word. */
+    private static final List<String> BEFORE_A_WORD = List.of(" ", "\n", "(", "\"", "'", "\u201c", "\u2018", "-", "\u2013", "\u2014", "/");
+
+    private StorySearch() {
+    }
+
+    /** The words to look for, in small letters. Without signs, so they are safe inside a LIKE pattern. */
+    public static List<String> words(String text) {
+
+        if (text == null) {
+            return List.of();
+        }
+
+        return Arrays.stream(NOT_A_WORD.split(Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT)))
+                .filter(word -> word.length() > 1 || JAPANESE.matcher(word).find())
+                .map(StorySearch::withoutPlural)
+                .distinct()
+                .limit(MAX_WORDS)
+                .toList();
+    }
+
+    /** "temples" also finds "temple". */
+    private static String withoutPlural(String word) {
+
+        return word.length() > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.substring(0, word.length() - 1) : word;
+    }
+
+    /** @param words from {@link #words}, at least one */
+    public static Specification<Article> matching(List<String> words) {
+
+        return (story, query, builder) -> {
+            final Join<Article, User> writer = story.join("user", JoinType.LEFT);
+
+            // The same question is asked once more to count the stories; that one has no order.
+            if (query.getResultType() == Article.class) {
+                final Predicate inTitle = builder.or(words.stream()
+                        .map(word -> contains(builder, story.get("title"), word)).toArray(Predicate[]::new));
+                query.orderBy(builder.asc(builder.selectCase().when(inTitle, 0).otherwise(1)),
+                        builder.desc(story.get("createdOn")), builder.desc(story.get("id")));
+            }
+
+            // Stories of members whose posts are hidden stay out (User.postsHidden).
+            final Predicate visible = builder.or(writer.isNull(), builder.isFalse(writer.get("postsHidden")));
+
+            return builder.and(visible, builder.and(words.stream()
+                    .map(word -> builder.or(
+                            contains(builder, story.get("title"), word),
+                            contains(builder, story.get("content"), word),
+                            contains(builder, writer.get("fullName"), word),
+                            inCategory(builder, story, word)))
+                    .toArray(Predicate[]::new)));
+        };
+    }
+
+    /** Looks for the beginning of a word: "eat" finds "eating", not "weather". Japanese has no spaces, so there it may be anywhere. */
+    private static Predicate contains(CriteriaBuilder builder, Expression<String> text, String word) {
+
+        final Expression<String> small = builder.lower(text);
+        if (JAPANESE.matcher(word).find()) {
+            return builder.like(small, "%" + word + "%");
+        }
+
+        return builder.or(builder.like(small, word + "%"),
+                builder.or(BEFORE_A_WORD.stream()
+                        .map(before -> builder.like(small, "%" + before + word + "%")).toArray(Predicate[]::new)));
+    }
+
+    private static Predicate inCategory(CriteriaBuilder builder, Root<Article> story, String word) {
+
+        final List<CategoryEnum> categories = Arrays.stream(CategoryEnum.values())
+                .filter(category -> category.name().toLowerCase(Locale.ROOT).startsWith(word)).toList();
+
+        // Asked apart, so a story in two of them comes once.
+        return categories.isEmpty() ? builder.disjunction() : hasCategory(builder, story, categories);
+    }
+
+    private static Predicate hasCategory(CriteriaBuilder builder, Root<Article> story, List<CategoryEnum> categories) {
+
+        final var ids = builder.createQuery().subquery(Long.class);
+        final var other = ids.from(Article.class);
+        ids.select(other.get("id")).where(other.join("categories").get("name").in(categories));
+
+        return story.get("id").in(ids);
+    }
+}

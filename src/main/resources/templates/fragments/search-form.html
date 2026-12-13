@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* The search box. Pass: text (what was searched for, or ''). */-->
+<form class="search-form" method="get" role="search" th:fragment="search-form(text)" th:action="@{/search}">
+    <label class="visually-hidden" for="search-text">Search the stories</label>
+    <input class="form-control" type="search" id="search-text" name="q" maxlength="100" autocomplete="off" enterkeyhint="search"
+           placeholder="Kyoto, ramen, onsen…" th:value="${text}"/>
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+
+</body>
+</html>
