@@ -68,6 +68,8 @@ public class SecurityConfiguration {
                         authorizeRequests -> authorizeRequests
                                 // All static resources which are situated in js, images, css are available for anyone
                                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
+                                // What search engines ask for
+                                .requestMatchers(HttpMethod.GET, "/robots.txt", "/sitemap.xml").permitAll()
                                 .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
                                 // Anyone can report a story, a comment or a dream, also without an account
                                 .requestMatchers("/report/story/{id}", "/report/comment/{id}", "/report/dream/{id}").permitAll()

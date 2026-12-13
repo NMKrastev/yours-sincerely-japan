@@ -52,6 +52,24 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "where u is null or u.postsHidden = false group by t order by count(a) desc, t")
     List<TagCount> countByTag();
 
+    /** For the sitemap, the newest first. */
+    @Query("select a.id as id, a.createdOn as createdOn, a.modifiedOn as modifiedOn from Article a left join a.user u "
+            + "where u is null or u.postsHidden = false order by a.createdOn desc, a.id desc")
+    List<StoryDates> findStoryDates();
+
+    @Query("select distinct c.name from Article a join a.categories c left join a.user u "
+            + "where u is null or u.postsHidden = false")
+    List<CategoryEnum> findCategoriesWithStories();
+
+    interface StoryDates {
+
+        Long getId();
+
+        LocalDateTime getCreatedOn();
+
+        LocalDateTime getModifiedOn();
+    }
+
     interface PlacedStory {
 
         Prefecture getPlace();

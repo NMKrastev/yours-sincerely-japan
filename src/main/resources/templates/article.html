@@ -6,6 +6,8 @@
 <head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, type='article')}"></head>
 
 <body>
+<!--/* For search engines. */-->
+<th:block th:with="data=${@structuredData.story(article, articleImage)}"><script type="application/ld+json" th:utext="${data}"></script></th:block>
 <div class="site" th:object="${article}">
 
     <header th:replace="~{fragments/header.html :: header}"></header>

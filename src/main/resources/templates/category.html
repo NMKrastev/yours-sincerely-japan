@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:with="pageTitle=${@pageMeta.categoryTitle(categoryName)}, pageDescription=${@pageMeta.categoryDescription(categoryName)}">
 
-<head th:replace="~{fragments/head.html :: head(title=${#strings.capitalize(categoryName)})}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${pageTitle}, description=${pageDescription}, noindex=${allArticlesFromCategory.getTotalElements() == 0})}"></head>
 
 <body>
 

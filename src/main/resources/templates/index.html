@@ -6,6 +6,8 @@
 <head th:replace="~{fragments/head.html :: head}"></head>
 
 <body>
+<!--/* For search engines. */-->
+<th:block th:with="data=${@structuredData.site()}"><script type="application/ld+json" th:utext="${data}"></script></th:block>
 
 <div class="site">
 
