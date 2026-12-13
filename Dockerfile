@@ -10,7 +10,7 @@ COPY .mvn .mvn
 RUN mkdir -p src/main/java \
     && echo 'class Warmup { public static void main(String[] args) { } }' > src/main/java/Warmup.java \
     && { ./mvnw -B -q -DskipTests package \
-         || { echo "Trying Google's copy of Maven Central"; rm -f .mvn/wrapper/maven-wrapper.jar; \
+         || { echo "Trying Google's copy of Maven Central"; \
               MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2 \
               ./mvnw -B -q -s .mvn/mirror.xml -DskipTests package; }; } \
     && rm -rf src target
