@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.service.ArticleService;
+import com.yourssincerelyjapan.web.view.Season;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
@@ -19,6 +20,7 @@ public class HomeController {
     public ModelAndView index(ModelAndView modelAndView) {
 
         modelAndView.addObject("stories", this.articleService.findLatestStories());
+        modelAndView.addObject("season", Season.now());
 
         modelAndView.setViewName("index");
 
