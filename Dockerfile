@@ -6,8 +6,19 @@ WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
 RUN ./mvnw -B -q dependency:go-offline
+# go-offline misses the code generators (Lombok, MapStruct), so build an empty program once to store those too.
+# These layers are reused until pom.xml changes. Maven Central sometimes refuses with "429 Too Many Requests": wait, try again.
+RUN mkdir -p src/main/java \
+    && echo 'class Warmup { public static void main(String[] args) { } }' > src/main/java/Warmup.java \
+    && for wait in 30 60 120 240 0; do \
+         ./mvnw -B -q -DskipTests package && break; \
+         [ "$wait" = 0 ] && exit 1; \
+         echo "Trying again in $wait seconds"; sleep "$wait"; \
+       done \
+    && rm -rf src target
 COPY src src
-RUN ./mvnw -B -q -DskipTests package && cp target/*.jar app.jar
+# Offline: everything is stored above, so a change to the code downloads nothing.
+RUN ./mvnw -B -q -o -DskipTests package && cp target/*.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
