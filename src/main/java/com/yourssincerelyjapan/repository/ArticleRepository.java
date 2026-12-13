@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.repository;
 
+import com.yourssincerelyjapan.model.enums.Prefecture;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import com.yourssincerelyjapan.model.entity.Article;
@@ -27,6 +28,37 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a join a.categories c left join a.user u "
             + "where c = :category and (u is null or u.postsHidden = false) order by a.createdOn desc")
     Page<Article> findArticleByCategoriesOrderByCreatedOnDesc(Pageable pageable, @Param("category") Category category);
+
+    @Query("select a from Article a left join a.user u where a.place = :place and (u is null or u.postsHidden = false) "
+            + "order by a.createdOn desc, a.id desc")
+    Page<Article> findByPlace(@Param("place") Prefecture place, Pageable pageable);
+
+    @Query("select a from Article a join a.tags t left join a.user u where t = :tag and (u is null or u.postsHidden = false) "
+            + "order by a.createdOn desc, a.id desc")
+    Page<Article> findByTag(@Param("tag") String tag, Pageable pageable);
+
+    @Query("select a.place as place, count(a) as stories from Article a left join a.user u "
+            + "where a.place is not null and (u is null or u.postsHidden = false) group by a.place")
+    List<PlaceCount> countByPlace();
+
+    /** The most used first. */
+    @Query("select t as tag, count(a) as stories from Article a join a.tags t left join a.user u "
+            + "where u is null or u.postsHidden = false group by t order by count(a) desc, t")
+    List<TagCount> countByTag();
+
+    interface PlaceCount {
+
+        Prefecture getPlace();
+
+        long getStories();
+    }
+
+    interface TagCount {
+
+        String getTag();
+
+        long getStories();
+    }
 
     void deleteByUserId(Long id);
 

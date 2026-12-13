@@ -163,3 +163,7 @@
 .stamp-life { --stamp-color: #7a3f6d; }
 .stamp-cars { --stamp-color: #4b5568; }
 .stamp-work { --stamp-color: #66512f; }
+
+.story-card-from time {
+    white-space: nowrap;
+}

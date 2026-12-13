@@ -27,6 +27,7 @@
                     <p class="mb-2" th:unless="*{#lists.isEmpty(categories)}">
                         <th:block th:each="c, stat : *{categories}"><a class="fw-bold text-decoration-none" th:href="@{/categories/{category}(category=${#strings.toLowerCase(c.name)})}"
                            th:text="${#strings.capitalize(#strings.toLowerCase(c.name))}"></a><th:block th:unless="${stat.last}">, </th:block></th:block>
+                        <a class="story-place" th:if="*{place != null}" th:href="@{/places/{place}(place=*{place.slug})}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <th:block th:text="*{place.label}"></th:block></a>
                     </p>
                     <h1 th:text="*{title}"></h1>
                     <p class="byline">
@@ -82,6 +83,10 @@
                 <!--/* photoFullscreen.js shows it where the browser can do it (iPhones can't). */-->
                 <button type="button" class="btn btn-sm btn-soft" id="photos-fullscreen" hidden>Full screen</button>
             </div>
+
+            <ul class="chips story-tags" aria-label="Tags" th:unless="*{#lists.isEmpty(tags)}">
+                <li th:each="tag : *{tags}"><a class="chip" th:href="@{/tags/{tag}(tag=${tag})}" th:text="|#${tag}|"></a></li>
+            </ul>
 
             <div class="story-keep" id="keep" data-in-place th:with="open=${article.user == null or !article.user.postsHidden}">
                 <th:block sec:authorize="hasRole('USER')" th:if="${open}">

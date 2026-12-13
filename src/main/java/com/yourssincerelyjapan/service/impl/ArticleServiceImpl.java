@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import java.util.LinkedHashSet;
+import com.yourssincerelyjapan.utils.Tags;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
@@ -69,6 +71,7 @@ public class ArticleServiceImpl implements ArticleService {
                 this.categoryService.getSelectedCategories(newArticleDTO.getSelected());
 
         newArticle.setCategories(selectedCategories);
+        newArticle.setTags(new LinkedHashSet<>(Tags.parse(newArticleDTO.getTags())));
 
         final List<ArticlePicture> savedArticlePictures =
                 this.articlePictureService.saveArticlePictures(newArticleDTO.getUploadImages());
@@ -278,6 +281,9 @@ public class ArticleServiceImpl implements ArticleService {
                 this.categoryService.getSelectedCategories(articleDTO.getSelected());
 
         article.setCategories(selectedCategories);
+
+        article.setPlace(articleDTO.getPlace());
+        article.setTags(new LinkedHashSet<>(Tags.parse(articleDTO.getTags())));
 
         article.setModifiedOn(LocalDateTime.now());
 

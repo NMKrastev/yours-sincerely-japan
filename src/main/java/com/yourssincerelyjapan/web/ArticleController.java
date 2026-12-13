@@ -150,6 +150,8 @@ public class ArticleController {
                 .stream()
                 .map(category -> category.getName().toLowerCase(Locale.ROOT))
                 .toList());
+        story.setPlace(article.getPlace());
+        story.setTags(String.join(", ", article.getTags()));
 
         return new ModelAndView(EDITOR_VIEW, "story", story)
                 .addObject("storyId", id)

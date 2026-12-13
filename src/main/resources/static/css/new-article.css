@@ -40,6 +40,11 @@
     gap: 0.5rem 1rem;
 }
 
+.label-optional {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
 .editor-hint {
     margin: 0.4rem 0 0;
     font-size: 0.95rem;

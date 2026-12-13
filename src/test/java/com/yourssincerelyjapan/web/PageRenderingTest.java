@@ -207,7 +207,7 @@ class PageRenderingTest {
     void pagesCanBeUsedWithAKeyboardAndAScreenReader() throws Exception {
         for (String page : List.of("/", "/categories/all", "/categories/travel", "/about", "/contacts", "/house-rules",
                 "/privacy-policy", "/users/login", "/users/registration", "/users/password/forgot",
-                "/japan/history", "/japan/news", "/japan/regions", "/japan/seasons", "/japan/phrases", "/dreams", "/members/" + this.author.getId(),
+                "/japan/history", "/japan/news", "/japan/regions", "/japan/seasons", "/japan/phrases", "/places", "/places/kyoto", "/tags", "/dreams", "/members/" + this.author.getId(),
                 "/articles/single-article/" + this.travelArticle.getId())) {
             assertIsAccessible(page, this.mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn());
         }

@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto.index;
 
+import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.dto.CommentDTO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,4 +29,8 @@ public class GetArticleDTO {
     private GetUserDTO user;
 
     private List<GetCategoryNameDTO> categories;
+
+    private Prefecture place;
+
+    private List<String> tags;
 }

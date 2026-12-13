@@ -73,6 +73,8 @@ public class AccountExportServiceImpl implements AccountExportService {
             final Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("title", article.getTitle());
             entry.put("content", article.getContent());
+            entry.put("place", article.getPlace() == null ? null : article.getPlace().getLabel());
+            entry.put("tags", List.copyOf(article.getTags()));
             entry.put("categories", article.getCategories().stream().map(c -> c.getName().name()).toList());
             entry.put("createdOn", text(article.getCreatedOn()));
             entry.put("modifiedOn", text(article.getModifiedOn()));

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--/* The stories from one place or with one tag. Model: heading, stories (a Page), path, and for a place its region. */-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title=${region == null ? heading : 'Stories from ' + heading}, description=${'Stories about Japan: ' + heading + (region == null ? '' : ', ' + region)})}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1 th:text="${heading}"></h1>
+            <a class="btn btn-paper" th:href="${region == null} ? @{/tags} : @{/places}" th:text="${region == null} ? 'All tags' : 'All places'"></a>
+        </div>
+        <p th:unless="${region == null or region == heading}" th:text="|A prefecture in ${region}.|"></p>
+
+        <h2 class="visually-hidden" th:unless="${stories.isEmpty()}">Stories</h2>
+        <div class="story-grid">
+            <th:block th:each="article : ${stories}">
+                <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+            </th:block>
+        </div>
+
+        <!--/* th:replace runs before th:if, so the conditions sit on wrappers. */-->
+        <th:block th:if="${stories.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${stories}, ${path})}"></nav>
+        </th:block>
+
+        <th:block th:if="${stories.getTotalElements() == 0}">
+            <div th:replace="~{fragments/empty-state.html :: empty-state(title='No stories from here yet', text='Have you been? Yours could be the first.')}"></div>
+        </th:block>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>
