@@ -33,8 +33,26 @@ public final class Tags {
         final String plain = Normalizer.normalize(tag.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
                 .replaceAll("(?<=\\p{IsLatin})\\p{Mn}+", "");
 
-        return Normalizer.normalize(plain, Normalizer.Form.NFC)
-                .replaceAll("[^\\p{L}\\p{M}\\p{N}-]+", " ")
-                .replaceAll("^[ -]+|[ -]+$", "");
+        return trim(Normalizer.normalize(plain, Normalizer.Form.NFC)
+                .replaceAll("[^\\p{L}\\p{M}\\p{N}-]+", " "));
+    }
+
+    /** Not a regular expression: "[ -]+$" needs hours for a tag with a million hyphens in the middle. */
+    private static String trim(String tag) {
+
+        int start = 0;
+        int end = tag.length();
+        while (start < end && isSpaceOrHyphen(tag.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpaceOrHyphen(tag.charAt(end - 1))) {
+            end--;
+        }
+        return tag.substring(start, end);
+    }
+
+    private static boolean isSpaceOrHyphen(char letter) {
+
+        return letter == ' ' || letter == '-';
     }
 }
