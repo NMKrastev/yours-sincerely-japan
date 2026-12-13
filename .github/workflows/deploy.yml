@@ -27,6 +27,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Download the build tools
+        run: .github/download-build-tools.sh
       - name: Run tests
         run: ./mvnw -B test
 
