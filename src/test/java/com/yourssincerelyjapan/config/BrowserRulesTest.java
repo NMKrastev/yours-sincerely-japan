@@ -1,0 +1,63 @@
+package com.yourssincerelyjapan.config;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BrowserRulesTest {
+
+    private static final Pattern COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
+
+    /** What the browser would block: a script without a file (data for search engines is fine), or style and on... attributes. */
+    private static final Pattern BLOCKED = Pattern.compile(
+            "<script(?![^>]*(src=|application/ld\\+json))[^>]*>|<style|\\s(th:)?style=|\\son[a-z]+=\"|javascript:");
+
+    @Autowired private MockMvc mockMvc;
+
+    @Test
+    void everyPageTellsTheBrowserWhatItMayDo() throws Exception {
+        for (final String page : List.of("/", "/users/login", "/robots.txt")) {
+            this.mockMvc.perform(get(page))
+                    .andExpect(header().string("Content-Security-Policy", BrowserRules.CONTENT_SECURITY_POLICY))
+                    .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                    .andExpect(header().string("Permissions-Policy", BrowserRules.PERMISSIONS_POLICY))
+                    .andExpect(header().string("X-Frame-Options", "DENY"))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        }
+    }
+
+    @Test
+    void scriptsInsidePagesAreNotAllowed() {
+        assertThat(BrowserRules.CONTENT_SECURITY_POLICY).doesNotContain("unsafe-inline", "unsafe-eval");
+    }
+
+    @Test
+    void noPageHasCodeTheBrowserWouldBlock() throws IOException {
+        final List<String> blocked = new ArrayList<>();
+        for (final Resource page : new PathMatchingResourcePatternResolver().getResources("classpath:/templates/**/*.html")) {
+            if (page.getURL().getPath().contains("/emails/")) {
+                continue;
+            }
+            final String html = COMMENT.matcher(page.getContentAsString(StandardCharsets.UTF_8)).replaceAll("");
+            BLOCKED.matcher(html).results().forEach(found -> blocked.add(page.getFilename() + ": " + found.group()));
+        }
+
+        assertThat(blocked).isEmpty();
+    }
+}
