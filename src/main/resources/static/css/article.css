@@ -122,27 +122,68 @@
     margin-left: auto;
 }
 
-/* Full screen: the whole photo on black, with the arrows and dots still there. */
-.story-photos:fullscreen {
+/* Full screen: the whole photo on black, with the arrows and dots still there. Where the browser can't do it
+   (iPhones), the photos move to .photo-viewer, a window that covers the page. */
+.photo-viewer {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: 0;
+    background: #000;
+    border: 0;
+}
+
+.photo-viewer .story-photos {
+    height: 100%;
+}
+
+.photos-open {
+    overflow: hidden;
+}
+
+:is(.story-photos:fullscreen, .photo-viewer .story-photos) {
     max-width: none;
     margin: 0;
     background: #000;
 }
 
-.story-photos:fullscreen .carousel-inner,
-.story-photos:fullscreen .carousel-item,
-.story-photos:fullscreen img {
+:is(.story-photos:fullscreen, .photo-viewer .story-photos) :is(.carousel-inner, .carousel-item, img) {
     height: 100%;
 }
 
-.story-photos:fullscreen img {
+:is(.story-photos:fullscreen, .photo-viewer .story-photos) img {
     max-height: none;
     aspect-ratio: auto;
     background: none;
     cursor: zoom-out;
 }
 
-/* Save, and I want to go. */
+.photos-close {
+    display: none;
+}
+
+:is(.story-photos:fullscreen, .photo-viewer .story-photos) .photos-close {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.25rem;
+    color: #fff;
+    background: rgb(0 0 0 / 55%);
+    border: 0;
+    border-radius: 50%;
+}
+
+.photos-close:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+}
+
 /* For every reader: Save, I want to go, Share. */
 .story-keep {
     display: flex;

@@ -1,30 +1,82 @@
 // Story photos: click one to see it full screen, click again (or Esc) to come back. The left and right
-// arrow keys change the photo, in full screen and on the page while the photos are in view.
+// arrow keys change the photo, in full screen and on the page while the photos are in view. On a phone, swipe.
 (() => {
     const photos = document.getElementById('articlePicturesCarousel');
     if (!photos) {
         return;
     }
 
-    // The whole carousel goes full screen, not just the photo, so its arrows and dots come along.
-    if (photos.requestFullscreen) {
-        const button = document.getElementById('photos-fullscreen');
-        button.hidden = false;
-        button.addEventListener('click', () => photos.requestFullscreen());
+    // Bootstrap would wait for the first press on an arrow, and swiping would do nothing until then.
+    bootstrap.Carousel.getOrCreateInstance(photos);
 
-        photos.classList.add('can-enlarge');
-        photos.querySelectorAll('.carousel-item img').forEach(photo => photo.addEventListener('click', () => {
-            if (document.fullscreenElement) {
-                document.exitFullscreen();
-            } else {
-                photos.requestFullscreen();
+    // The next photo loads while this one is on the screen, so a swipe never shows an empty frame.
+    const images = [...photos.querySelectorAll('.carousel-item img')];
+    const loadAfter = index => images[(index + 1) % images.length].loading = 'eager';
+    if (images[0].complete) {
+        loadAfter(0);
+    } else {
+        images[0].addEventListener('load', () => loadAfter(0), {once: true});
+    }
+    photos.addEventListener('slide.bs.carousel', event => loadAfter(event.to));
+
+    // The whole carousel goes full screen, not just the photo, so its arrows and dots come along.
+    const screen = photos.requestFullscreen ? browserFullScreen() : windowOverThePage();
+    const button = document.getElementById('photos-fullscreen');
+    button.hidden = false;
+    button.addEventListener('click', screen.open);
+    photos.querySelector('.photos-close').addEventListener('click', screen.close);
+
+    photos.classList.add('can-enlarge');
+    images.forEach(photo =>
+        photo.addEventListener('click', () => screen.isOpen() ? screen.close() : screen.open()));
+
+    function browserFullScreen() {
+        return {
+            isOpen: () => document.fullscreenElement === photos,
+            open: () => photos.requestFullscreen(),
+            close: () => document.exitFullscreen()
+        };
+    }
+
+    // iPhones only let videos go full screen, so there the photos move to a window that covers the page.
+    function windowOverThePage() {
+        const viewer = document.createElement('dialog');
+        viewer.className = 'photo-viewer';
+        viewer.setAttribute('aria-label', 'Photos');
+
+        const place = document.createElement('div');
+        photos.before(place);
+        place.append(photos, viewer);
+
+        viewer.addEventListener('close', () => {
+            place.prepend(photos);
+            place.style.height = '';
+            document.documentElement.classList.remove('photos-open');
+            // The phone's Back closes the photos, not the story. Closed in another way, that step is taken here.
+            if (history.state?.photosOpen) {
+                history.back();
             }
-        }));
+            button.focus({preventScroll: true});
+        });
+        window.addEventListener('popstate', () => viewer.open && viewer.close());
+
+        return {
+            isOpen: () => viewer.open,
+            open: () => {
+                // Keeps the page from jumping while the photos are away.
+                place.style.height = `${place.offsetHeight}px`;
+                viewer.append(photos);
+                document.documentElement.classList.add('photos-open');
+                history.pushState({photosOpen: true}, '');
+                viewer.showModal();
+            },
+            close: () => viewer.close()
+        };
     }
 
     const count = document.getElementById('photo-count');
     if (count) {
-        const total = photos.querySelectorAll('.carousel-item').length;
+        const total = images.length;
         photos.addEventListener('slide.bs.carousel', event => count.textContent = `Photo ${event.to + 1} of ${total}`);
     }
 
@@ -45,7 +97,7 @@
                 || event.target.closest?.('input, textarea, select, .modal')) {
             return;
         }
-        if (photos.querySelectorAll('.carousel-item').length > 1 && (document.fullscreenElement === photos || inView())) {
+        if (images.length > 1 && (screen.isOpen() || inView())) {
             event.preventDefault();
             const carousel = bootstrap.Carousel.getOrCreateInstance(photos);
             event.key === 'ArrowLeft' ? carousel.prev() : carousel.next();
