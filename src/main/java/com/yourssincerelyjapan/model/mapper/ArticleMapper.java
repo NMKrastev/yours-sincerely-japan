@@ -16,6 +16,7 @@ public interface ArticleMapper {
     // The service fills in the rest of the new story.
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     @Mapping(target = "createdOn", qualifiedBy = LocalDateTimeMapping.class)
+    @Mapping(target = "tags", ignore = true)
     Article newArticleDtoToArticle(ArticleDTO newArticleDTO);
 
     GetArticleDTO articleToGetArticleDto(Article article);

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:replace="~{fragments/head.html :: head(title='Stories by tag', description='All the tags our members give their stories about Japan.')}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1>Stories by tag</h1>
+        </div>
+
+        <ul class="chips" th:unless="${tags.isEmpty()}">
+            <li th:each="item : ${tags}"><a class="chip chip-paper" th:href="@{/tags/{tag}(tag=${item.tag})}"><th:block th:text="|#${item.tag}|"></th:block>
+                <span class="chip-count" th:text="${item.stories}"></span><span class="visually-hidden" th:text="${item.stories == 1} ? ' story' : ' stories'"></span></a></li>
+        </ul>
+
+        <th:block th:if="${tags.isEmpty()}">
+            <div th:replace="~{fragments/empty-state.html :: empty-state(title='No tags yet', text='Writers can add a few when they post a story. Yours could be the first.')}"></div>
+        </th:block>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

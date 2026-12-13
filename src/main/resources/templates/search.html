@@ -20,7 +20,7 @@
         <!--/* searchAsYouType.js replaces the results while the reader types, and says here how many there are. */-->
         <p class="visually-hidden" role="status" id="search-status"></p>
         <div id="search-results">
-            <p class="search-hint" th:if="${searched.isEmpty()}">Look for a place, a dish, a tip or a writer in all the stories.</p>
+            <p class="search-hint" th:if="${searched.isEmpty()}">Look for a place, a dish, a tip or a writer in all the stories. Or go <a th:href="@{/places}">by place</a> or <a th:href="@{/tags}">by tag</a>.</p>
 
             <th:block th:if="${stories.getTotalElements() > 0}">
                 <h2 class="search-count" th:text="|${stories.getTotalElements()} ${stories.getTotalElements() == 1 ? 'story' : 'stories'} for “${searched}”|"></h2>

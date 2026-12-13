@@ -1,0 +1,142 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.Category;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import com.yourssincerelyjapan.model.enums.Prefecture;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.CategoryRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Writing a story with a place and tags, and finding it by them, with the real web layer and database. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PlaceAndTagFlowTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private CategoryRepository categoryRepository;
+
+    private User writer;
+    private String tag;
+    private String title;
+
+    @BeforeEach
+    void setUp() {
+        final String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        this.tag = "t" + suffix;
+        this.title = "Steam " + suffix;
+        this.writer = this.userRepository.save(User.builder().email(suffix + "@test.bg").fullName("Writer").password("x")
+                .enabled(true).createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
+        if (this.categoryRepository.findByName(CategoryEnum.TRAVEL) == null) {
+            final Category travel = new Category();
+            travel.setName(CategoryEnum.TRAVEL);
+            this.categoryRepository.save(travel);
+        }
+    }
+
+    private ResultActions send(HttpMethod method, String url, String place, String tags) throws Exception {
+        return this.mockMvc.perform(multipart(method, url).param("title", this.title)
+                .param("content", "Hot water and cold air, all day long.").param("selected", "travel")
+                .param("place", place).param("tags", tags)
+                .with(user(this.writer.getEmail()).roles("USER")).with(csrf()));
+    }
+
+    private Article post(String place, String tags) throws Exception {
+        send(HttpMethod.POST, "/articles/new", place, tags).andExpect(status().is3xxRedirection());
+        return this.articleRepository.findAll().stream().filter(story -> story.getTitle().equals(this.title)).findFirst().orElseThrow();
+    }
+
+    private String page(String url, Object... values) throws Exception {
+        return this.mockMvc.perform(get(url, values)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void aStoryIsFoundByItsPlaceAndItsTags() throws Exception {
+        final Article story = post("OITA", "#" + this.tag.toUpperCase() + ", hot " + this.tag);
+
+        assertThat(page("/articles/single-article/" + story.getId()))
+                .contains("/places/oita", "/tags/" + this.tag, "/tags/hot%20" + this.tag);
+        assertThat(page("/places")).contains("/places/oita");
+        assertThat(page("/places/oita")).contains(this.title, "A prefecture in Kyushu and Okinawa");
+        assertThat(page("/places/OITA")).contains(this.title);
+        assertThat(page("/tags")).contains("#" + this.tag, "/tags/hot%20" + this.tag);
+        assertThat(page("/tags/{tag}", "hot " + this.tag)).contains(this.title);
+        // Searching finds the tag, and the region around the place.
+        assertThat(page("/search?q={q}", this.tag + " kyushu")).contains("1 story for", this.title);
+        assertThat(page("/search?q={q}", this.tag + " kansai")).contains("Nothing found for");
+    }
+
+    @Test
+    void theWriterCanChangeThemAndLeaveThemOut() throws Exception {
+        final Article story = post("OITA", this.tag);
+        final String edit = "/articles/edit/" + story.getId();
+
+        assertThat(this.mockMvc.perform(get(edit).with(user(this.writer.getEmail()).roles("USER"))).andReturn().getResponse()
+                .getContentAsString()).contains("value=\"" + this.tag + "\"").containsPattern("value=\"OITA\"\\s+selected");
+
+        send(HttpMethod.PATCH, edit, "", "").andExpect(status().is3xxRedirection());
+
+        assertThat(this.articleRepository.findById(story.getId()).orElseThrow().getPlace()).isNull();
+        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tooManyTagsOrAnUnknownPlaceAreNotSaved() throws Exception {
+        assertThat(send(HttpMethod.POST, "/articles/new", "", "a, b, c, d, e, f").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("Please use at most five tags", "a, b, c, d, e, f");
+        send(HttpMethod.POST, "/articles/new", "", "x".repeat(31)).andExpect(status().isOk());
+        send(HttpMethod.POST, "/articles/new", "ATLANTIS", "").andExpect(status().isOk());
+
+        assertThat(this.articleRepository.findAll()).noneMatch(story -> story.getTitle().equals(this.title));
+    }
+
+    @Test
+    void hiddenAndDeletedStoriesAreLeftOut() throws Exception {
+        final Article story = post("TOTTORI", this.tag);
+        this.writer.setPostsHidden(true);
+        this.userRepository.save(this.writer);
+
+        assertThat(page("/places/tottori")).doesNotContain(this.title).contains("No stories from here yet");
+        assertThat(page("/tags")).doesNotContain(this.tag);
+        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+
+        this.writer.setPostsHidden(false);
+        this.userRepository.save(this.writer);
+        this.mockMvc.perform(delete("/articles/delete/" + story.getId()).with(user(this.writer.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownPlacesAreNotFound() throws Exception {
+        this.mockMvc.perform(get("/places/atlantis")).andExpect(status().isNotFound());
+        assertThat(Prefecture.values()).hasSize(47);
+    }
+}

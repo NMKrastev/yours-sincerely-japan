@@ -29,6 +29,9 @@
                     <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Stories</button>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" th:href="@{/categories/all}">All stories</a></li>
+                        <li><a class="dropdown-item" th:href="@{/places}">By place</a></li>
+                        <li><a class="dropdown-item" th:href="@{/tags}">By tag</a></li>
+                        <li><hr class="dropdown-divider"></li>
                         <li th:each="category : ${allCategoriesNames}" th:object="${category}">
                             <a class="dropdown-item" th:href="@{/categories/{category}(category=*{#strings.toLowerCase(name)})}"
                                th:text="*{#strings.capitalize(#strings.toLowerCase(name))}"></a>

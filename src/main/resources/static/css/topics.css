@@ -1,0 +1,76 @@
+/* Places and tags: small labels that lead to their stories. */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.9rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    background: var(--sky);
+    border-radius: var(--radius);
+}
+
+.chip-paper {
+    background: var(--paper);
+}
+
+a.chip:hover {
+    color: var(--ink);
+    background: var(--sky-deep);
+}
+
+.chip-count {
+    font-weight: 700;
+    color: var(--red);
+}
+
+.chip-empty {
+    padding-inline: 0 0.6rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+    background: none;
+}
+
+/* At night the chips are darker than the sheet they lie on and hard to see. */
+[data-bs-theme="dark"] .sheet a.chip {
+    background: var(--line);
+}
+
+.place-regions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+    gap: 1.75rem;
+    margin-top: 2rem;
+}
+
+.place-region {
+    padding: 1.5rem;
+}
+
+.place-region h2 {
+    margin-bottom: 1rem;
+    font-size: 1.45rem;
+}
+
+.story-place {
+    display: inline-block;
+    margin-left: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.story-tags {
+    margin-top: 2rem;
+}

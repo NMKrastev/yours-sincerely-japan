@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.repository;
 
+import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
@@ -18,7 +19,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Finds stories by words. Every word has to be in the title, the text, the writer's name or the category.
+ * Finds stories by words. Every word has to be in the title, the text, the writer's name, the category,
+ * the place or a tag.
  * Stories with a word in the title come first, then the newest.
  */
 public final class StorySearch {
@@ -75,7 +77,9 @@ public final class StorySearch {
                             contains(builder, story.get("title"), word),
                             contains(builder, story.get("content"), word),
                             contains(builder, writer.get("fullName"), word),
-                            inCategory(builder, story, word)))
+                            inCategory(builder, story, word),
+                            atPlace(builder, story, word),
+                            withTag(builder, story, word)))
                     .toArray(Predicate[]::new)));
         };
     }
@@ -100,6 +104,27 @@ public final class StorySearch {
 
         // Asked apart, so a story in two of them comes once.
         return categories.isEmpty() ? builder.disjunction() : hasCategory(builder, story, categories);
+    }
+
+    /** A prefecture or its region: "kansai" finds the stories from Kyoto. */
+    private static Predicate atPlace(CriteriaBuilder builder, Root<Article> story, String word) {
+
+        final List<Prefecture> places = Arrays.stream(Prefecture.values())
+                .filter(place -> place.getSlug().startsWith(word)
+                        || Arrays.stream(place.getRegion().getLabel().toLowerCase(Locale.ROOT).split(" and "))
+                        .anyMatch(region -> region.startsWith(word))).toList();
+
+        return places.isEmpty() ? builder.disjunction() : story.get("place").in(places);
+    }
+
+    private static Predicate withTag(CriteriaBuilder builder, Root<Article> story, String word) {
+
+        final var ids = builder.createQuery().subquery(Long.class);
+        final var other = ids.from(Article.class);
+        final Join<Article, String> tag = other.join("tags");
+        ids.select(other.get("id")).where(contains(builder, tag, word));
+
+        return story.get("id").in(ids);
     }
 
     private static Predicate hasCategory(CriteriaBuilder builder, Root<Article> story, List<CategoryEnum> categories) {

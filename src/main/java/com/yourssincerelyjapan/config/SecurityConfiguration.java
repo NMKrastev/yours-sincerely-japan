@@ -92,7 +92,7 @@ public class SecurityConfiguration {
                                 // Article and profile pictures shown on public pages
                                 .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/thumb",
                                         "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
-                                .requestMatchers(HttpMethod.GET, "/search").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
                                 .requestMatchers("/articles/single-article").permitAll()
                                 .requestMatchers("/articles/single-article/{id}").permitAll()

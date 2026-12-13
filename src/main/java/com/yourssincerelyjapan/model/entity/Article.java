@@ -1,5 +1,10 @@
 package com.yourssincerelyjapan.model.entity;
 
+import java.util.Set;
+import java.util.LinkedHashSet;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.JdbcTypeCode;
+import com.yourssincerelyjapan.model.enums.Prefecture;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -32,6 +37,19 @@ public class Article extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = "category_id"))
     @Builder.Default
     private List<Category> categories = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 20)
+    private Prefecture place;
+
+    /** In small letters, see Tags. */
+    @ElementCollection
+    @CollectionTable(name = "articles_tags", joinColumns = @JoinColumn(name = "article_id"))
+    @Column(name = "tag", length = 30, nullable = false)
+    @OrderBy
+    @Builder.Default
+    private Set<String> tags = new LinkedHashSet<>();
 
     @Column(name = "created_on")
     @NotNull

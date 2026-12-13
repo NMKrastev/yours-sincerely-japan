@@ -24,6 +24,7 @@
                 <span>
                     <th:block th:text="${article.user.fullName}"></th:block> ·
                     <th:block th:if="${category != null}"><th:block th:text="${#strings.capitalize(#strings.toLowerCase(category))}"></th:block> ·</th:block>
+                    <th:block th:if="${article.place != null}"><th:block th:text="${article.place.label}"></th:block> ·</th:block>
                     <time th:datetime="${@friendlyDates.machine(article.createdOn)}" th:title="${@friendlyDates.full(article.createdOn)}" th:text="${@friendlyDates.relative(article.createdOn)}"></time>
                 </span>
             </p>

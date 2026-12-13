@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.model.enums.Prefecture;
+import com.yourssincerelyjapan.validation.FewTags;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -35,6 +37,13 @@ public class ArticleDTO {
     @NotEmpty(message = ARTICLE_CATEGORIES_SELECT)
     @NotNull
     private List<String> selected;
+
+    /** Where in Japan it happens, if the writer says so. */
+    private Prefecture place;
+
+    /** As the writer types them, see Tags. */
+    @FewTags(message = ARTICLE_TAGS)
+    private String tags;
 
     private LocalDateTime createdOn;
 }

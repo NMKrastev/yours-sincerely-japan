@@ -4,6 +4,8 @@
     const form = document.getElementById('story-form');
     const title = document.getElementById('title');
     const content = document.getElementById('content');
+    const place = document.getElementById('place');
+    const tags = document.getElementById('tags');
     const picker = document.getElementById('uploadImages');
     const send = document.getElementById('story-send');
 
@@ -39,15 +41,16 @@
         if (draft && !title.value && !content.value) {
             title.value = draft.title;
             content.value = draft.content;
+            place.value = draft.place ?? '';
+            tags.value = draft.tags ?? '';
             showCount();
             note.hidden = false;
         }
         const keep = () => storage.write(title.value.trim() || content.value.trim()
-            ? {title: title.value, content: content.value} : null);
-        title.addEventListener('input', keep);
-        content.addEventListener('input', keep);
+            ? {title: title.value, content: content.value, place: place.value, tags: tags.value} : null);
+        [title, content, place, tags].forEach(field => field.addEventListener('input', keep));
         document.getElementById('draft-discard').addEventListener('click', () => {
-            title.value = content.value = '';
+            title.value = content.value = place.value = tags.value = '';
             storage.write(null);
             note.hidden = true;
             showCount();
@@ -113,6 +116,13 @@
             tooMuch()].filter(Boolean).join(' '));
     });
 
+    // ---- Tags: the same rules as Tags.java
+    const tagProblem = () => {
+        const typed = new Set(tags.value.split(/[,，、;#\n]+/).map(tag => tag.trim().toLowerCase()).filter(Boolean));
+        return typed.size > 5 || [...typed].some(tag => tag.length > 30)
+            ? 'Please use at most five tags, each up to 30 characters.' : '';
+    };
+
     // ---- Sending
     let changed = false;
     let sending = false;
@@ -134,7 +144,8 @@
             ['content', content, content.value.trim().length >= 20 ? '' : 'Please write a little more: at least 20 characters.'],
             ['photos', picker, tooMuch()],
             ['selected', form.querySelector('[name="selected"]'),
-                form.querySelector('[name="selected"]:checked') ? '' : 'Please choose at least one category.']
+                form.querySelector('[name="selected"]:checked') ? '' : 'Please choose at least one category.'],
+            ['tags', tags, tagProblem()]
         ];
         problems.forEach(([name, field, message]) => {
             say(name, message);

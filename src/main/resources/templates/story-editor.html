@@ -91,6 +91,28 @@
                        th:text="${#fields.hasErrors('selected')} ? ${#fields.errors('selected')[0]}"></p>
                 </fieldset>
 
+                <div class="my-4">
+                    <label for="place" class="form-label">Place <span class="label-optional">(optional)</span></label>
+                    <select class="form-select" id="place" name="place" aria-describedby="place-hint">
+                        <option value="">Nowhere in particular</option>
+                        <optgroup th:each="region : ${@places.regions()}" th:label="${region.label}">
+                            <option th:each="prefecture : ${@places.in(region)}" th:value="${prefecture.name()}" th:text="${prefecture.label}"
+                                    th:selected="${story.place == prefecture}"></option>
+                        </optgroup>
+                    </select>
+                    <p class="editor-hint" id="place-hint">The prefecture where your story happens. Japan has 47 of them:
+                        <a th:href="@{/japan/regions}" target="_blank">see the regions<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+                </div>
+
+                <div class="mb-4">
+                    <label for="tags" class="form-label">Tags <span class="label-optional">(optional)</span></label>
+                    <input type="text" class="form-control" id="tags" name="tags" autocomplete="off" autocapitalize="none"
+                           placeholder="onsen, autumn, solo trip" aria-describedby="tags-hint tags-error" th:value="*{tags}"/>
+                    <p class="editor-hint" id="tags-hint">Up to five, with commas between them. They lead readers to stories like yours.</p>
+                    <p class="field-error" id="tags-error" role="alert"
+                       th:text="${#fields.hasErrors('tags')} ? ${#fields.errors('tags')[0]}"></p>
+                </div>
+
                 <div class="form-buttons">
                     <a class="btn btn-soft" th:href="${storyId == null} ? @{/} : @{/articles/single-article/{id}(id=${storyId})}">Cancel</a>
                     <button type="submit" class="btn btn-primary" id="story-send" th:text="${storyId == null ? 'Post your story' : 'Save changes'}"></button>

@@ -69,6 +69,22 @@ class StoryQueuePublisherTest {
     }
 
     @Test
+    void readsThePlaceAndTheTagsWhenTheyAreThere() throws IOException {
+        story("01-onsen", "Title: Steam\nCategory: Travel\nPlace: Oita\nTags: onsen, winter\n\nThis story is long enough.");
+        story("02-nowhere", "Title: Steam\nCategory: Travel\nPlace: Atlantis\n\nThis story is long enough.");
+
+        assertThat(this.publisher.publishNext()).isTrue();
+
+        final ArgumentCaptor<ArticleDTO> posted = ArgumentCaptor.forClass(ArticleDTO.class);
+        verify(this.articleService).createArticle(posted.capture(), eq(AUTHOR));
+        assertThat(posted.getValue().getPlace()).isEqualTo(com.yourssincerelyjapan.model.enums.Prefecture.OITA);
+        assertThat(posted.getValue().getTags()).isEqualTo("onsen, winter");
+
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.queue.resolve("failed/02-nowhere")).isDirectory();
+    }
+
+    @Test
     void setsAsideAStoryThatBreaksTheSiteRulesAndGoesOnWithTheNext() throws IOException {
         story("01-long-title", "Title: " + "x".repeat(51) + "\nCategory: Food\n\nThis story is long enough.");
         story("02-no-category", "Title: Fine\n\nThis story is long enough.");

@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.storyqueue;
 
+import java.util.Optional;
+import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -14,6 +16,7 @@ import java.util.stream.Stream;
 /**
  * Reads a prepared story from its folder: {@code story.txt}, and its photos in name order (the first is the
  * cover). The text file starts with {@code Title:} and {@code Category:} lines, then an empty line, then the story.
+ * {@code Place:} (a prefecture) and {@code Tags:} lines may stand there as well.
  */
 final class QueuedStory {
 
@@ -37,19 +40,36 @@ final class QueuedStory {
                 .selected(Stream.of(value(head, "Category").split(","))
                         .map(name -> name.trim().toUpperCase(Locale.ROOT))
                         .toList())
+                .place(place(head))
+                .tags(line(head, "Tags").orElse(null))
                 .content(text.substring(headEnd).strip())
                 .uploadImages(photos(folder))
                 .build();
     }
 
+    private static Prefecture place(String head) throws IOException {
+
+        final Optional<String> name = line(head, "Place");
+        if (name.isEmpty()) {
+            return null;
+        }
+
+        return Prefecture.find(name.get())
+                .orElseThrow(() -> new IOException(TEXT_FILE + " names a Place that is not a prefecture: " + name.get()));
+    }
+
     private static String value(String head, String name) throws IOException {
+
+        return line(head, name).orElseThrow(() -> new IOException(TEXT_FILE + " has no " + name));
+    }
+
+    private static Optional<String> line(String head, String name) {
 
         return head.lines()
                 .filter(line -> line.startsWith(name + ":"))
                 .map(line -> line.substring(name.length() + 1).trim())
                 .filter(value -> !value.isEmpty())
-                .findFirst()
-                .orElseThrow(() -> new IOException(TEXT_FILE + " has no " + name));
+                .findFirst();
     }
 
     private static List<MultipartFile> photos(Path folder) throws IOException {
