@@ -5,16 +5,14 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN ./mvnw -B -q dependency:go-offline
-# go-offline misses the code generators (Lombok, MapStruct), so build an empty program once to store those too.
-# These layers are reused until pom.xml changes. Maven Central sometimes refuses with "429 Too Many Requests": wait, try again.
+# Store the build tools and libraries by building an empty program. This layer is reused until pom.xml changes.
+# Maven Central sometimes refuses GitHub's machines (429 Too Many Requests); then use Google's copy of it.
 RUN mkdir -p src/main/java \
     && echo 'class Warmup { public static void main(String[] args) { } }' > src/main/java/Warmup.java \
-    && for wait in 30 60 120 240 0; do \
-         ./mvnw -B -q -DskipTests package && break; \
-         [ "$wait" = 0 ] && exit 1; \
-         echo "Trying again in $wait seconds"; sleep "$wait"; \
-       done \
+    && { ./mvnw -B -q -DskipTests package \
+         || { echo "Trying Google's copy of Maven Central"; rm -f .mvn/wrapper/maven-wrapper.jar; \
+              MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2 \
+              ./mvnw -B -q -s .mvn/mirror.xml -DskipTests package; }; } \
     && rm -rf src target
 COPY src src
 # Offline: everything is stored above, so a change to the code downloads nothing.
