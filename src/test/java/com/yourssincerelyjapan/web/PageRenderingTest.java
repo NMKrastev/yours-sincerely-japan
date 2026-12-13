@@ -281,7 +281,7 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(containsString("<title>About · Yours sincerely, Japan</title>")));
         this.mockMvc.perform(get("/"))
-                .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Share your Japan</title>")))
+                .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Travel stories and tips</title>")))
                 .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
     }
 

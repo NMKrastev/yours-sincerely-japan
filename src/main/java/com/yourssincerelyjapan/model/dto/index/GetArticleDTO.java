@@ -24,6 +24,8 @@ public class GetArticleDTO {
 
     private LocalDateTime createdOn;
 
+    private LocalDateTime modifiedOn;
+
     private List<GetArticlePictureDTO> pictures;
 
     private GetUserDTO user;
