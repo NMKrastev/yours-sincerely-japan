@@ -27,8 +27,19 @@
     photos.querySelector('.photos-close').addEventListener('click', screen.close);
 
     photos.classList.add('can-enlarge');
-    images.forEach(photo =>
-        photo.addEventListener('click', () => screen.isOpen() ? screen.close() : screen.open()));
+
+    const resetZoom = zoomPhotos(photos, screen.isOpen);
+
+    // In full screen, fingers zoom (photoZoom.js), so only a mouse click closes it. Older Safaris don't say what clicked.
+    let touched = false;
+    photos.addEventListener('pointerdown', event => touched = event.pointerType === 'touch', true);
+    images.forEach(photo => photo.addEventListener('click', () => {
+        if (!screen.isOpen()) {
+            screen.open();
+        } else if (!touched) {
+            screen.close();
+        }
+    }));
 
     function browserFullScreen() {
         return {
@@ -49,6 +60,7 @@
         place.append(photos, viewer);
 
         viewer.addEventListener('close', () => {
+            resetZoom();
             place.prepend(photos);
             place.style.height = '';
             document.documentElement.classList.remove('photos-open');
