@@ -159,6 +159,22 @@
     cursor: zoom-out;
 }
 
+/* Fingers zoom and move the photo (photoZoom.js), not the page. */
+:is(.story-photos:fullscreen, .photo-viewer .story-photos),
+:is(.story-photos:fullscreen, .photo-viewer .story-photos) * {
+    touch-action: none;
+}
+
+/* Unless the page was already zoomed: then they can zoom it back. */
+:is(.story-photos:fullscreen, .photo-viewer .story-photos).is-page-zoomed,
+:is(.story-photos:fullscreen, .photo-viewer .story-photos).is-page-zoomed * {
+    touch-action: auto;
+}
+
+.story-photos.is-zoomed :is(.carousel-control-prev, .carousel-control-next, .carousel-indicators) {
+    display: none;
+}
+
 .photos-close {
     display: none;
 }
