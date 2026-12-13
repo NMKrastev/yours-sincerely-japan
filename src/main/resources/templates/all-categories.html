@@ -16,6 +16,8 @@
             <h1>All stories</h1>
         </div>
 
+        <form th:replace="~{fragments/search-form.html :: search-form('')}"></form>
+
         <section class="mb-5" th:each="category : ${allCategories}">
 
             <div class="section-heading align-items-center">

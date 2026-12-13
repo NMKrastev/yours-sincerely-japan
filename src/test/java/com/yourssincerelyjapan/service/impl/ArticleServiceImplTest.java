@@ -207,7 +207,7 @@ class ArticleServiceImplTest {
 
         verify(eventPublisher, never()).publishEvent(any(OnArticleDeletionEvent.class));
         verify(articlePictureService, never()).deleteArticlePictures(any());
-        verify(articleRepository, never()).delete(any());
+        verify(articleRepository, never()).delete(any(Article.class));
     }
 
     private UserDetails createUserDetails(String email, String... roles) {

@@ -35,6 +35,9 @@ public interface ArticleService {
 
     Page<GetArticleDTO> findAllArticlesFromCategory(Pageable pageable, Category category);
 
+    /** The stories with all these words, see StorySearch. None when there is nothing to look for. */
+    Page<GetArticleDTO> search(String text, Pageable pageable);
+
     boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal);
 
     boolean deleteArticle(Long id, UserDetails principal);

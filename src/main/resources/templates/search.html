@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title=${searched.isEmpty() ? 'Search' : 'Search: ' + searched}, noindex=true)}"></head>
+
+<body>
+
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1>Search</h1>
+        </div>
+
+        <form th:replace="~{fragments/search-form.html :: search-form(${searched})}"></form>
+
+        <p class="search-hint" th:if="${searched.isEmpty()}">Look for a place, a dish, a tip or a writer in all the stories.</p>
+
+        <th:block th:if="${stories.getTotalElements() > 0}">
+            <h2 class="search-count" th:text="|${stories.getTotalElements()} ${stories.getTotalElements() == 1 ? 'story' : 'stories'} for “${searched}”|"></h2>
+            <div class="story-grid">
+                <th:block th:each="article : ${stories}">
+                    <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
+                </th:block>
+            </div>
+        </th:block>
+
+        <!--/* th:replace runs before th:if, so the condition sits on a wrapper. */-->
+        <th:block th:if="${stories.getTotalPages() > 1}">
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${stories}, ${'/search?q=' + #uris.escapeQueryParam(searched)})}"></nav>
+        </th:block>
+
+        <div class="empty-state" th:if="${!searched.isEmpty() and stories.getTotalElements() == 0}">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h2 class="empty-state-title" th:text="|Nothing found for “${searched}”|"></h2>
+            <p class="empty-state-text">Try fewer words, or another spelling.</p>
+            <a class="btn btn-primary" th:href="@{/categories/all}">See all stories</a>
+        </div>
+
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>
