@@ -1,11 +1,10 @@
 // Share button on the article page: the phone/OS share sheet where the browser has one, otherwise copy the link.
-document.querySelectorAll('[data-share-url]').forEach(button => {
-    const label = button.querySelector('.share-label');
-    const originalLabel = label.textContent;
-
-    const showLabel = text => {
+// It listens on the whole page, because inPlace.js replaces the button together with the ones next to it.
+{
+    const showLabel = (button, text) => {
+        const label = button.querySelector('.share-label');
         label.textContent = text;
-        setTimeout(() => label.textContent = originalLabel, 2000);
+        setTimeout(() => label.textContent = 'Share', 2000);
     };
 
     const copyLink = async url => {
@@ -32,7 +31,12 @@ document.querySelectorAll('[data-share-url]').forEach(button => {
         }
     };
 
-    button.addEventListener('click', async () => {
+    document.addEventListener('click', async event => {
+        const button = event.target.closest('[data-share-url]');
+        if (!button) {
+            return;
+        }
+
         const url = new URL(button.dataset.shareUrl, window.location.href).href;
         const title = button.dataset.shareTitle;
 
@@ -47,9 +51,9 @@ document.querySelectorAll('[data-share-url]').forEach(button => {
 
         try {
             await copyLink(url);
-            showLabel('Link copied');
+            showLabel(button, 'Link copied');
         } catch (e) {
             window.prompt('Copy this link:', url);
         }
     });
-});
+}

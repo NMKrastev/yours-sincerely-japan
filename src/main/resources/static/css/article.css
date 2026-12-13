@@ -143,6 +143,7 @@
 }
 
 /* Save, and I want to go. */
+/* For every reader: Save, I want to go, Share. */
 .story-keep {
     display: flex;
     flex-wrap: wrap;
@@ -165,16 +166,14 @@
     margin: 0;
 }
 
-.story-keep + .story-actions {
-    margin-top: 1.5rem;
-}
-
+/* Below the line: Edit and Delete for the writer and admins, Report for everybody else. */
 .story-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-top: 2.5rem;
+    margin-top: 1.5rem;
     padding-top: 1.5rem;
     border-top: 2px solid var(--line);
 }
@@ -183,6 +182,49 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
+}
+
+/* Delete has a border. With it, both are as tall as the buttons above the line. */
+.story-actions .btn {
+    --bs-btn-padding-y: calc(0.7rem - 2px);
+}
+
+.story-actions .btn-soft {
+    --bs-btn-border-width: 2px;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-border-color: transparent;
+}
+
+/* At night the usual soft button is darker than the page it lies on and hard to see. */
+[data-bs-theme="dark"] :is(.story-photos-note, .story-keep, .story-actions, .comments) .btn-soft {
+    --bs-btn-bg: var(--line);
+}
+
+/* On a phone: two equal halves, and the rest as wide as the page. One below the other when there is no room for two. */
+@media (max-width: 575.98px) {
+    .story-keep,
+    .story-actions > div {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    }
+
+    .story-actions > div {
+        width: 100%;
+    }
+
+    .story-keep .btn,
+    .story-actions .btn {
+        width: 100%;
+        --bs-btn-padding-x: 0.5rem;
+        white-space: nowrap;
+    }
+
+    .story-keep .share-article,
+    .story-keep-text,
+    .story-keep-note {
+        grid-column: 1 / -1;
+    }
 }
 
 .comments {
