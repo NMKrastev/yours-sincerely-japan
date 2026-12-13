@@ -74,6 +74,8 @@ public class SecurityConfiguration {
                         authorizeRequests -> authorizeRequests
                                 // All static resources which are situated in js, images, css are available for anyone
                                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
+                                // The site's icons, which Spring's list above doesn't include
+                                .requestMatchers(HttpMethod.GET, "/favicon/**").permitAll()
                                 // What search engines ask for
                                 .requestMatchers(HttpMethod.GET, "/robots.txt", "/sitemap.xml").permitAll()
                                 .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()

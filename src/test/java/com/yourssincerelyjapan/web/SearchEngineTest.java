@@ -114,6 +114,18 @@ class SearchEngineTest {
     }
 
     /** The paths of the pages in the sitemap. */
+    @Test
+    void homePageSaysWhichAccountsBelongToTheSite() throws Exception {
+        final String page = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        final Matcher data = Pattern.compile("<script type=\"application/ld\\+json\">(.*?)</script>", Pattern.DOTALL).matcher(page);
+        assertThat(data.find()).isTrue();
+        final JsonNode publisher = JsonMapper.builder().build().readTree(data.group(1)).get("publisher");
+
+        assertThat(publisher.get("sameAs")).hasSize(3)
+                .allSatisfy(account -> assertThat(page).contains("<a href=\"" + account.asString() + "\""));
+        this.mockMvc.perform(get(publisher.get("logo").asString().substring(SITE.length()))).andExpect(status().isOk());
+    }
+
     private List<String> sitemap() throws Exception {
         final String xml = this.mockMvc.perform(get("/sitemap.xml"))
                 .andExpect(status().isOk())
