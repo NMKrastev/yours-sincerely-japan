@@ -1,24 +1,24 @@
 package com.yourssincerelyjapan.web.view;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import java.time.Month;
-import java.util.Arrays;
+import java.time.MonthDay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SeasonTest {
 
-    @Test
-    void everyMonthHasItsSeason() {
-        assertThat(Arrays.stream(Month.values()).map(Season::of)).containsExactly(
-                Season.WINTER, Season.WINTER,
-                Season.SPRING, Season.SPRING, Season.SPRING,
-                Season.SUMMER, Season.SUMMER, Season.SUMMER,
-                Season.AUTUMN, Season.AUTUMN, Season.AUTUMN,
-                Season.WINTER);
+    @ParameterizedTest
+    @CsvSource({
+            "1, 1, WINTER", "2, 29, WINTER", "3, 14, WINTER",
+            "3, 15, SPRING", "5, 31, SPRING",
+            "6, 1, SUMMER", "9, 30, SUMMER",
+            "10, 1, AUTUMN", "11, 30, AUTUMN",
+            "12, 1, WINTER", "12, 31, WINTER"})
+    void seasonsChangeOnTheirFirstDay(int month, int day, Season season) {
+        assertThat(Season.on(MonthDay.of(month, day))).isEqualTo(season);
     }
 
     @ParameterizedTest
