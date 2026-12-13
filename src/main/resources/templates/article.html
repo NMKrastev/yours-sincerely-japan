@@ -79,11 +79,13 @@
                         <span class="visually-hidden">Next photo</span>
                     </button>
                 </th:block>
+                <!--/* Shown in full screen only: a phone has no Esc key. */-->
+                <button type="button" class="photos-close" aria-label="Close full screen"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="story-photos-note" th:unless="*{#lists.isEmpty(pictures)}">
                 <span id="photo-count" aria-live="polite" th:if="*{pictures.size() > 1}"
                       th:text="|Photo 1 of *{pictures.size()}|"></span>
-                <!--/* photoFullscreen.js shows it where the browser can do it (iPhones can't). */-->
+                <!--/* photoFullscreen.js shows it. */-->
                 <button type="button" class="btn btn-sm btn-soft" id="photos-fullscreen" hidden>Full screen</button>
             </div>
 
