@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--/* A member's stamp book. Model: member (MemberDTO), stamps (by Prefecture). */-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:with="heading=${member.mine() ? 'Your stamp book' : member.name() + ': stamp book'}">
+
+<head th:replace="~{fragments/head.html :: head(title=${heading}, noindex=true)}"></head>
+
+<body>
+<!--/* The brush writing on the stamps: only the characters in the names of the 47 prefectures. */-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&amp;display=swap&amp;text=%E4%B8%89%E4%BA%95%E4%BA%AC%E4%BD%90%E5%85%90%E5%85%B5%E5%88%86%E5%8C%97%E5%8D%83%E5%8F%96%E5%8F%A3%E5%92%8C%E5%9F%8E%E5%9F%BC%E5%A4%A7%E5%A5%88%E5%AA%9B%E5%AE%AE%E5%AF%8C%E5%B1%B1%E5%B2%90%E5%B2%A1%E5%B2%A9%E5%B3%B6%E5%B4%8E%E5%B7%9D%E5%BA%83%E5%BA%AB%E5%BD%A2%E5%BE%B3%E6%84%9B%E6%89%8B%E6%96%B0%E6%9C%A8%E6%9C%AC%E6%9D%B1%E6%A0%83%E6%A0%B9%E6%A2%A8%E6%A3%AE%E6%AD%8C%E6%B2%96%E6%B5%B7%E6%BB%8B%E6%BD%9F%E7%86%8A%E7%8E%89%E7%94%B0%E7%9F%A5%E7%9F%B3%E7%A5%9E%E7%A6%8F%E7%A7%8B%E7%B8%84%E7%BE%A4%E8%89%AF%E8%8C%A8%E8%91%89%E8%B3%80%E9%81%93%E9%83%BD%E9%87%8D%E9%87%8E%E9%95%B7%E9%98%9C%E9%98%AA%E9%9D%92%E9%9D%99%E9%A6%99%E9%A6%AC%E9%AB%98%E9%B3%A5%E9%B9%BF"/>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+        <div class="page-title">
+            <h1 th:text="${heading}"></h1>
+            <a class="btn btn-paper" th:href="@{/members/{id}(id=${member.id()})}" th:text="${member.mine()} ? 'My page' : 'All their stories'"></a>
+        </div>
+        <p><strong th:text="|${stamps.size()} of 47 prefectures.|"></strong>
+            <th:block th:text="${member.mine()} ? 'Write a story, choose where in Japan it happens, and its stamp lands here.' : 'A stamp for each place they have written about. Choose one to read the story behind it.'"></th:block></p>
+
+        <div class="stamp-book">
+            <section th:each="region : ${@places.regions()}">
+                <h2 th:text="${region.label}"></h2>
+                <ul class="ink-stamps">
+                    <li th:each="place : ${@places.in(region)}" th:with="stamp=${stamps.get(place)}">
+                        <a class="ink-stamp" th:if="${stamp != null}" th:href="@{/articles/single-article/{id}(id=${stamp.storyId()})}" th:title="${stamp.storyTitle()}">
+                            <span class="ink-stamp-sun" aria-hidden="true"><span class="ink-stamp-ja" lang="ja" th:classappend="${place.japanese.length() == 3} ? 'is-long'" th:text="${place.japanese}"></span></span>
+                            <span class="ink-stamp-name" th:text="${place.label}"></span>
+                            <span class="ink-stamp-date" th:text="${#temporals.format(stamp.earnedOn(), 'd.M.yyyy')}"></span>
+                            <span class="visually-hidden" th:text="|, for the story ${stamp.storyTitle()}|"></span>
+                        </a>
+                        <span class="ink-stamp ink-stamp-empty" th:if="${stamp == null}">
+                            <span class="ink-stamp-sun" aria-hidden="true"><span class="ink-stamp-ja" lang="ja" th:classappend="${place.japanese.length() == 3} ? 'is-long'" th:text="${place.japanese}"></span></span>
+                            <span class="ink-stamp-name" th:text="${place.label}"></span><span class="visually-hidden">, no stamp yet</span>
+                        </span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

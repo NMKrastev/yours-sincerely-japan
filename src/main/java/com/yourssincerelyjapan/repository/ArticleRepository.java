@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -37,6 +38,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "order by a.createdOn desc, a.id desc")
     Page<Article> findByTag(@Param("tag") String tag, Pageable pageable);
 
+    /** The oldest first. */
+    @Query("select a.place as place, a.id as id, a.title as title, a.createdOn as createdOn from Article a "
+            + "where a.user.id = :userId and a.place is not null order by a.createdOn, a.id")
+    List<PlacedStory> findPlacedStories(@Param("userId") Long userId);
+
     @Query("select a.place as place, count(a) as stories from Article a left join a.user u "
             + "where a.place is not null and (u is null or u.postsHidden = false) group by a.place")
     List<PlaceCount> countByPlace();
@@ -45,6 +51,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select t as tag, count(a) as stories from Article a join a.tags t left join a.user u "
             + "where u is null or u.postsHidden = false group by t order by count(a) desc, t")
     List<TagCount> countByTag();
+
+    interface PlacedStory {
+
+        Prefecture getPlace();
+
+        Long getId();
+
+        String getTitle();
+
+        LocalDateTime getCreatedOn();
+    }
 
     interface PlaceCount {
 

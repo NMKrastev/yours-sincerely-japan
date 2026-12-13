@@ -33,6 +33,8 @@
                     </form>
                     <a class="btn btn-soft" th:if="${member.mine()}" th:href="@{/users/profile#about}">Edit my page</a>
                 </th:block>
+                <a class="btn btn-soft" th:if="${member.mine() or stampCount > 0}" th:href="@{/members/{id}/stamps(id=${member.id()})}"><i
+                        class="fa-solid fa-stamp" aria-hidden="true"></i> Stamp book<th:block th:if="${stampCount > 0}" th:text="| (${stampCount})|"></th:block></a>
                 <span th:if="${member.followers() > 0}" th:text="${member.followers() == 1} ? '1 follower' : |${member.followers()} followers|"></span>
                 <span sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to follow this member.</span>
                 <span th:if="${member.followed()}">New stories appear under <a th:href="@{/users/following}">Following</a>.</span>

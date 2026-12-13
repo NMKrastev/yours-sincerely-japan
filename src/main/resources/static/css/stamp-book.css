@@ -1,0 +1,111 @@
+/* A member's stamp book: brush writing over a red sun, like the stamps that visitors collect at temples. */
+.stamp-book {
+    display: grid;
+    gap: 2.5rem 4rem;
+    margin-top: 2rem;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    background: var(--paper);
+    box-shadow: var(--sheet-shadow);
+}
+
+.stamp-book h2 {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    font-size: 1.45rem;
+    border-bottom: 2px solid var(--line);
+}
+
+.ink-stamps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--stamp-size, 5.25rem), 1fr));
+    gap: 1.25rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ink-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    color: var(--ink);
+}
+
+/* The ink is the same day and night, like that of the postage stamps. */
+.ink-stamp-sun {
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 5.5rem;
+    aspect-ratio: 1;
+    margin-bottom: 0.5rem;
+    color: #fff6f2;
+    background: var(--print-red);
+    border-radius: 50%;
+}
+
+.ink-stamp-ja {
+    font-family: 'Yuji Syuku', var(--font-heading);
+    font-size: 37cqw; /* of the sun's width */
+    line-height: 1;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+}
+
+.ink-stamp-ja.is-long {
+    font-size: 27cqw;
+}
+
+.ink-stamp-name {
+    font-weight: 700;
+}
+
+.ink-stamp-date {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+}
+
+/* Stamped by hand, so never quite straight. */
+.ink-stamps li:nth-child(3n + 1) a .ink-stamp-sun { rotate: -6deg; }
+.ink-stamps li:nth-child(3n + 2) a .ink-stamp-sun { rotate: 4deg; }
+.ink-stamps li:nth-child(3n) a .ink-stamp-sun { rotate: -3deg; }
+
+a.ink-stamp:hover {
+    color: var(--ink);
+}
+
+a.ink-stamp:hover .ink-stamp-name {
+    text-decoration: underline;
+}
+
+a.ink-stamp:focus-visible {
+    outline: 3px solid var(--navy);
+    outline-offset: 4px;
+    border-radius: var(--radius);
+}
+
+.ink-stamp-empty,
+.ink-stamp-empty .ink-stamp-sun {
+    color: var(--ink-soft);
+}
+
+.ink-stamp-empty .ink-stamp-sun {
+    background: none;
+    border: 2px dashed var(--field-line);
+}
+
+.ink-stamp-empty .ink-stamp-name {
+    font-weight: 500;
+}
+
+@media (min-width: 992px) {
+    .stamp-book {
+        --stamp-size: 6.5rem;
+        grid-template-columns: 1fr 1fr;
+    }
+}

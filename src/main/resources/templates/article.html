@@ -15,7 +15,8 @@
         <div class="alert alert-success report-sent" role="status" th:if="${reportSent}">Thank you for telling us. We'll look at it.</div>
 
         <div class="alert alert-success story-posted" role="status" th:if="${storyPosted}"
-             th:data-draft="|story-draft-${#authentication.name.hashCode()}|">Your story is posted. Thank you for writing!</div>
+             th:data-draft="|story-draft-${#authentication.name.hashCode()}|">Your story is posted. Thank you for writing!
+            <th:block th:if="${newStamp != null}">You have a new stamp, <th:block th:text="${newStamp}"></th:block>, in <a th:href="@{/users/stamps}">your stamp book</a>.</th:block></div>
 
         <div class="alert alert-warning report-sent" role="status" th:if="${article.user != null and article.user.postsHidden}">
             Only admins can see this story, because its writer is blocked.</div>

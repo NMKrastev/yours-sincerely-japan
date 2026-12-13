@@ -29,6 +29,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Writing a story with a place and tags, and finding it by them, with the real web layer and database. */
@@ -132,6 +134,25 @@ class PlaceAndTagFlowTest {
         this.mockMvc.perform(delete("/articles/delete/" + story.getId()).with(user(this.writer.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theFirstStoryFromAPlaceEarnsItsStamp() throws Exception {
+        final String book = "/members/" + this.writer.getId() + "/stamps";
+        this.mockMvc.perform(get("/users/stamps").with(user(this.writer.getEmail()).roles("USER"))).andExpect(redirectedUrl(book));
+
+        send(HttpMethod.POST, "/articles/new", "OITA", "").andExpect(flash().attribute("newStamp", "Oita"));
+        final Article first = this.articleRepository.findAll().stream().filter(story -> story.getTitle().equals(this.title)).findFirst().orElseThrow();
+        send(HttpMethod.POST, "/articles/new", "OITA", "").andExpect(flash().attributeCount(1));
+        send(HttpMethod.POST, "/articles/new", "", "").andExpect(flash().attributeCount(1));
+
+        assertThat(page(book)).contains("1 of 47 prefectures", "/articles/single-article/" + first.getId() + "\" title=\"" + this.title);
+        assertThat(page(book).split("no stamp yet")).hasSize(46 + 1);
+        assertThat(page("/members/" + this.writer.getId())).contains("Stamp book (1)");
+
+        this.writer.setPostsHidden(true);
+        this.userRepository.save(this.writer);
+        this.mockMvc.perform(get(book)).andExpect(status().isNotFound());
     }
 
     @Test
