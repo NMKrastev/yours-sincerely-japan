@@ -136,7 +136,7 @@ class PlaceAndTagFlowTest {
 
     @Test
     void theMapDrawsEveryPrefecture() throws Exception {
-        assertThat(page("/places").split(" d=\"M(?!0 237)")).hasSize(47 + 1);
+        assertThat(page("/places").split(" d=\"M")).hasSize(47 + 1);
     }
 
     @Test

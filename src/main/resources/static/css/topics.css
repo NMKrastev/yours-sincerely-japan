@@ -63,7 +63,8 @@ a.chip:hover {
 }
 
 [data-bs-theme="dark"] .places-map {
-    --land: var(--line);
+    --land: #67454f;
+    --panel: var(--paper);
 }
 
 /* The margin borrows the shape of a place, so it has to overrule the colours of .map-place. */
@@ -78,17 +79,26 @@ a.chip:hover {
     --fill: transparent;
     --edge: transparent;
     --edge-width: 40;
+    fill: transparent;
 }
 
 .map-label {
-    font-size: 28px;
-    fill: var(--ink-soft);
+    font-family: var(--font-heading);
+    font-size: 34px;
+    font-weight: 700;
+    fill: var(--ink);
 }
 
-.map-box {
-    fill: none;
+/* Islands are drawn bolder than they are, or they would hardly be seen. */
+.map-islands {
+    --edge: var(--land);
+    --edge-width: 5;
+}
+
+.map-panel {
+    fill: var(--panel, var(--sky-deep));
     stroke: var(--field-line);
-    stroke-width: 1.5;
+    stroke-width: 2;
 }
 
 .places-map a {
