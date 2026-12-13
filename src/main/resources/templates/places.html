@@ -13,19 +13,37 @@
         <div class="page-title">
             <h1>Stories by place</h1>
         </div>
-        <p>Choose a prefecture with stories. What each region is known for is on the page about <a th:href="@{/japan/regions}">the regions of Japan</a>.</p>
+        <p>Choose a place in red, or one from the list. What each region is known for is on the page about <a th:href="@{/japan/regions}">the regions of Japan</a>.</p>
 
-        <div class="place-regions">
-            <section class="sheet place-region" th:each="region : ${@places.regions()}" th:with="prefectures=${@places.in(region)}">
-                <h2 th:text="${region.label}"></h2>
-                <ul class="chips">
-                    <li th:each="place : ${prefectures}" th:with="count=${counts.get(place)}">
-                        <a class="chip" th:if="${count != null}" th:href="@{/places/{place}(place=${place.slug})}"><th:block th:text="${place.label}"></th:block>
-                            <span class="chip-count" th:text="${count}"></span><span class="visually-hidden" th:text="${count == 1} ? ' story' : ' stories'"></span></a>
-                        <span class="chip chip-empty" th:if="${count == null}"><th:block th:text="${place.label}"></th:block><span class="visually-hidden">, no stories yet</span></span>
-                    </li>
-                </ul>
-            </section>
+        <div class="places">
+            <!--/* The list has the same links, so the map is left out for keyboards and screen readers.
+                   The outlines come from map/prefectures.properties. */-->
+            <svg class="places-map" viewBox="0 0 758 853" aria-hidden="true" focusable="false">
+                <!--/* Okinawa lies too far south, so it has a panel of its own. With stories, all of the panel opens them. */-->
+                <rect class="map-panel" x="1" y="1" width="456" height="246" rx="4"/>
+                <text class="map-label" x="26" y="48">Okinawa</text>
+                <th:block th:each="outline : ${@places.outlines()}" th:if="${counts.get(outline.key) == null}">
+                    <path class="map-place" th:classappend="${outline.key.name() == 'OKINAWA'} ? 'map-islands'" th:attr="d=${outline.value}"><title th:text="${outline.key.label}"></title></path>
+                </th:block>
+                <!--/* Small places are easier to hit with an invisible margin, which lies under the other red ones. */-->
+                <a tabindex="-1" th:each="count : ${counts}" th:href="@{/places/{place}(place=${count.key.slug})}"><use class="map-margin" th:href="|#map-${count.key.slug}|"/><rect
+                    class="map-margin" x="1" y="1" width="456" height="246" th:if="${count.key.name() == 'OKINAWA'}"/></a>
+                <a tabindex="-1" th:each="count : ${counts}" th:with="outline=${@places.outlines().get(count.key)}" th:href="@{/places/{place}(place=${count.key.slug})}"><path class="map-place"
+                    th:classappend="${count.key.name() == 'OKINAWA'} ? 'map-islands'" th:id="|map-${count.key.slug}|" th:attr="d=${outline}"><title th:text="|${count.key.label}: ${count.value} ${count.value == 1 ? 'story' : 'stories'}|"></title></path></a>
+            </svg>
+
+            <div class="place-regions">
+                <section class="sheet place-region" th:each="region : ${@places.regions()}" th:with="prefectures=${@places.in(region)}">
+                    <h2 th:text="${region.label}"></h2>
+                    <ul class="chips">
+                        <li th:each="place : ${prefectures}" th:with="count=${counts.get(place)}">
+                            <a class="chip" th:if="${count != null}" th:href="@{/places/{place}(place=${place.slug})}"><th:block th:text="${place.label}"></th:block>
+                                <span class="chip-count" th:text="${count}"></span><span class="visually-hidden" th:text="${count == 1} ? ' story' : ' stories'"></span></a>
+                            <span class="chip chip-empty" th:if="${count == null}"><th:block th:text="${place.label}"></th:block><span class="visually-hidden">, no stories yet</span></span>
+                        </li>
+                    </ul>
+                </section>
+            </div>
         </div>
 
     </main>

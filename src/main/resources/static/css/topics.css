@@ -48,11 +48,86 @@ a.chip:hover {
     background: var(--line);
 }
 
+.places {
+    display: grid;
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+/* The page behind the map is its sea. */
+.places-map {
+    --land: var(--paper);
+    width: 100%;
+    max-width: 38rem;
+    margin-inline: auto;
+}
+
+[data-bs-theme="dark"] .places-map {
+    --land: #67454f;
+    --panel: var(--paper);
+}
+
+/* The margin borrows the shape of a place, so it has to overrule the colours of .map-place. */
+.map-place {
+    fill: var(--fill, var(--land));
+    stroke: var(--edge, var(--sky));
+    stroke-width: var(--edge-width, 2);
+    stroke-linejoin: round;
+}
+
+.map-margin {
+    --fill: transparent;
+    --edge: transparent;
+    --edge-width: 40;
+    fill: transparent;
+}
+
+.map-label {
+    font-family: var(--font-heading);
+    font-size: 34px;
+    font-weight: 700;
+    fill: var(--ink);
+}
+
+/* Islands are drawn bolder than they are, or they would hardly be seen. */
+.map-islands {
+    --edge: var(--land);
+    --edge-width: 5;
+}
+
+.map-panel {
+    fill: var(--panel, var(--sky-deep));
+    stroke: var(--field-line);
+    stroke-width: 2;
+}
+
+.places-map a {
+    --land: var(--red-fill);
+}
+
+.places-map a:hover {
+    --land: var(--red-fill-strong);
+}
+
 .place-regions {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
-    gap: 1.75rem;
-    margin-top: 2rem;
+    align-content: start;
+    gap: 1.25rem;
+}
+
+/* Beside the list, the map stays in view. */
+@media (min-width: 992px) {
+    .places {
+        grid-template-columns: 1fr 1fr;
+        gap: 3rem;
+    }
+
+    .places-map {
+        position: sticky;
+        top: 1.5rem;
+        align-self: start;
+        max-height: calc(100vh - 3rem);
+    }
 }
 
 .place-region {
