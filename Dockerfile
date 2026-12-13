@@ -5,9 +5,18 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN ./mvnw -B -q dependency:go-offline
+# Store the build tools and libraries by building an empty program. This layer is reused until pom.xml changes.
+# Maven Central sometimes refuses GitHub's machines (429 Too Many Requests); then use Google's copy of it.
+RUN mkdir -p src/main/java \
+    && echo 'class Warmup { public static void main(String[] args) { } }' > src/main/java/Warmup.java \
+    && { ./mvnw -B -q -DskipTests package \
+         || { echo "Trying Google's copy of Maven Central"; \
+              MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2 \
+              ./mvnw -B -q -s .mvn/mirror.xml -DskipTests package; }; } \
+    && rm -rf src target
 COPY src src
-RUN ./mvnw -B -q -DskipTests package && cp target/*.jar app.jar
+# Offline: everything is stored above, so a change to the code downloads nothing.
+RUN ./mvnw -B -q -o -DskipTests package && cp target/*.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

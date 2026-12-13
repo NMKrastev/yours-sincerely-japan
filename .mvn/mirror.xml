@@ -1,0 +1,11 @@
+<!-- Google's public copy of Maven Central, for when Central refuses GitHub's machines (429 Too Many Requests).
+     The id stays "central", so what it stores also counts as stored for the normal settings. See the Dockerfile. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+    <mirrors>
+        <mirror>
+            <id>central</id>
+            <mirrorOf>central</mirrorOf>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+        </mirror>
+    </mirrors>
+</settings>
