@@ -83,7 +83,7 @@ class PlaceAndTagFlowTest {
 
         assertThat(page("/articles/single-article/" + story.getId()))
                 .contains("/places/oita", "/tags/" + this.tag, "/tags/hot%20" + this.tag);
-        assertThat(page("/places")).contains("/places/oita");
+        assertThat(page("/places")).contains("/places/oita").containsPattern("<title>Oita: \\d+ stor(y|ies)</title>");
         assertThat(page("/places/oita")).contains(this.title, "A prefecture in Kyushu and Okinawa");
         assertThat(page("/places/OITA")).contains(this.title);
         assertThat(page("/tags")).contains("#" + this.tag, "/tags/hot%20" + this.tag);
@@ -132,6 +132,11 @@ class PlaceAndTagFlowTest {
         this.mockMvc.perform(delete("/articles/delete/" + story.getId()).with(user(this.writer.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theMapDrawsEveryPrefecture() throws Exception {
+        assertThat(page("/places").split(" d=\"M(?!0 237)")).hasSize(47 + 1);
     }
 
     @Test
