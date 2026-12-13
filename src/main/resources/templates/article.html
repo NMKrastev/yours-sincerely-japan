@@ -83,8 +83,8 @@
                 <button type="button" class="btn btn-sm btn-soft" id="photos-fullscreen" hidden>Full screen</button>
             </div>
 
-            <div class="story-keep" id="keep" data-in-place th:if="${article.user == null or !article.user.postsHidden}">
-                <th:block sec:authorize="hasRole('USER')">
+            <div class="story-keep" id="keep" data-in-place th:with="open=${article.user == null or !article.user.postsHidden}">
+                <th:block sec:authorize="hasRole('USER')" th:if="${open}">
                     <form method="post" th:action="@{/articles/single-article/{id}/saved(id=*{id})}" th:with="on=${#lists.contains(marks, 'SAVED')}">
                         <input type="hidden" name="on" th:value="${!on}"/>
                         <button type="submit" class="btn btn-soft" th:classappend="${on} ? 'is-on'">
@@ -100,8 +100,14 @@
                         </button>
                     </form>
                 </th:block>
-                <span sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to save this story or put it on your travel list.</span>
-                <span class="story-keep-count" th:if="${wantToGoCount > 0}"
+                <button type="button" class="btn btn-soft share-article"
+                        th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
+                        th:data-share-title="*{title}">
+                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                    <span class="share-label" aria-live="polite">Share</span>
+                </button>
+                <span class="story-keep-text" sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to save this story or put it on your travel list.</span>
+                <span class="story-keep-text story-keep-count" th:if="${open and wantToGoCount > 0}"
                       th:text="${wantToGoCount == 1} ? '1 member wants to go' : |${wantToGoCount} members want to go|"></span>
                 <p class="story-keep-note" role="status" th:if="${markedList}">
                     <th:block th:if="${markedOn}">Added to <a th:href="@{/users/{list}(list=${markedList})}" th:text="${markedList == 'saved'} ? 'Saved stories' : 'I want to go'"></a>.</th:block>
@@ -110,20 +116,14 @@
             </div>
 
             <div class="story-actions">
-                <button type="button" class="btn btn-navy share-article"
-                        th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
-                        th:data-share-title="*{title}">
-                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-                    <span class="share-label" aria-live="polite">Share</span>
-                </button>
-                <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}" th:if="${article.user == null or !article.user.postsHidden}"
-                   th:unless="${#authentication != null and article.user != null and article.user.email == #authentication.name}">Report this story</a>
                 <th:block sec:authorize="hasRole('USER')">
                     <div th:if="${article.user.email == #authentication.name || #authorization.expression('hasRole(''ADMIN'')')}">
                         <a class="btn btn-soft" th:href="@{/articles/edit/{id}(id=*{id})}">Edit story</a>
                         <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteArticleModal">Delete story</button>
                     </div>
                 </th:block>
+                <a class="report-link" rel="nofollow" th:href="@{/report/story/{id}(id=*{id})}" th:if="${article.user == null or !article.user.postsHidden}"
+                   th:unless="${#authentication != null and article.user != null and article.user.email == #authentication.name}">Report this story</a>
             </div>
         </article>
 
