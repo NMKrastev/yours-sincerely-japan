@@ -1,0 +1,82 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.support.PropertiesLoaderUtils;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Pages reach a first-time visitor whole. A form far down a page needs a session for its CSRF token, and a session
+ * can't start once part of the page is sent: the page then stopped in the middle. Only a real server shows this.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class WholePagesTest {
+
+    private static final String SETTING = "spring.thymeleaf.servlet.produce-partial-output-while-processing";
+
+    @LocalServerPort private int port;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private UserRepository userRepository;
+
+    /** The tests have their own application.properties, so take the setting from the real one. */
+    @DynamicPropertySource
+    static void useTheRealSetting(DynamicPropertyRegistry registry) throws IOException {
+        String value = PropertiesLoaderUtils
+                .loadProperties(new FileSystemResource("src/main/resources/application.properties"))
+                .getProperty(SETTING, "true");
+        registry.add(SETTING, () -> value);
+    }
+
+    @Test
+    void theReportPageHasItsForm() throws Exception {
+        User writer = this.userRepository.save(User.builder().fullName("Writer")
+                .email("whole-pages-" + UUID.randomUUID() + "@test.bg").password("unused").enabled(true)
+                .roles(new ArrayList<>()).createdOn(LocalDateTime.now()).build());
+        // Each quote mark takes six characters in HTML: enough to fill the server's buffer (8 KB) before the form.
+        Article story = this.articleRepository.save(Article.builder().title("\"".repeat(50))
+                .content("\"".repeat(500)).createdOn(LocalDateTime.now()).user(writer)
+                .categories(new ArrayList<>()).pictures(new ArrayList<>()).comments(new ArrayList<>()).build());
+        try {
+            assertThat(open("/report/story/" + story.getId()))
+                    .contains("name=\"_csrf\"", "Send report").endsWith("</html>");
+        } finally {
+            this.articleRepository.delete(story);
+            this.userRepository.delete(writer);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/users/login", "/users/registration", "/contacts", "/search"})
+    void publicPagesAreWhole(String path) throws Exception {
+        assertThat(open(path)).endsWith("</html>");
+    }
+
+    private String open(String path) throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        return response.body().strip();
+    }
+}
