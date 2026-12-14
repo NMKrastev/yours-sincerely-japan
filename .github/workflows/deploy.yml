@@ -97,7 +97,7 @@ jobs:
         run: |
           # The token goes through stdin, so it never appears in a command line on the server.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$TARGET" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
-          ssh -i ~/.ssh/deploy_key "$TARGET" "TAG='$TAG' bash -s" <<'SCRIPT'
+          ssh -i ~/.ssh/deploy_key "$TARGET" "TAG='$TAG' IMAGE='$IMAGE' bash -s" <<'SCRIPT'
           set -euo pipefail
           cd ~/yours-sincerely-japan
           sed -i "s/^APP_TAG=.*/APP_TAG=$TAG/" .env
@@ -105,6 +105,9 @@ jobs:
           docker compose up -d --remove-orphans
           docker logout ghcr.io
           docker image prune -f
+          # Keep the newest three versions, to go back quickly; every version also stays on GitHub.
+          # Docker refuses to delete the one that is running. A failed clean-up must not fail the deploy.
+          docker images "$IMAGE" --format '{{.Repository}}:{{.Tag}}' | tail -n +4 | xargs -r docker rmi || true
           # Nightly backup of the database and the pictures at 03:00, and a check at 06:30 that emails about problems.
           # The server's clock is UTC.
           chmod 700 backup.sh offsite.sh check.sh
