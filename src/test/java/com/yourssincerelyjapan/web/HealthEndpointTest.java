@@ -10,7 +10,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The health check used by Docker and the uptime workflow. */
@@ -32,8 +31,8 @@ class HealthEndpointTest {
     @Test
     void noOtherActuatorEndpointIsExposed() throws Exception {
         for (String path : new String[]{"/actuator/env", "/actuator/beans", "/actuator/info", "/actuator/metrics"}) {
-            // Not exposed: anonymous visitors are sent to sign in, and signed-in users would get 404.
-            this.mockMvc.perform(get(path)).andExpect(redirectedUrl("/users/login"));
+            // Not exposed, so no such page: "not found" for everybody.
+            this.mockMvc.perform(get(path)).andExpect(status().isNotFound());
         }
         this.mockMvc.perform(get("/actuator/env").with(
                         org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
