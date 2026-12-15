@@ -64,7 +64,7 @@
         }
         menu.classList.add('show');
         button.setAttribute('aria-expanded', 'true');
-        menu.querySelector('.dropdown-item').focus();
+        menu.querySelector('.share-item').focus();
     };
 
     document.addEventListener('click', async event => {
@@ -116,7 +116,7 @@
             return;
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            const items = [...menu.querySelectorAll('.dropdown-item')];
+            const items = [...menu.querySelectorAll('.share-item')];
             const at = items.indexOf(document.activeElement);
             const next = event.key === 'ArrowDown' ? at + 1 : at - 1;
             items[(next + items.length) % items.length].focus();

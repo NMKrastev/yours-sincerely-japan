@@ -118,12 +118,12 @@
                         <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
                         <span class="share-label" aria-live="polite">Share</span>
                     </button>
-                    <ul class="dropdown-menu share-menu" id="share-menu">
-                        <li><a class="dropdown-item" data-share-to="facebook" target="_blank" rel="noopener noreferrer"
+                    <ul class="share-menu" id="share-menu">
+                        <li><a class="share-item" data-share-to="facebook" target="_blank" rel="noopener noreferrer"
                                th:href="|https://www.facebook.com/sharer/sharer.php?u=${#uris.escapeQueryParam(shareUrl)}|"><i class="fa-brands fa-facebook" aria-hidden="true"></i> Facebook</a></li>
-                        <li><a class="dropdown-item" data-share-to="x" target="_blank" rel="noopener noreferrer"
+                        <li><a class="share-item" data-share-to="x" target="_blank" rel="noopener noreferrer"
                                th:href="|https://x.com/intent/post?text=${#uris.escapeQueryParam(article.title)}&url=${#uris.escapeQueryParam(shareUrl)}|"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i> X</a></li>
-                        <li><button type="button" class="dropdown-item" data-share-to="copy"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy link</button></li>
+                        <li><button type="button" class="share-item" data-share-to="copy"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy link</button></li>
                     </ul>
                 </div>
                 <span class="story-keep-text" sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to save this story or put it on your travel list.</span>
