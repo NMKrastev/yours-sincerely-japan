@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -527,6 +528,8 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-share-url=\"/articles/single-article/" + this.travelArticle.getId() + "\"")))
+                .andExpect(content().string(matchesPattern("(?s).*href=\"https://www\\.facebook\\.com/sharer/sharer\\.php\\?u=https?://[^\"]+/articles/single-article/" + this.travelArticle.getId() + "\".*")))
+                .andExpect(content().string(matchesPattern("(?s).*href=\"https://x\\.com/intent/post\\?text=[^\"]+&amp;url=https?://[^\"]+/articles/single-article/" + this.travelArticle.getId() + "\".*")))
                 .andExpect(content().string(containsString("/js/shareArticle.js")));
     }
 
