@@ -84,8 +84,11 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.GET, "/favicon/**").permitAll()
                                 // What search engines ask for
                                 .requestMatchers(HttpMethod.GET, "/robots.txt", "/sitemap.xml").permitAll()
+                                .requestMatchers(HttpMethod.HEAD, "/robots.txt", "/sitemap.xml").permitAll()
                                 // The RSS feed of new stories, for feed readers and posting tools
                                 .requestMatchers(HttpMethod.GET, "/feed.xml").permitAll()
+                                // Feed readers and checkers may ask with HEAD first
+                                .requestMatchers(HttpMethod.HEAD, "/feed.xml").permitAll()
                                 .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
                                 // Anyone can report a story, a comment or a dream, also without an account
                                 .requestMatchers("/report/story/{id}", "/report/comment/{id}", "/report/dream/{id}").permitAll()

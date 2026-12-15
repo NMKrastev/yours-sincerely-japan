@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -67,6 +68,13 @@ class FeedControllerTest {
                 assertThat(date).isBeforeOrEqualTo(previous);   // newest first
             }
             previous = date;
+        }
+    }
+
+    @Test
+    void readersThatAskWithHeadFirstGetTheFeedsHeaders() throws Exception {
+        for (final String path : new String[] {FeedController.PATH, "/robots.txt", "/sitemap.xml"}) {
+            this.mockMvc.perform(head(path)).andExpect(status().isOk());
         }
     }
 
