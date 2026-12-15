@@ -63,9 +63,7 @@ html:not([data-bs-theme]) .theme-switch,
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 40%, transparent);
 }
 
-/* The menus in the header and the Share menu on a story. */
-.site-header .dropdown-menu,
-.share-menu {
+.site-header .dropdown-menu {
     --bs-dropdown-bg: var(--paper);
     --bs-dropdown-color: var(--ink);
     --bs-dropdown-link-color: var(--ink);
