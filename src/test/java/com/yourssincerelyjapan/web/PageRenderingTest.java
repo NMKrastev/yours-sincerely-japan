@@ -109,8 +109,8 @@ class PageRenderingTest {
     @Test
     void pagesLinkTheirStylesheetsDirectlyAndNeedNoJquery() throws Exception {
         this.mockMvc.perform(get("/"))
-                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/bootstrap.min.css\"/>")))
-                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"/css/tokens.css\"/>")))
+                .andExpect(content().string(matchesPattern("(?s).*<link rel=\"stylesheet\" href=\"/css/bootstrap\\.min-[0-9a-f]{32}\\.css\"/>.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<link rel=\"stylesheet\" href=\"/css/tokens-[0-9a-f]{32}\\.css\"/>.*")))
                 .andExpect(content().string(not(containsString("site.css"))))
                 .andExpect(content().string(not(containsString("jquery"))));
     }
@@ -120,7 +120,7 @@ class PageRenderingTest {
     void themeIsPickedBeforeTheStylesAndCanBeSwitched() throws Exception {
         String html = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(html)
-                .containsSubsequence("<script src=\"/js/theme.js\"></script>", "/css/bootstrap.min.css", "theme-switch");
+                .containsSubsequence("<script src=\"/js/theme-", "/css/bootstrap.min-", "theme-switch");
         this.mockMvc.perform(get("/js/theme.js")).andExpect(status().isOk());
     }
 
@@ -196,7 +196,7 @@ class PageRenderingTest {
             this.mockMvc.perform(get(photo)).andExpect(status().isOk());
             this.mockMvc.perform(get("/japan/" + guide))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("<img src=\"" + photo + "\"")));
+                    .andExpect(content().string(matchesPattern("(?s).*<img src=\"/images/guide-" + guide + "-[0-9a-f]{32}\\.jpg\".*")));
         }
         // A travel and food story: it fits the regions, but not the phrases.
         this.mockMvc.perform(get("/japan/regions")).andExpect(content().string(containsString(this.travelTitle)));
@@ -535,7 +535,7 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("data-share-url=\"/articles/single-article/" + this.travelArticle.getId() + "\"")))
                 .andExpect(content().string(matchesPattern("(?s).*href=\"https://www\\.facebook\\.com/sharer/sharer\\.php\\?u=https?://[^\"]+/articles/single-article/" + this.travelArticle.getId() + "\".*")))
                 .andExpect(content().string(matchesPattern("(?s).*href=\"https://x\\.com/intent/post\\?text=[^\"]+&amp;url=https?://[^\"]+/articles/single-article/" + this.travelArticle.getId() + "\".*")))
-                .andExpect(content().string(containsString("/js/shareArticle.js")));
+                .andExpect(content().string(matchesPattern("(?s).*/js/shareArticle-[0-9a-f]{32}\\.js.*")));
     }
 
     @Test

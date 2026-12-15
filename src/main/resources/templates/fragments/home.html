@@ -18,7 +18,7 @@
             </div>
         </div>
         <div class="postcard">
-            <img class="postcard-photo" th:src="${season.photo}" width="1300" height="867" th:alt="${season.photoText}"/>
+            <img class="postcard-photo" th:src="@{${season.photo}}" width="1300" height="867" th:alt="${season.photoText}"/>
             <div class="postcard-foot">
                 <span class="postcard-words" th:text="${season.words}"></span>
                 <span class="postcard-marks" aria-hidden="true">
