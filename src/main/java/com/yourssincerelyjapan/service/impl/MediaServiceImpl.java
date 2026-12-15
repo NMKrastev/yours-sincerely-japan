@@ -6,13 +6,22 @@ import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
+import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.MediaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.Base64;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Optional;
 
 @Service
@@ -23,6 +32,8 @@ public class MediaServiceImpl implements MediaService {
     private final ArticlePictureRepository articlePictureRepository;
     private final ProfilePictureRepository profilePictureRepository;
     private final PictureFiles pictureFiles;
+    /** A picture's bytes never change for a given id, so its size is read once. */
+    private final Map<Long, PictureDimensionsDTO> articlePictureDimensions = new ConcurrentHashMap<>();
 
     public MediaServiceImpl(ArticleRepository articleRepository,
                             DreamRepository dreamRepository,
@@ -46,6 +57,40 @@ public class MediaServiceImpl implements MediaService {
                 .flatMap(picture -> picture.isStoredOnDisk()
                         ? this.pictureFiles.load(PictureKind.ARTICLE, id, size, picture.getType())
                         : fromDatabase(picture.getType(), picture.getImageData()));
+    }
+
+    @Override
+    public Optional<PictureDimensionsDTO> getArticlePictureDimensions(Long id) {
+
+        final PictureDimensionsDTO known = this.articlePictureDimensions.get(id);
+        if (known != null) {
+            return Optional.of(known);
+        }
+
+        final Optional<PictureDimensionsDTO> read = this.getArticlePicture(id, ImageSize.LARGE)
+                .flatMap(image -> readDimensions(image.data()));
+        read.ifPresent(dimensions -> this.articlePictureDimensions.put(id, dimensions));
+        return read;
+    }
+
+    /** Reads only the picture's header, not the whole image. */
+    private static Optional<PictureDimensionsDTO> readDimensions(byte[] data) {
+
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            final Iterator<ImageReader> readers = input == null ? null : ImageIO.getImageReaders(input);
+            if (readers == null || !readers.hasNext()) {
+                return Optional.empty();
+            }
+            final ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                return Optional.of(new PictureDimensionsDTO(reader.getWidth(0), reader.getHeight(0)));
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return Optional.empty();
+        }
     }
 
     @Override

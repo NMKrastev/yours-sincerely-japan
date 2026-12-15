@@ -283,7 +283,8 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("<title>About · Yours sincerely, Japan</title>")));
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Travel stories and tips</title>")))
-                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
+                .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")))
+                .andExpect(content().string(containsString("<meta name=\"twitter:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
     }
 
     @Test
@@ -292,6 +293,10 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("<title>" + this.travelTitle + " · Yours sincerely, Japan</title>")))
                 .andExpect(content().string(containsString("<meta property=\"og:type\" content=\"article\"/>")))
                 .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/media/articles/"
+                        + this.travelArticlePictureId + "\"/>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image:alt\" content=\"" + this.travelTitle + "\"/>")))
+                .andExpect(content().string(containsString("<meta name=\"twitter:title\" content=\"" + this.travelTitle + "\"/>")))
+                .andExpect(content().string(containsString("<meta name=\"twitter:image\" content=\"http://localhost:8080/media/articles/"
                         + this.travelArticlePictureId + "\"/>")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"http://localhost:8080/articles/single-article/"
                         + this.travelArticle.getId() + "\"/>")));
