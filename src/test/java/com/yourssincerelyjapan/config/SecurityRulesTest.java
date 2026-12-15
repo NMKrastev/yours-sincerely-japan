@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -95,6 +96,23 @@ class SecurityRulesTest {
         this.mockMvc.perform(get(url))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/users/login"));
+    }
+
+    /** A typo or an old link must not look like a page that needs signing in. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/no-such-page", "/articles/no-such-thing/7", "/users/no-such-page", "/feed.xml.old"})
+    void addressesThatDontExistShowPageNotFound(String url) throws Exception {
+        this.mockMvc.perform(get(url))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thePageNotFoundPageIsShownToVisitors() throws Exception {
+        // MockMvc doesn't render error pages itself; ask for the error page the way the server does.
+        this.mockMvc.perform(get("/error").accept(org.springframework.http.MediaType.TEXT_HTML).requestAttr("jakarta.servlet.error.status_code", 404)
+                        .requestAttr("jakarta.servlet.error.request_uri", "/no-such-page"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Return to sender")));
     }
 
     @Test

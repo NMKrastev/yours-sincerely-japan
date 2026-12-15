@@ -7,7 +7,10 @@ import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
 import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.security.NotFoundOrSignIn;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +31,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.time.Duration;
 
@@ -42,6 +46,8 @@ public class SecurityConfiguration {
                                            UserDetailsService userDetailsService,
                                            PersistentTokenRepository rememberMeTokens,
                                            AttemptLimits attemptLimits,
+                                           @Qualifier("requestMappingHandlerMapping")
+                                           ObjectProvider<RequestMappingHandlerMapping> pages,
                                            @Value("${yours.sincerely.japan.remember-me.key:#{T(java.util.UUID).randomUUID().toString()}}")
                                            String rememberMeKey) throws Exception {
 
@@ -139,6 +145,9 @@ public class SecurityConfiguration {
                                 .anyRequest()
                                 .authenticated()
                 )
+                // Not signed in: the sign-in page for real pages, "page not found" for addresses that don't exist.
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new NotFoundOrSignIn(pages, "/users/login")))
                 .formLogin(
                         formLogin -> {
                             formLogin
