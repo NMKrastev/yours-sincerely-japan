@@ -114,6 +114,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "order by a.createdOn desc limit 6")
     List<Article> findTop6ByOrderByCreatedOnDesc();
 
+    /** For the RSS feed. */
+    @Query("select a from Article a left join a.user u where u is null or u.postsHidden = false "
+            + "order by a.createdOn desc, a.id desc limit 20")
+    List<Article> findTop20ByOrderByCreatedOnDesc();
+
     @Query("select a from Article a join a.categories c left join a.user u "
             + "where c = :category and (u is null or u.postsHidden = false) order by a.createdOn desc limit 10")
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(@Param("category") Category category);
