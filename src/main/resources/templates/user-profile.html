@@ -76,7 +76,7 @@
                             <img class="avatar" th:if="*{profilePicture != null}"
                                  th:src="@{/media/profiles/{id}/small(id=*{profilePicture.id})}" alt=""/>
                             <img class="avatar" th:unless="*{profilePicture != null}"
-                                 th:src="@{/images/blank-profile-picture.webp}" alt=""/>
+                                 th:src="@{/images/blank-profile-picture.svg}" alt=""/>
                             <th:block th:if="*{profilePicture != null}">
                                 <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#deleteProfilePictureModal">Delete picture</button>
                             </th:block>

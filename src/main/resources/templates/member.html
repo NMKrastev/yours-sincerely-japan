@@ -14,7 +14,7 @@
         <section class="sheet member-head" aria-labelledby="member-name">
             <div class="alert alert-warning" role="status" th:if="${member.hidden()}">Only admins can see this page, because the member is blocked.</div>
             <div class="member-who">
-                <img class="avatar" alt="" th:src="${member.pictureId() != null} ? @{/media/profiles/{id}/small(id=${member.pictureId()})} : @{/images/blank-profile-picture.webp}"/>
+                <img class="avatar" alt="" th:src="${member.pictureId() != null} ? @{/media/profiles/{id}/small(id=${member.pictureId()})} : @{/images/blank-profile-picture.svg}"/>
                 <div>
                     <h1 id="member-name" th:text="${member.name()}"></h1>
                     <p class="mb-0" th:text="|Member since ${#temporals.format(member.joinedOn(), 'MMMM yyyy', new java.util.Locale('en'))}|"></p>
