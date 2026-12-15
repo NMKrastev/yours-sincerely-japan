@@ -1,5 +1,6 @@
 #!/bin/bash
-# Looks after the server: backups, off-server copies, disk space, HTTPS certificate and the site's health.
+# Looks after the server: backups, off-server copies, disk space, HTTPS certificate, the site's health
+# and errors in the app's log.
 #
 #   ./check.sh          email the site's inbox if something is wrong (cron runs this every morning);
 #                       on Mondays also when all is well, so silence never hides a broken check
@@ -76,6 +77,31 @@ check_everything() {
 
   health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
   if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
+
+  check_errors
+}
+
+# Errors in the app's log over the last 24 hours. Docker keeps the log, and a deploy starts a new one,
+# so after a deploy it covers only the hours since then.
+check_errors() {
+  local container started hours span log count newest
+  container=$(docker compose ps -q app 2>/dev/null)
+  if [ -z "$container" ]; then problems+=("App log: couldn't be read (is the app running?)"); return; fi
+  started=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$container")" +%s 2>/dev/null || echo 0)
+  hours=$(( ($(date +%s) - started) / 3600 ))
+  if [ "$hours" -ge 24 ]; then span="in the last 24 hours"
+  elif [ "$hours" -ge 1 ]; then span="in the $hours hour(s) since the app restarted"
+  else span="since the app restarted, less than an hour ago"; fi
+
+  log=$(docker compose logs --no-color --since 24h app 2>/dev/null | grep -E '^[^|]*\|\s*\S+\s+ERROR ')
+  count=$(printf '%s' "$log" | grep -c . )
+  if [ "$count" -eq 0 ]; then
+    fine+=("App log: no errors $span")
+  else
+    # The newest one, without the date and the program part, so it fits on a line.
+    newest=$(printf '%s\n' "$log" | tail -1 | sed -E 's/^.* ERROR [0-9]+ --- \[[^]]*\] *[^ ]+ *: //' | cut -c1-200)
+    problems+=("App log: $count error(s) $span. The newest: $newest (see: docker compose logs --since 24h app | grep ERROR)")
+  fi
 }
 
 report() {
