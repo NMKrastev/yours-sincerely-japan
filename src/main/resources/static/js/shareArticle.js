@@ -62,11 +62,6 @@
             closeMenu(false);
             return;
         }
-        const {url, title} = shareTarget(button);
-        menu.querySelector('[data-share-to="facebook"]').href =
-            'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
-        menu.querySelector('[data-share-to="x"]').href =
-            'https://x.com/intent/post?text=' + encodeURIComponent(title) + '&url=' + encodeURIComponent(url);
         menu.classList.add('show');
         button.setAttribute('aria-expanded', 'true');
         menu.querySelector('.dropdown-item').focus();

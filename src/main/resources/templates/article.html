@@ -111,7 +111,7 @@
                     </form>
                 </th:block>
                 <!--/* shareArticle.js: the phone's own share sheet, or this menu on a computer. */-->
-                <div class="share-article">
+                <div class="share-article" th:with="shareUrl=${@pageMeta.absolute('/articles/single-article/' + article.id)}">
                     <button type="button" class="btn btn-soft" aria-expanded="false" aria-controls="share-menu"
                             th:data-share-url="@{/articles/single-article/{id}(id=*{id})}"
                             th:data-share-title="*{title}">
@@ -119,8 +119,10 @@
                         <span class="share-label" aria-live="polite">Share</span>
                     </button>
                     <ul class="dropdown-menu share-menu" id="share-menu">
-                        <li><a class="dropdown-item" data-share-to="facebook" target="_blank" rel="noopener noreferrer" href="#"><i class="fa-brands fa-facebook" aria-hidden="true"></i> Facebook</a></li>
-                        <li><a class="dropdown-item" data-share-to="x" target="_blank" rel="noopener noreferrer" href="#"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i> X</a></li>
+                        <li><a class="dropdown-item" data-share-to="facebook" target="_blank" rel="noopener noreferrer"
+                               th:href="|https://www.facebook.com/sharer/sharer.php?u=${#uris.escapeQueryParam(shareUrl)}|"><i class="fa-brands fa-facebook" aria-hidden="true"></i> Facebook</a></li>
+                        <li><a class="dropdown-item" data-share-to="x" target="_blank" rel="noopener noreferrer"
+                               th:href="|https://x.com/intent/post?text=${#uris.escapeQueryParam(article.title)}&url=${#uris.escapeQueryParam(shareUrl)}|"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i> X</a></li>
                         <li><button type="button" class="dropdown-item" data-share-to="copy"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy link</button></li>
                     </ul>
                 </div>
