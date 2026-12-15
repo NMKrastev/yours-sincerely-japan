@@ -51,7 +51,9 @@ public class PictureFiles {
     public Optional<ImageContentDTO> load(PictureKind kind, long id, ImageSize size, String originalType) {
 
         final ImageSize wanted = kind.sizes().containsKey(size) ? size : ImageSize.LARGE;
-        final Optional<Path> version = this.storage.find(kind, id, wanted.fileName());
+        // A size added after the picture was uploaded may not be made yet: the large one will do meanwhile.
+        final Optional<Path> version = this.storage.find(kind, id, wanted.fileName())
+                .or(() -> this.storage.find(kind, id, ImageSize.LARGE.fileName()));
         if (version.isPresent()) {
             final String name = version.get().getFileName().toString();
             return read(version.get(), name.endsWith(".png") ? "image/png" : "image/jpeg");
@@ -62,6 +64,36 @@ public class PictureFiles {
             return Optional.empty();
         }
         return this.storage.find(kind, id, MediaStorage.ORIGINAL).flatMap(file -> read(file, type));
+    }
+
+    /**
+     * Makes the versions this picture is missing (a size added after it was uploaded) from its original.
+     * Returns true if any were made.
+     */
+    public boolean addMissingVersions(PictureKind kind, long id) {
+        final Map<ImageSize, Integer> missing = new java.util.EnumMap<>(ImageSize.class);
+        kind.sizes().forEach((size, side) -> {
+            if (this.storage.find(kind, id, size.fileName()).isEmpty()) {
+                missing.put(size, side);
+            }
+        });
+        // No large version means the original couldn't be resized when it was uploaded: don't try again.
+        if (missing.isEmpty() || missing.containsKey(ImageSize.LARGE)) {
+            return false;
+        }
+        final Optional<Path> original = this.storage.find(kind, id, MediaStorage.ORIGINAL);
+        if (original.isEmpty()) {
+            return false;
+        }
+        try {
+            final Map<ImageSize, EncodedImage> versions = this.resizer.resize(Files.readAllBytes(original.get()), missing);
+            versions.forEach((size, image) ->
+                    this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
+            return !versions.isEmpty();
+        } catch (IOException e) {
+            LOGGER.warn("Could not read picture {}/{}: {}", kind.folder(), id, e.getMessage());
+            return false;
+        }
     }
 
     public static String normalizeType(String type) {

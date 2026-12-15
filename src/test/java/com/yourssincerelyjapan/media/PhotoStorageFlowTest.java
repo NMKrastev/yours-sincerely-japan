@@ -43,6 +43,9 @@ class PhotoStorageFlowTest {
     @Autowired private LegacyPictureMigration migration;
     @Autowired private TransactionTemplate transaction;
     @Autowired private MediaService mediaService;
+    @Autowired private MissingVersions missingVersions;
+    @Autowired private PictureFiles pictureFiles;
+    @Autowired private com.yourssincerelyjapan.web.view.StoryPhotos storyPhotos;
 
     @MockitoBean private EmailService emailService;
 
@@ -58,7 +61,7 @@ class PhotoStorageFlowTest {
     }
 
     @Test
-    void uploadedArticlePhotosAreStoredOnDiskAndServedInTwoSizes() throws Exception {
+    void uploadedArticlePhotosAreStoredOnDiskAndServedInThreeSizes() throws Exception {
         final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
                 new MockMultipartFile("uploadImages", "kyoto.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
 
@@ -66,12 +69,51 @@ class PhotoStorageFlowTest {
         assertThat(this.articlePictureRepository.findById(picture.getId()).orElseThrow().getImageData()).isNull();
         assertThat(folder("articles", picture.getId()).resolve("original")).exists();
         assertThat(folder("articles", picture.getId()).resolve("large.jpg")).exists();
+        assertThat(folder("articles", picture.getId()).resolve("medium.jpg")).exists();
         assertThat(folder("articles", picture.getId()).resolve("thumb.jpg")).exists();
 
         this.mockMvc.perform(get("/media/articles/" + picture.getId()))
                 .andExpect(content().contentType("image/jpeg"));
         assertThat(servedWidth("/media/articles/" + picture.getId())).isEqualTo(1600);
+        assertThat(servedWidth("/media/articles/" + picture.getId() + "/medium")).isEqualTo(1000);
         assertThat(servedWidth("/media/articles/" + picture.getId() + "/thumb")).isEqualTo(640);
+    }
+
+    @Test
+    void photosUploadedBeforeTheMediumSizeGetItAndServeTheLargeOneMeanwhile() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "nara.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final Path medium = folder("articles", picture.getId()).resolve("medium.jpg");
+        Files.delete(medium);
+
+        // Not made yet: the large one, not the much bigger original and not "not found".
+        assertThat(servedWidth("/media/articles/" + picture.getId() + "/medium")).isEqualTo(1600);
+
+        assertThat(this.missingVersions.addAll()).isGreaterThanOrEqualTo(1);
+        assertThat(medium).exists();
+        assertThat(servedWidth("/media/articles/" + picture.getId() + "/medium")).isEqualTo(1000);
+        // Done once: the next start finds nothing to make for this picture.
+        assertThat(this.pictureFiles.addMissingVersions(PictureKind.ARTICLE, picture.getId())).isFalse();
+    }
+
+    @Test
+    void picturesThatCouldNotBeResizedAreNotTriedAgain() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "notes.txt", "image/jpeg", "not a picture".getBytes()))).get(0);
+
+        assertThat(this.pictureFiles.addMissingVersions(PictureKind.ARTICLE, picture.getId())).isFalse();
+        assertThat(folder("articles", picture.getId()).resolve("medium.jpg")).doesNotExist();
+    }
+
+    @Test
+    void storyPagesLetPhonesPickASmallerPhoto() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "osaka.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final long id = picture.getId();
+
+        assertThat(this.storyPhotos.srcset(id)).isEqualTo(
+                "/media/articles/" + id + "/thumb 640w, /media/articles/" + id + "/medium 1000w, /media/articles/" + id + " 1600w");
+        this.mockMvc.perform(head("/media/articles/" + id + "/medium")).andExpect(status().isOk());
     }
 
     @Test

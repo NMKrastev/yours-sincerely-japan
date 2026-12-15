@@ -46,6 +46,7 @@ class PageRenderingTest {
     @Autowired private ProfilePictureRepository profilePictureRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private ArticlePictureRepository articlePictureRepository;
+    @Autowired private com.yourssincerelyjapan.media.PictureFiles pictureFiles;
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private CommentRepository commentRepository;
     @Autowired private TransactionTemplate transactionTemplate;
@@ -285,6 +286,20 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("<title>Yours sincerely, Japan · Travel stories and tips</title>")))
                 .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/images/header.jpg\"/>")))
                 .andExpect(content().string(containsString("<meta name=\"twitter:image\" content=\"http://localhost:8080/images/header.jpg\"/>")));
+    }
+
+    @Test
+    void storyPhotosLetPhonesPickASmallerVersion() throws Exception {
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, this.travelArticlePictureId,
+                com.yourssincerelyjapan.media.TestImages.jpeg(2400, 1600));
+        final var picture = this.articlePictureRepository.findById(this.travelArticlePictureId).orElseThrow();
+        picture.setStoredOnDisk(true);
+        this.articlePictureRepository.save(picture);
+        final String id = String.valueOf(this.travelArticlePictureId);
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
+                .andExpect(content().string(containsString("srcset=\"/media/articles/" + id + "/thumb 640w, /media/articles/"
+                        + id + "/medium 1000w, /media/articles/" + id + " 1600w\"")))
+                .andExpect(content().string(containsString("sizes=\"(max-width: 44rem) 100vw, 42rem\"")));
     }
 
     @Test

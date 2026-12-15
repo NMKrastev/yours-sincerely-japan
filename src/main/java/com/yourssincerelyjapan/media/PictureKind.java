@@ -5,7 +5,7 @@ import java.util.Map;
 /** The two kinds of pictures, their folder on disk, and the sizes made for each (longest side, in pixels). */
 public enum PictureKind {
 
-    ARTICLE("articles", Map.of(ImageSize.LARGE, 1600, ImageSize.THUMB, 640)),
+    ARTICLE("articles", Map.of(ImageSize.LARGE, 1600, ImageSize.MEDIUM, 1000, ImageSize.THUMB, 640)),
     PROFILE("profiles", Map.of(ImageSize.LARGE, 800, ImageSize.SMALL, 200));
 
     private final String folder;

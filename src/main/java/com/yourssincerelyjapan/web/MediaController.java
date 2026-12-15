@@ -38,6 +38,13 @@ public class MediaController {
         return this.articlePicture(id, ImageSize.LARGE, request);
     }
 
+    /** The medium version (1000 px): article pages on phones and small screens. */
+    @GetMapping("/articles/{id}/medium")
+    public ResponseEntity<byte[]> articleMediumPicture(@PathVariable("id") Long id, HttpServletRequest request) {
+
+        return this.articlePicture(id, ImageSize.MEDIUM, request);
+    }
+
     /** The card version (640 px): article lists. */
     @GetMapping("/articles/{id}/thumb")
     public ResponseEntity<byte[]> articleThumbnail(@PathVariable("id") Long id, HttpServletRequest request) {

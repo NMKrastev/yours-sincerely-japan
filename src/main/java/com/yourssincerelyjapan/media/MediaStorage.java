@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -92,6 +93,24 @@ public class MediaStorage {
             });
         } catch (IOException e) {
             LOGGER.warn("Could not delete picture folder {}: {}", folder, e.getMessage());
+        }
+    }
+
+    /** The ids of the pictures of this kind that have a folder on disk. */
+    public List<Long> ids(PictureKind kind) {
+        final Path folder = this.root.resolve(kind.folder());
+        if (!Files.isDirectory(folder)) {
+            return List.of();
+        }
+        try (Stream<Path> folders = Files.list(folder)) {
+            return folders.map(path -> path.getFileName().toString())
+                    .filter(name -> name.matches("\\d{1,18}"))
+                    .map(Long::valueOf)
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            LOGGER.warn("Could not list {}: {}", folder, e.getMessage());
+            return List.of();
         }
     }
 
