@@ -45,6 +45,12 @@ public class ImageResizer {
      */
     public Map<ImageSize, EncodedImage> resize(byte[] data, PictureKind kind) {
 
+        return this.resize(data, kind.sizes());
+    }
+
+    /** Only these versions (longest side, in pixels), e.g. a size added after the picture was uploaded. */
+    public Map<ImageSize, EncodedImage> resize(byte[] data, Map<ImageSize, Integer> sizes) {
+
         final Optional<BufferedImage> decoded = decode(data);
         if (decoded.isEmpty()) {
             return Map.of();
@@ -55,7 +61,7 @@ public class ImageResizer {
 
         final Map<ImageSize, EncodedImage> versions = new EnumMap<>(ImageSize.class);
         try {
-            for (Map.Entry<ImageSize, Integer> size : kind.sizes().entrySet()) {
+            for (Map.Entry<ImageSize, Integer> size : sizes.entrySet()) {
                 final BufferedImage scaled = scaleDown(upright, size.getValue());
                 versions.put(size.getKey(), transparent ? encodePng(scaled) : encodeJpeg(scaled));
             }

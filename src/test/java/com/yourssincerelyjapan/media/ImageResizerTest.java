@@ -15,10 +15,11 @@ class ImageResizerTest {
     private final ImageResizer resizer = new ImageResizer();
 
     @Test
-    void articlePhotosGetALargeAndACardVersion() {
+    void articlePhotosGetALargeAMediumAndACardVersion() {
         final Map<ImageSize, EncodedImage> versions = resizer.resize(TestImages.jpeg(3000, 2000), PictureKind.ARTICLE);
 
-        assertThat(versions).containsOnlyKeys(ImageSize.LARGE, ImageSize.THUMB);
+        assertThat(versions).containsOnlyKeys(ImageSize.LARGE, ImageSize.MEDIUM, ImageSize.THUMB);
+        assertThat(TestImages.read(versions.get(ImageSize.MEDIUM).bytes()).getWidth()).isEqualTo(1000);
         final BufferedImage large = TestImages.read(versions.get(ImageSize.LARGE).bytes());
         final BufferedImage thumb = TestImages.read(versions.get(ImageSize.THUMB).bytes());
         assertThat(large.getWidth()).isEqualTo(1600);

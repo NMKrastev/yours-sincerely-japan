@@ -108,10 +108,10 @@ public class SecurityConfiguration {
                                 .requestMatchers("/japan/api/news", "/japan/news", "/japan/history", "/japan/regions", "/japan/seasons",
                                         "/japan/manners", "/japan/phrases", "/japan/good-to-know").permitAll()
                                 // Article and profile pictures shown on public pages
-                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/thumb",
+                                .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/medium", "/media/articles/{id}/thumb",
                                         "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
                                 // Link preview tools may ask with HEAD first; answer them as GET would, not with the login page
-                                .requestMatchers(HttpMethod.HEAD, "/media/articles/{id}", "/media/articles/{id}/thumb",
+                                .requestMatchers(HttpMethod.HEAD, "/media/articles/{id}", "/media/articles/{id}/medium", "/media/articles/{id}/thumb",
                                         "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
