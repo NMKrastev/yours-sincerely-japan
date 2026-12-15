@@ -17,9 +17,9 @@ function newsCard(news) {
     img.classList.add('story-card-photo');
     img.alt = '';
     img.loading = 'lazy';
-    img.src = news.imageUrl ? news.imageUrl : '/images/news.jpg';
+    img.src = news.imageUrl ? news.imageUrl : '/images/news.svg';
     // News sites sometimes remove or block their pictures: show ours instead of a broken one.
-    img.addEventListener('error', () => { img.src = '/images/news.jpg'; }, {once: true});
+    img.addEventListener('error', () => { img.src = '/images/news.svg'; }, {once: true});
 
     const link = document.createElement('a');
     link.href = safeLink(news.newsUrl);

@@ -16,7 +16,7 @@
 
         <ul class="notifications" th:unless="${notifications.isEmpty()}">
             <li th:each="item : ${notifications}" th:classappend="${item.unread()} ? 'is-new'" th:with="kind=${item.kind().name()}">
-                <img class="avatar" loading="lazy" alt="" th:src="${item.actorPictureId() != null} ? @{/media/profiles/{id}/small(id=${item.actorPictureId()})} : @{/images/blank-profile-picture.webp}"/>
+                <img class="avatar" loading="lazy" alt="" th:src="${item.actorPictureId() != null} ? @{/media/profiles/{id}/small(id=${item.actorPictureId()})} : @{/images/blank-profile-picture.svg}"/>
                 <div>
                     <p>
                         <strong class="notification-new" th:if="${item.unread()}">New</strong>

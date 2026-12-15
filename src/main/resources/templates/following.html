@@ -19,7 +19,7 @@
             <ul class="member-list" aria-label="Members you follow">
                 <li th:each="member : ${members}">
                     <a th:href="@{/members/{id}(id=${member.id()})}">
-                        <img class="avatar" loading="lazy" alt="" th:src="${member.pictureId() != null} ? @{/media/profiles/{id}/small(id=${member.pictureId()})} : @{/images/blank-profile-picture.webp}"/>
+                        <img class="avatar" loading="lazy" alt="" th:src="${member.pictureId() != null} ? @{/media/profiles/{id}/small(id=${member.pictureId()})} : @{/images/blank-profile-picture.svg}"/>
                         <span th:text="${member.name()}"></span>
                     </a>
                 </li>
