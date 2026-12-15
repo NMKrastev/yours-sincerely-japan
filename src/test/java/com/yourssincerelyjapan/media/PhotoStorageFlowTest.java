@@ -5,7 +5,9 @@ import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.ArticlePictureService;
+import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.MediaService;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +42,7 @@ class PhotoStorageFlowTest {
     @Autowired private MediaStorage storage;
     @Autowired private LegacyPictureMigration migration;
     @Autowired private TransactionTemplate transaction;
+    @Autowired private MediaService mediaService;
 
     @MockitoBean private EmailService emailService;
 
@@ -68,6 +72,20 @@ class PhotoStorageFlowTest {
                 .andExpect(content().contentType("image/jpeg"));
         assertThat(servedWidth("/media/articles/" + picture.getId())).isEqualTo(1600);
         assertThat(servedWidth("/media/articles/" + picture.getId() + "/thumb")).isEqualTo(640);
+    }
+
+    @Test
+    void sharePreviewsGetThePhotosSizeAndHeadRequestsAreAnswered() throws Exception {
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "fuji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+
+        assertThat(this.mediaService.getArticlePictureDimensions(picture.getId()))
+                .contains(new PictureDimensionsDTO(1600, 1067));
+        // Link preview tools may ask with HEAD first: they get the picture's headers, not the login page.
+        this.mockMvc.perform(head("/media/articles/" + picture.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"));
+        this.mockMvc.perform(head("/media/articles/" + picture.getId() + "/thumb")).andExpect(status().isOk());
     }
 
     @Test

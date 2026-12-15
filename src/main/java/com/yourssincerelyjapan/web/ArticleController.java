@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetCommentDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.CommentService;
+import com.yourssincerelyjapan.service.MediaService;
 import com.yourssincerelyjapan.service.MemberService;
 import com.yourssincerelyjapan.service.StampBookService;
 import com.yourssincerelyjapan.service.StoryMarkService;
@@ -38,16 +39,18 @@ public class ArticleController {
     private final StoryMarkService storyMarkService;
     private final MemberService memberService;
     private final StampBookService stampBookService;
+    private final MediaService mediaService;
 
     public ArticleController(ArticleService articleService, CommentService commentService,
                              StoryMarkService storyMarkService, MemberService memberService,
-                             StampBookService stampBookService) {
+                             StampBookService stampBookService, MediaService mediaService) {
 
         this.articleService = articleService;
         this.commentService = commentService;
         this.storyMarkService = storyMarkService;
         this.memberService = memberService;
         this.stampBookService = stampBookService;
+        this.mediaService = mediaService;
     }
 
     /**
@@ -97,8 +100,13 @@ public class ArticleController {
         modelAndView.addObject("wantToGoCount", this.storyMarkService.countWantToGo(id));
         modelAndView.addObject("moreStories", this.articleService.findMoreStories(id));
         // The first photo is the article's picture in share previews.
-        modelAndView.addObject("articleImage", article.getPictures() == null || article.getPictures().isEmpty()
-                ? null : "/media/articles/" + article.getPictures().get(0).getId());
+        if (article.getPictures() != null && !article.getPictures().isEmpty()) {
+            final Long pictureId = article.getPictures().get(0).getId();
+            modelAndView.addObject("articleImage", "/media/articles/" + pictureId);
+            // Facebook shows the picture on the first share only when it knows the size up front.
+            this.mediaService.getArticlePictureDimensions(pictureId)
+                    .ifPresent(dimensions -> modelAndView.addObject("articleImageSize", dimensions));
+        }
 
         modelAndView.setViewName("article");
 

@@ -293,6 +293,7 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("<meta property=\"og:type\" content=\"article\"/>")))
                 .andExpect(content().string(containsString("<meta property=\"og:image\" content=\"http://localhost:8080/media/articles/"
                         + this.travelArticlePictureId + "\"/>")))
+                .andExpect(content().string(containsString("<meta property=\"og:image:alt\" content=\"" + this.travelTitle + "\"/>")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"http://localhost:8080/articles/single-article/"
                         + this.travelArticle.getId() + "\"/>")));
     }
