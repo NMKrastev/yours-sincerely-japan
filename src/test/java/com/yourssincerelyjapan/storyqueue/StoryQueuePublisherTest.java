@@ -60,7 +60,9 @@ class StoryQueuePublisherTest {
         assertThat(posted.getValue().getContent()).isEqualTo("First paragraph, long enough.\n\nSecond paragraph.");
         assertThat(posted.getValue().getUploadImages())
                 .extracting(MultipartFile::getOriginalFilename).containsExactly("photo-1.jpg", "photo-2.jpg");
-        assertThat(this.queue.resolve("posted/01-first")).isDirectory();
+        // The story has its photos now, so the queue keeps only the text.
+        assertThat(this.queue.resolve("posted/01-first")).isDirectoryNotContaining(file -> !file.endsWith("story.txt"));
+        assertThat(this.queue.resolve("posted/01-first/story.txt")).exists();
         assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
 
         assertThat(this.publisher.publishNext()).isTrue();
@@ -102,10 +104,11 @@ class StoryQueuePublisherTest {
     @Test
     void setsAsideAStoryTheSiteCouldNotSave() throws IOException {
         story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+        Files.write(this.queue.resolve("waiting/01-story/photo-1.jpg"), new byte[]{1});
         when(this.articleService.createArticle(any(), any())).thenThrow(new IllegalArgumentException("could not save"));
 
         assertThat(this.publisher.publishNext()).isFalse();
-        assertThat(this.queue.resolve("failed/01-story")).isDirectory();
+        assertThat(this.queue.resolve("failed/01-story/photo-1.jpg")).exists();
         assertThat(this.queue.resolve("posted/01-story")).doesNotExist();
     }
 

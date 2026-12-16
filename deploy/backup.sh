@@ -1,8 +1,8 @@
 #!/bin/bash
 # Nightly backup, run by cron at 03:00 (installed by the deploy workflow):
 #   ~/backups/yours-sincerely-japan-<Weekday>.sql.gz   the database
-#   ~/backups/media-<Weekday>.tar.gz                   the uploaded pictures
-# One file of each per weekday, so the last 7 days are kept.
+#   backups/<Weekday> on the picture volume            the pictures of that day (see below)
+# One of each per weekday, so the last 7 days are kept.
 set -euo pipefail
 umask 077
 cd ~/yours-sincerely-japan
@@ -12,10 +12,30 @@ docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --sin
   | gzip > ~/backups/yours-sincerely-japan-$day.sql.gz.part
 mv ~/backups/yours-sincerely-japan-$day.sql.gz.part ~/backups/yours-sincerely-japan-$day.sql.gz
 
-docker compose exec -T app tar czf - -C /data/media . > ~/backups/media-$day.tar.gz.part
-mv ~/backups/media-$day.tar.gz.part ~/backups/media-$day.tar.gz
+# The pictures of a day are second names (hard links) for the same files, so they take almost no space: a picture's
+# file never changes, and it stays on the disk until no day has a name for it any more. This is for a picture deleted
+# by mistake. If the disk itself breaks, only the off-server copy below helps.
+pictures=$(docker compose exec -T app sh -s "$day" <<'SCRIPT'
+set -eu
+cd /data/media
+save() {
+  rm -rf backups/.new && mkdir -p backups/.new || return 1
+  for entry in *; do
+    [ "$entry" = backups ] || cp -al -- "$entry" backups/.new/ || return 1
+  done
+}
+# Someone may delete a picture at this very moment: then start again.
+save || { sleep 5; save; } || { sleep 30; save; }
+count=$(find backups/.new -type f | wc -l)
+[ "$count" -gt 0 ] || { echo "There are no pictures in /data/media" >&2; exit 1; }
+rm -rf "backups/$1"
+mv backups/.new "backups/$1"
+echo "$count picture files"
+SCRIPT
+)
+date -Is > ~/backups/media-last-success
 
-echo "$(date -Is) backup done: $(du -h ~/backups/yours-sincerely-japan-$day.sql.gz ~/backups/media-$day.tar.gz | awk '{print $2" "$1}' | tr '\n' ' ')"
+echo "$(date -Is) backup done: database $(du -h ~/backups/yours-sincerely-japan-$day.sql.gz | cut -f1), $pictures"
 
 # Encrypted copy to another place, once set up with ./offsite.sh setup.
 if [ -f .offsite.env ]; then

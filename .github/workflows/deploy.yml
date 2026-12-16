@@ -105,9 +105,9 @@ jobs:
           docker compose up -d --remove-orphans
           docker logout ghcr.io
           docker image prune -f
-          # Keep the newest three versions, to go back quickly; every version also stays on GitHub.
+          # Keep the newest two versions, to go back quickly; every version also stays on GitHub.
           # Docker refuses to delete the one that is running. A failed clean-up must not fail the deploy.
-          docker images "$IMAGE" --format '{{.Repository}}:{{.Tag}}' | tail -n +4 | xargs -r docker rmi || true
+          docker images "$IMAGE" --format '{{.Repository}}:{{.Tag}}' | tail -n +3 | xargs -r docker rmi || true
           # Nightly backup of the database and the pictures at 03:00, and a check at 06:30 that emails about problems.
           # The server's clock is UTC.
           chmod 700 backup.sh offsite.sh check.sh
