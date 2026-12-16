@@ -1,15 +1,18 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.dto.CommentDTO;
+import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.CommentService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -17,10 +20,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/articles/single-article")
 public class CommentController {
 
-    private final CommentService commentService;
+    static final int MAX_LENGTH = 5000;
+    static final String TOO_LONG = "Please keep it under 5,000 characters.";
+    static final String TOO_MANY = "You have written many comments in a short time. Please try again in an hour.";
 
-    public CommentController(CommentService commentService) {
+    private final CommentService commentService;
+    private final AttemptLimits attemptLimits;
+
+    public CommentController(CommentService commentService, AttemptLimits attemptLimits) {
         this.commentService = commentService;
+        this.attemptLimits = attemptLimits;
     }
 
     @ModelAttribute("commentDTO")
@@ -50,16 +59,16 @@ public class CommentController {
             return modelAndView;
         }
 
-        boolean isCommentCreated = this.commentService.createComment(commentDTO, articleId, principal);
+        modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
-        if (isCommentCreated) {
-
-            modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
-
-        } else {
-
-            //TODO: implement logic if false;
+        final String problem = this.findProblem(commentDTO.getCommentContent(), principal);
+        if (problem != null) {
+            redirectAttributes.addFlashAttribute("commentProblem", problem);
+            redirectAttributes.addFlashAttribute("commentWords", commentDTO.getCommentContent());
+            return modelAndView;
         }
+
+        this.commentService.createComment(commentDTO, articleId, principal);
 
         return modelAndView;
     }
@@ -75,6 +84,14 @@ public class CommentController {
             return new ModelAndView("redirect:" + this.commentService.findLink(id, principal));
         }
 
+        final String problem = this.findProblem(commentContent, principal);
+        if (problem != null) {
+            redirectAttributes.addFlashAttribute("replyProblemTo", id);
+            redirectAttributes.addFlashAttribute("replyProblem", problem);
+            redirectAttributes.addFlashAttribute("replyWords", commentContent);
+            return new ModelAndView("redirect:" + this.commentService.findLink(id, principal));
+        }
+
         final Long replyId = this.commentService.reply(id, commentContent, principal);
 
         return new ModelAndView("redirect:" + this.commentService.findLink(replyId, principal));
@@ -86,6 +103,11 @@ public class CommentController {
                                     @RequestParam("commentContent") String commentContent,
                                     @AuthenticationPrincipal UserDetails principal,
                                     HttpSession session) {
+
+        // The browser's own limit stops this first; only a made-up request gets here.
+        if (isTooLong(commentContent)) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, TOO_LONG);
+        }
 
         final Long articleId = this.commentService.editComment(id, commentContent, principal);
 
@@ -110,5 +132,20 @@ public class CommentController {
         modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
 
         return modelAndView;
+    }
+
+    /** Why a new comment or reply can't be saved, or null when it can. */
+    private String findProblem(String words, UserDetails principal) {
+
+        if (isTooLong(words)) {
+            return TOO_LONG;
+        }
+        return this.attemptLimits.tryComment(principal.getUsername()) ? null : TOO_MANY;
+    }
+
+    /** Browsers count a new line as one character but send two. */
+    private static boolean isTooLong(String words) {
+
+        return words.replace("\r\n", "\n").length() > MAX_LENGTH;
     }
 }

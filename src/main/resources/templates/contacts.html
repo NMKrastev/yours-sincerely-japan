@@ -95,6 +95,10 @@
                         </div>
                     </div>
 
+                    <p class="field-error mb-3" role="alert" th:if="${tooMany}">
+                        We have had many messages in a short time, so this one was not sent. Please try again later.
+                    </p>
+
                     <div class="button-holder">
                         <button type="submit"
                                 class="btn btn-lg btn-primary mt-3">

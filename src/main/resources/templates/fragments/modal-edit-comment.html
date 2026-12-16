@@ -30,6 +30,7 @@
                                   th:aria-labelledby="|editCommentLabel${comment.id}|"
                                   name="commentContent"
                                   rows="5"
+                                  maxlength="5000"
                                   th:text="${comment.commentContent}"></textarea>
                         <div class="invalid-feedback alert alert-danger mt-2" role="alert">Write a few words first.</div>
                     </div>
