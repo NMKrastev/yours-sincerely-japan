@@ -12,6 +12,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Base64;
 
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -30,6 +31,7 @@ class ProfilePictureServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        when(pictureFiles.store(any(), anyLong(), any())).thenReturn(3);
 
         pictureService = new ProfilePictureServiceImpl(pictureRepository, pictureFiles);
     }

@@ -16,6 +16,9 @@
                 The <a th:href="@{/house-rules}">house rules</a> count here too.</p>
 
             <form id="dream-form" enctype="multipart/form-data" th:method="POST" th:action="@{/dreams/new}" th:object="${dreamForm}">
+                <p class="field-error mb-3" role="alert" th:if="${tooMany}">
+                    You have posted twenty dreams today, so this one was not posted. Please try again tomorrow.
+                </p>
                 <div class="mb-4">
                     <div class="label-row">
                         <label for="words" class="form-label">Your dream</label>

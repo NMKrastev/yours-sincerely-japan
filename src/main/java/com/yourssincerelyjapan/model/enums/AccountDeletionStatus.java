@@ -4,6 +4,8 @@ package com.yourssincerelyjapan.model.enums;
 public enum AccountDeletionStatus {
     DELETED,
     WRONG_PASSWORD,
+    /** Too many wrong passwords in a short time: not even the right one counts for a while. */
+    TOO_MANY_PASSWORDS,
     NOT_CONFIRMED,
     ADMIN_CANNOT_DELETE_SELF
 }

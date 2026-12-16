@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
 import com.yourssincerelyjapan.repository.UserRepository;
@@ -8,7 +10,6 @@ import com.yourssincerelyjapan.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import com.yourssincerelyjapan.security.UserSignOut;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,15 +32,18 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile(EMAIL_REGEX);
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final OwnPasswordCheck ownPasswordCheck;
+    private final AttemptLimits attemptLimits;
     private final EmailService emailService;
     private final UserSignOut userSignOut;
 
-    public EmailChangeServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
+    public EmailChangeServiceImpl(UserRepository userRepository, OwnPasswordCheck ownPasswordCheck,
+                                  AttemptLimits attemptLimits,
                                   EmailService emailService, UserSignOut userSignOut) {
 
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.ownPasswordCheck = ownPasswordCheck;
+        this.attemptLimits = attemptLimits;
         this.emailService = emailService;
         this.userSignOut = userSignOut;
     }
@@ -50,8 +54,10 @@ public class EmailChangeServiceImpl implements EmailChangeService {
 
         final User user = this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
 
-        if (currentPassword == null || !this.passwordEncoder.matches(currentPassword, user.getPassword())) {
-            return EmailChangeStatus.WRONG_PASSWORD;
+        switch (this.ownPasswordCheck.check(user, currentPassword)) {
+            case WRONG -> { return EmailChangeStatus.WRONG_PASSWORD; }
+            case TOO_MANY -> { return EmailChangeStatus.TOO_MANY_PASSWORDS; }
+            case RIGHT -> { }
         }
 
         final String email = newEmail == null ? "" : newEmail.trim().toLowerCase();
@@ -66,6 +72,11 @@ public class EmailChangeServiceImpl implements EmailChangeService {
 
         if (this.userRepository.findByEmailIgnoreCase(email).isPresent()) {
             return EmailChangeStatus.EMAIL_TAKEN;
+        }
+
+        // Each link is an email to an address nobody has confirmed, maybe a stranger's.
+        if (!this.attemptLimits.tryEmailChange(user.getId())) {
+            return EmailChangeStatus.TOO_MANY_LINKS;
         }
 
         final String token = UUID.randomUUID().toString();

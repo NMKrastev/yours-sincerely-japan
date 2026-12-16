@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import java.time.LocalDateTime;
+import java.time.Duration;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.repository.ConfirmationRepository;
@@ -9,6 +11,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class UserAccountConfirmationServiceImpl implements UserAccountConfirmationService {
+
+    /** How long the link in the sign-up email works. After that, "Forgot password" confirms the address too. */
+    static final Duration LINK_VALIDITY = Duration.ofDays(7);
 
     private final ConfirmationRepository confirmationRepository;
     private final UserService userService;
@@ -36,7 +41,7 @@ public class UserAccountConfirmationServiceImpl implements UserAccountConfirmati
 
         final UserAccountConfirmation confirmation = this.getVerificationToken(token);
 
-        if (confirmation == null) {
+        if (confirmation == null || confirmation.getCreatedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now())) {
             return false;
         }
 

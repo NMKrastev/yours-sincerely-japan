@@ -1,5 +1,9 @@
 package com.yourssincerelyjapan.web;
 
+import org.springframework.http.HttpStatus;
+import com.yourssincerelyjapan.utils.SecurityUtils;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
+import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.model.dto.DreamDTO;
 import com.yourssincerelyjapan.model.dto.DreamFormDTO;
@@ -26,10 +30,12 @@ public class DreamController {
     private static final int DREAMS_PER_PAGE = 12;
 
     private final DreamService dreamService;
+    private final AttemptLimits attemptLimits;
 
-    public DreamController(DreamService dreamService) {
+    public DreamController(DreamService dreamService, AttemptLimits attemptLimits) {
 
         this.dreamService = dreamService;
+        this.attemptLimits = attemptLimits;
     }
 
     @GetMapping
@@ -71,7 +77,18 @@ public class DreamController {
             return new ModelAndView("dream-form");
         }
 
-        final Long id = this.dreamService.create(form, principal);
+        if (!SecurityUtils.isAdmin(principal) && this.attemptLimits.isDreamBlocked(principal.getUsername())) {
+            return new ModelAndView("dream-form", HttpStatus.TOO_MANY_REQUESTS).addObject("tooMany", true);
+        }
+
+        final Long id;
+        try {
+            id = this.dreamService.create(form, principal);
+        } catch (UnreadablePictureException e) {
+            bindingResult.rejectValue("photo", "unreadable", e.getMessage());
+            return new ModelAndView("dream-form");
+        }
+        this.attemptLimits.recordDream(principal.getUsername());
         redirectAttributes.addFlashAttribute("done", "Your dream is posted. We hope it comes true!");
 
         return toDream(id);

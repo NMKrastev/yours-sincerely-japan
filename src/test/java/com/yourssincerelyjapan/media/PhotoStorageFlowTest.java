@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.media;
 
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
@@ -24,6 +25,7 @@ import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -99,11 +101,13 @@ class PhotoStorageFlowTest {
 
     @Test
     void picturesThatCouldNotBeResizedAreNotTriedAgain() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "notes.txt", "image/jpeg", "not a picture".getBytes()))).get(0);
+        // As an unreadable picture from before uploads like it were refused.
+        final long id = 9_000_001L;
+        this.pictureFiles.store(PictureKind.ARTICLE, id, "not a picture".getBytes());
 
-        assertThat(this.pictureFiles.addMissingVersions(PictureKind.ARTICLE, picture.getId())).isFalse();
-        assertThat(folder("articles", picture.getId()).resolve("medium.jpg")).doesNotExist();
+        assertThat(this.pictureFiles.addMissingVersions(PictureKind.ARTICLE, id)).isFalse();
+        assertThat(folder("articles", id).resolve("medium.jpg")).doesNotExist();
+        assertThat(this.pictureFiles.load(PictureKind.ARTICLE, id, ImageSize.LARGE)).isEmpty();
     }
 
     @Test
@@ -156,11 +160,11 @@ class PhotoStorageFlowTest {
     @Test
     void transparentAndUnreadablePicturesGetNoWebp() throws Exception {
         final var saved = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "logo.png", "image/png", TestImages.png(900, 900, true)),
-                new MockMultipartFile("uploadImages", "notes.txt", "image/jpeg", "not a picture".getBytes())));
-        for (ArticlePicture picture : saved) {
-            assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, picture.getId())).isFalse();
-            assertThat(folder("articles", picture.getId()).resolve("large.webp")).doesNotExist();
+                new MockMultipartFile("uploadImages", "logo.png", "image/png", TestImages.png(900, 900, true))));
+        this.pictureFiles.store(PictureKind.ARTICLE, 9_000_002L, "not a picture".getBytes());
+        for (long id : new long[]{saved.get(0).getId(), 9_000_002L}) {
+            assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isFalse();
+            assertThat(folder("articles", id).resolve("large.webp")).doesNotExist();
         }
     }
 
@@ -199,12 +203,17 @@ class PhotoStorageFlowTest {
     }
 
     @Test
-    void uploadsThatAreNotSafeImagesAreNeverServed() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "page.html", "text/html", "<script>alert(1)</script>".getBytes()))).get(0);
+    void uploadsThatAreNotPicturesAreRefusedAndLeaveNothingBehind() {
+        final long before = this.articlePictureRepository.count();
+        final List<Long> folders = this.storage.ids(PictureKind.ARTICLE);
 
-        this.mockMvc.perform(get("/media/articles/" + picture.getId())).andExpect(status().isNotFound());
-        this.mockMvc.perform(get("/media/articles/" + picture.getId() + "/thumb")).andExpect(status().isNotFound());
+        assertThatThrownBy(() -> this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "good.jpg", "image/jpeg", TestImages.jpeg(900, 600)),
+                new MockMultipartFile("uploadImages", "page.png", "image/png", "<script>alert(1)</script>".getBytes()))))
+                .isInstanceOf(UnreadablePictureException.class).hasMessageContaining("page.png");
+
+        assertThat(this.articlePictureRepository.count()).isEqualTo(before);
+        assertThat(this.storage.ids(PictureKind.ARTICLE)).isEqualTo(folders);
     }
 
     @Test

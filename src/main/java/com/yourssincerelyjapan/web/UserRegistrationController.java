@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.web;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
+import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.service.ReCaptchaService;
@@ -23,14 +26,17 @@ public class UserRegistrationController {
     private final UserAccountConfirmationService confirmationService;
     private final ReCaptchaService reCaptchaService;
     private final ReCaptchaConfig reCaptchaConfig;
+    private final AttemptLimits attemptLimits;
 
     public UserRegistrationController(UserService userService, UserAccountConfirmationService confirmationService,
-                                      ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig) {
+                                      ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig,
+                                      AttemptLimits attemptLimits) {
 
         this.userService = userService;
         this.confirmationService = confirmationService;
         this.reCaptchaService = reCaptchaService;
         this.reCaptchaConfig = reCaptchaConfig;
+        this.attemptLimits = attemptLimits;
     }
 
     // Thymeleaf no longer lets templates call Spring beans in attributes, so the page gets the key from the model.
@@ -59,6 +65,7 @@ public class UserRegistrationController {
                                          @Valid UserRegistrationDTO userRegistrationDTO,
                                          BindingResult bindingResult,
                                          RedirectAttributes redirectAttributes,
+                                         HttpServletRequest request,
                                          @RequestParam("g-recaptcha-response") String reCaptchaResponse) throws UnsupportedEncodingException {
 
         boolean isBot = !this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
@@ -72,16 +79,28 @@ public class UserRegistrationController {
 
         if (bindingResult.hasErrors()) {
 
-            redirectAttributes.addFlashAttribute("userRegistrationDTO", userRegistrationDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.userRegistrationDTO", bindingResult);
-
-            modelAndView.setViewName("redirect:/users/registration");
-
-            return modelAndView;
+            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
         }
 
-        boolean isUserRegistered = this.userService.registerUser(userRegistrationDTO);
+        if (!this.attemptLimits.trySignUp(request.getRemoteAddr())) {
+
+            redirectAttributes.addFlashAttribute("tooMany", true);
+
+            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+        }
+
+        final boolean isUserRegistered;
+
+        try {
+
+            isUserRegistered = this.userService.registerUser(userRegistrationDTO);
+
+        } catch (UnreadablePictureException e) {
+
+            redirectAttributes.addFlashAttribute("pictureProblem", e.getMessage());
+
+            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+        }
 
         if (isUserRegistered) {
 
@@ -94,6 +113,17 @@ public class UserRegistrationController {
         }
 
         return modelAndView;
+    }
+
+    /** The form again, with what they wrote still in it. */
+    private static ModelAndView backToForm(UserRegistrationDTO userRegistrationDTO, BindingResult bindingResult,
+                                           RedirectAttributes redirectAttributes) {
+
+        redirectAttributes.addFlashAttribute("userRegistrationDTO", userRegistrationDTO);
+
+        redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.userRegistrationDTO", bindingResult);
+
+        return new ModelAndView("redirect:/users/registration");
     }
 
     @GetMapping("/account-verification")

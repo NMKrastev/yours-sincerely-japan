@@ -66,8 +66,9 @@
     let preparing = 0;
 
     const size = () => chosen.reduce((sum, file) => sum + file.size, 0);
-    const tooMuch = () => size() > MOST
-        ? `Your photos are ${(size() / MB).toFixed(1)} MB together, and 9.5 MB is the most. Please remove one or more.` : '';
+    const kept = () => form.querySelectorAll('[name="removePictures"]:not(:checked)').length;
+    const tooMuch = () => chosen.length && kept() + chosen.length > 20 ? 'A story can have up to 20 photos. Please remove one or more.'
+        : size() > MOST ? `Your photos are ${(size() / MB).toFixed(1)} MB together, and 9.5 MB is the most. Please remove one or more.` : '';
 
     const showChosen = () => {
         const files = new DataTransfer();

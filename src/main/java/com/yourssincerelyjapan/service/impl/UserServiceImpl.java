@@ -239,6 +239,11 @@ public class UserServiceImpl implements UserService {
 
         final UserProfilePicture profilePicture = user.getProfilePicture();
 
+        if (profilePicture == null) {
+            // Already deleted, for example in another tab.
+            return true;
+        }
+
         user.setProfilePicture(null);
 
         final User saved = this.userRepository.save(user);

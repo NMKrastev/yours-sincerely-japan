@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.web;
 
+import org.springframework.http.MediaType;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
 import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
@@ -127,13 +129,21 @@ public class UserProfileController {
         return modelAndView;
     }
 
-    @PatchMapping("/profile/profilePicture")
+    @PatchMapping(value = "/profile/profilePicture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ModelAndView updateProfilePicture(ModelAndView modelAndView,
                                              @AuthenticationPrincipal UserDetails principal,
                                              @RequestParam("profilePicture") MultipartFile profilePicture,
-                                             HttpSession session) {
+                                             HttpSession session,
+                                             RedirectAttributes redirectAttributes) {
 
-        final boolean isProfilePictureUpdated = this.userService.updateProfilePicture(principal, profilePicture);
+        final boolean isProfilePictureUpdated;
+        try {
+            isProfilePictureUpdated = this.userService.updateProfilePicture(principal, profilePicture);
+        } catch (UnreadablePictureException e) {
+            redirectAttributes.addFlashAttribute("profilePictureProblem", e.getMessage());
+            modelAndView.setViewName("redirect:/users/profile");
+            return modelAndView;
+        }
 
         if (isProfilePictureUpdated) {
 

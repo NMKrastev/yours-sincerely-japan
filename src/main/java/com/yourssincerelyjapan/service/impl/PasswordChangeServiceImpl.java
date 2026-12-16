@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
 import com.yourssincerelyjapan.repository.UserRepository;
@@ -22,14 +23,17 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final UserSignOut userSignOut;
+    private final OwnPasswordCheck ownPasswordCheck;
 
     public PasswordChangeServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                     EmailService emailService, UserSignOut userSignOut) {
+                                     EmailService emailService, UserSignOut userSignOut,
+                                     OwnPasswordCheck ownPasswordCheck) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.userSignOut = userSignOut;
+        this.ownPasswordCheck = ownPasswordCheck;
     }
 
     @Override
@@ -40,8 +44,10 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
 
         final User user = this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
 
-        if (currentPassword == null || !this.passwordEncoder.matches(currentPassword, user.getPassword())) {
-            return PasswordChangeStatus.WRONG_PASSWORD;
+        switch (this.ownPasswordCheck.check(user, currentPassword)) {
+            case WRONG -> { return PasswordChangeStatus.WRONG_PASSWORD; }
+            case TOO_MANY -> { return PasswordChangeStatus.TOO_MANY_PASSWORDS; }
+            case RIGHT -> { }
         }
 
         if (newPassword == null || !newPassword.equals(confirmPassword)) {

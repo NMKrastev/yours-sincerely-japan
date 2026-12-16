@@ -105,8 +105,14 @@
                     </div>
                     <div class="mb-3">
                         <input class="form-control" type="file" id="formFile" name="profilePicture" accept="image/png, image/jpeg">
+                        <p class="field-error" role="alert" th:if="${pictureProblem}" th:text="${pictureProblem}"></p>
                     </div>
                 </div>
+
+                <p class="field-error mb-3" role="alert" th:if="${tooMany}">
+                    Many accounts were made from your internet connection in a short time, so this one was not made.
+                    Please try again in an hour.
+                </p>
 
                 <div class="button-holder">
                     <!--<button type="submit"
