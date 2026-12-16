@@ -1,6 +1,6 @@
 #!/bin/bash
-# Looks after the server: backups, off-server copies, disk space, HTTPS certificate, the site's health
-# and errors in the app's log.
+# Looks after the server: backups, off-server copies, disk space, HTTPS certificate, the site's health,
+# the prepared stories and errors in the app's log.
 #
 #   ./check.sh          email the site's inbox if something is wrong (cron runs this every morning);
 #                       on Mondays also when all is well, so silence never hides a broken check
@@ -17,6 +17,8 @@ ENV_FILE="${ENV_FILE:-.env}"
 MAX_AGE_HOURS=26
 MAX_DISK_PERCENT=85
 MIN_CERTIFICATE_DAYS=14
+# Two are posted a day, so this is four days to write more.
+MIN_STORIES=8
 
 problems=()
 fine=()
@@ -78,7 +80,22 @@ check_everything() {
   health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
   if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
 
+  check_stories
   check_errors
+}
+
+# Prepared stories still to be posted, and any that couldn't be. Only when the site posts them (STORY_QUEUE_AUTHOR).
+check_stories() {
+  local counts waiting failed
+  [ -n "$(setting STORY_QUEUE_AUTHOR)" ] || return
+  counts=$(docker compose exec -T app sh -c 'cd /data/media/story-queue &&
+    echo $(ls -d waiting/*/story.txt 2>/dev/null | wc -l) $(ls -d failed/*/ 2>/dev/null | wc -l)' 2>/dev/null </dev/null)
+  read -r waiting failed <<< "$counts"
+  if [ -z "$waiting" ]; then problems+=("Prepared stories: couldn't be counted"); return; fi
+  if [ "$waiting" -eq 0 ]; then problems+=("Prepared stories: none left, nothing will be posted")
+  elif [ "$waiting" -le "$MIN_STORIES" ]; then problems+=("Prepared stories: only $waiting left, two are posted a day")
+  else fine+=("Prepared stories: $waiting left"); fi
+  if [ "$failed" -gt 0 ]; then problems+=("Prepared stories: $failed couldn't be posted (see story-queue/failed)"); fi
 }
 
 # Errors in the app's log over the last 24 hours. Docker keeps the log, and a deploy starts a new one,
