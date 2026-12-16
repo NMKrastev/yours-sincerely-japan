@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Pictures stored on disk: upload, the served sizes, deletion and the copy of older pictures. */
@@ -103,6 +104,64 @@ class PhotoStorageFlowTest {
 
         assertThat(this.pictureFiles.addMissingVersions(PictureKind.ARTICLE, picture.getId())).isFalse();
         assertThat(folder("articles", picture.getId()).resolve("medium.jpg")).doesNotExist();
+    }
+
+    @Test
+    void browsersThatKnowWebpGetItAndAllOthersGetJpeg() throws Exception {
+        final long id = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "uji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0).getId();
+        final String safari = "image/webp,image/avif,image/jxl,image/heic,image/heic-sequence,video/*;q=0.8,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
+
+        // Not made yet: a JPEG for everybody.
+        this.mockMvc.perform(get("/media/articles/" + id).header("Accept", safari)).andExpect(content().contentType("image/jpeg"));
+
+        assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isTrue();
+
+        final int[] widths = {1600, 1000, 640};
+        final String[] sizes = {"", "/medium", "/thumb"};
+        for (int i = 0; i < 3; i++) {
+            final String url = "/media/articles/" + id + sizes[i];
+            final var webp = this.mockMvc.perform(get(url).header("Accept", safari)).andExpect(status().isOk())
+                    .andExpect(content().contentType("image/webp"))
+                    .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Accept")))
+                    .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")))
+                    .andReturn().getResponse().getContentAsByteArray();
+            assertThat(TestImages.read(webp).getWidth()).isEqualTo(widths[i]);
+            // Share previews, and browsers that don't name WebP.
+            for (String accept : new String[] {"*/*", "image/png,image/*;q=0.8"}) {
+                final var jpeg = this.mockMvc.perform(get(url).header("Accept", accept))
+                        .andExpect(content().contentType("image/jpeg"))
+                        .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Accept")))
+                        .andReturn().getResponse().getContentAsByteArray();
+                assertThat(webp.length).isLessThan(jpeg.length);
+            }
+            this.mockMvc.perform(get(url)).andExpect(content().contentType("image/jpeg"));
+        }
+        // All there: nothing more to make.
+        assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isFalse();
+        this.storage.delete(PictureKind.ARTICLE, id);
+        assertThat(folder("articles", id)).doesNotExist();
+    }
+
+    @Test
+    void phonePhotosStoredSidewaysAreUprightInWebpToo() throws Exception {
+        final long id = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "phone.jpg", "image/jpeg", TestImages.jpegWithOrientation(1200, 800, 6)))).get(0).getId();
+        this.pictureFiles.addWebp(PictureKind.ARTICLE, id);
+        final var webp = TestImages.read(Files.readAllBytes(folder("articles", id).resolve("large.webp")));
+        assertThat(webp.getWidth()).isEqualTo(800);
+        assertThat(webp.getHeight()).isEqualTo(1200);
+    }
+
+    @Test
+    void transparentAndUnreadablePicturesGetNoWebp() throws Exception {
+        final var saved = this.articlePictureService.saveArticlePictures(List.of(
+                new MockMultipartFile("uploadImages", "logo.png", "image/png", TestImages.png(900, 900, true)),
+                new MockMultipartFile("uploadImages", "notes.txt", "image/jpeg", "not a picture".getBytes())));
+        for (ArticlePicture picture : saved) {
+            assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, picture.getId())).isFalse();
+            assertThat(folder("articles", picture.getId()).resolve("large.webp")).doesNotExist();
+        }
     }
 
     @Test

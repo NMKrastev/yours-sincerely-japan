@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.MediaService;
@@ -57,6 +58,16 @@ public class MediaServiceImpl implements MediaService {
                 .flatMap(picture -> picture.isStoredOnDisk()
                         ? this.pictureFiles.load(PictureKind.ARTICLE, id, size, picture.getType())
                         : fromDatabase(picture.getType(), picture.getImageData()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ImageContentDTO> getArticlePictureAsWebp(Long id, ImageSize size) {
+
+        return this.articlePictureRepository
+                .findById(id)
+                .filter(ArticlePicture::isStoredOnDisk)
+                .flatMap(picture -> this.pictureFiles.loadWebp(PictureKind.ARTICLE, id, size));
     }
 
     @Override

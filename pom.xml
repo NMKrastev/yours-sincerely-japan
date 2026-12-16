@@ -18,6 +18,8 @@
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<greenmail.version>2.1.17</greenmail.version>
+		<webp-imageio.version>0.11.0</webp-imageio.version>
+		<webp-imageio.kotlin.version>2.4.0</webp-imageio.kotlin.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -157,6 +159,38 @@
 						</path>
 					</annotationProcessorPaths>
 				</configuration>
+			</plugin>
+			<!-- Writes WebP photos. Not a dependency on purpose: it isn't Java code, so only a separate program may load
+			     it (WebpEncoder). Here its files are only copied into the app. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>webp-library</id>
+						<phase>process-resources</phase>
+						<goals>
+							<goal>copy</goal>
+						</goals>
+						<configuration>
+							<outputDirectory>${project.build.outputDirectory}/webp</outputDirectory>
+							<artifactItems>
+								<artifactItem>
+									<groupId>com.github.usefulness</groupId>
+									<artifactId>webp-imageio</artifactId>
+									<version>${webp-imageio.version}</version>
+									<destFileName>webp-imageio.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>org.jetbrains.kotlin</groupId>
+									<artifactId>kotlin-stdlib</artifactId>
+									<version>${webp-imageio.kotlin.version}</version>
+									<destFileName>kotlin-stdlib.jar</destFileName>
+								</artifactItem>
+							</artifactItems>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

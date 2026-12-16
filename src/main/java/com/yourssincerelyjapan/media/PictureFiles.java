@@ -5,9 +5,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -22,22 +26,26 @@ public class PictureFiles {
      * upload labelled text/html or image/svg+xml can never run as a page or script on this site.
      */
     public static final Set<String> SERVABLE_IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
+    private static final String WEBP = ".webp";
     private static final Logger LOGGER = LoggerFactory.getLogger(PictureFiles.class);
 
     private final MediaStorage storage;
     private final ImageResizer resizer;
+    private final WebpEncoder webpEncoder;
 
-    public PictureFiles(MediaStorage storage, ImageResizer resizer) {
+    public PictureFiles(MediaStorage storage, ImageResizer resizer, WebpEncoder webpEncoder) {
         this.storage = storage;
         this.resizer = resizer;
+        this.webpEncoder = webpEncoder;
     }
 
     /** Writes the original and its versions. Returns how many versions could be made (0 if not a readable picture). */
     public int store(PictureKind kind, long id, byte[] original) {
-        this.storage.write(kind, id, MediaStorage.ORIGINAL, original);
         final Map<ImageSize, EncodedImage> versions = this.resizer.resize(original, kind);
         versions.forEach((size, image) ->
                 this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
+        // Last, so a picture with an original has all its versions: WebpCopies may look at any moment.
+        this.storage.write(kind, id, MediaStorage.ORIGINAL, original);
         if (versions.isEmpty()) {
             LOGGER.info("Picture {}/{} could not be resized; its original will be served if it is an image", kind.folder(), id);
         }
@@ -71,7 +79,7 @@ public class PictureFiles {
      * Returns true if any were made.
      */
     public boolean addMissingVersions(PictureKind kind, long id) {
-        final Map<ImageSize, Integer> missing = new java.util.EnumMap<>(ImageSize.class);
+        final Map<ImageSize, Integer> missing = new EnumMap<>(ImageSize.class);
         kind.sizes().forEach((size, side) -> {
             if (this.storage.find(kind, id, size.fileName()).isEmpty()) {
                 missing.put(size, side);
@@ -94,6 +102,52 @@ public class PictureFiles {
             LOGGER.warn("Could not read picture {}/{}: {}", kind.folder(), id, e.getMessage());
             return false;
         }
+    }
+
+    /** The WebP copy of this version, if it has been made. */
+    public Optional<ImageContentDTO> loadWebp(PictureKind kind, long id, ImageSize size) {
+        return this.storage.find(kind, id, size.fileName() + WEBP).flatMap(file -> read(file, "image/webp"));
+    }
+
+    /**
+     * Makes the WebP copies that this picture's JPEG versions don't have yet, from its original, so nothing is lost
+     * twice. A copy that came out no smaller is not kept. Returns true if any were added.
+     */
+    public boolean addWebp(PictureKind kind, long id) throws IOException {
+
+        final Map<ImageSize, Integer> missing = new EnumMap<>(ImageSize.class);
+        final Map<ImageSize, Path> jpegs = new EnumMap<>(ImageSize.class);
+        kind.sizes().forEach((size, side) -> this.storage.find(kind, id, size.fileName())
+                .filter(file -> file.toString().endsWith(".jpg"))
+                .filter(file -> this.storage.find(kind, id, size.fileName() + WEBP).isEmpty())
+                .ifPresent(file -> {
+                    missing.put(size, side);
+                    jpegs.put(size, file);
+                }));
+        final Optional<Path> original = this.storage.find(kind, id, MediaStorage.ORIGINAL);
+        if (missing.isEmpty() || original.isEmpty()) {
+            return false;
+        }
+
+        final Map<ImageSize, BufferedImage> scaled = this.resizer.scale(Files.readAllBytes(original.get()), missing);
+        if (scaled.isEmpty()) {
+            return false;
+        }
+        final Iterator<byte[]> made = this.webpEncoder.encode(List.copyOf(scaled.values())).iterator();
+        boolean added = false;
+        for (ImageSize size : scaled.keySet()) {
+            final byte[] webp = made.next();
+            if (Files.exists(jpegs.get(size)) && webp.length < Files.size(jpegs.get(size))) {
+                this.storage.write(kind, id, size.fileName() + WEBP, webp);
+                added = true;
+            }
+        }
+        // Deleted while the copies were made: don't bring its folder back.
+        if (!Files.exists(original.get())) {
+            this.storage.delete(kind, id);
+            return false;
+        }
+        return added;
     }
 
     public static String normalizeType(String type) {
