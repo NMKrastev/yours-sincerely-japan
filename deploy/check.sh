@@ -51,7 +51,7 @@ check_everything() {
   check_age "Database backup" "$database"
   if [ -n "$database" ] && ! gzip -t "$database" 2>/dev/null; then problems+=("Database backup: the file is damaged"); fi
   if [ -n "$database" ] && [ "$(stat -c %s "$database")" -lt 1000 ]; then problems+=("Database backup: the file is almost empty"); fi
-  check_age "Picture backup" "$(newest 'media-*.tar.gz')"
+  check_age "Picture backup" "$BACKUPS/media-last-success"
   if [ -f .offsite.env ]; then
     check_age "Off-server copy" "$BACKUPS/offsite-last-success"
   else

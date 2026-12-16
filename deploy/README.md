@@ -166,7 +166,7 @@ Send a folder of prepared stories from your computer, not right at 10:00 or 22:0
 COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'
 ```
 
-Posted stories move to `story-queue/posted`. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
+Posted stories move to `story-queue/posted`, without their photos: the site keeps those with the story. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
 
 ## Monitoring
 
@@ -192,9 +192,20 @@ The **Uptime** workflow on GitHub does the same every 10 minutes when GitHub sta
 Every night at 03:00 the server runs `backup.sh` (the deploy installs it). It saves, in `~/backups`:
 
 - `yours-sincerely-japan-<Weekday>.sql.gz`: the database
-- `media-<Weekday>.tar.gz`: the uploaded pictures
 
-That keeps the last 7 days, on the server only. The next section adds a copy somewhere else, in case the server itself is lost. The morning check (see [Monitoring](#monitoring)) emails you if a backup or an off-server copy is missing or old.
+And on the picture volume, in `/data/media/backups/<Weekday>`: the pictures as they were that night. These are second names for the same files, so seven days take hardly more space than one. Deleting a picture from the site leaves its name in the older days.
+
+To bring back a picture's files, for example those of picture 15 from Monday (the night a picture was deleted no longer has it):
+
+```bash
+cd ~/yours-sincerely-japan
+docker compose exec app ls /data/media/backups/Mon/articles/15
+docker compose exec app cp -a /data/media/backups/Mon/articles/15 /data/media/articles/
+```
+
+The story or profile it belongs to is in the database backup of the same day.
+
+Both keep the last 7 days, on the server only. The next section adds a copy somewhere else, in case the server itself is lost. The morning check (see [Monitoring](#monitoring)) emails you if a backup or an off-server copy is missing or old.
 
 ### Off-server copies (OVHcloud Object Storage)
 

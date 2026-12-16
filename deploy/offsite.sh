@@ -103,7 +103,8 @@ backup() {
 
   restic unlock --quiet   # only clears locks left behind by an interrupted run
   DOCKER_ARGS=(-v "$STAGING:/backup/database:ro" -v "$MEDIA_VOLUME:/backup/media:ro")
-  restic backup --quiet /backup
+  # Without the server's own 7 days of pictures (backup.sh): the copies here keep 30 days themselves.
+  restic backup --quiet --exclude /backup/media/backups /backup
   DOCKER_ARGS=()
   restic forget --quiet --keep-within 30d --prune
   # On Sundays, also check that the stored copies are complete and readable.
