@@ -64,6 +64,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Article article = this.articleRepository
                 .findById(articleId)
+                .filter(found -> SecurityUtils.isAdmin(principal) || !isHidden(found.getUser()))
                 .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, articleId)));
 
         comment.setUser(user);

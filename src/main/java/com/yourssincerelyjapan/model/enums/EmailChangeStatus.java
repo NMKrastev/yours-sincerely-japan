@@ -7,6 +7,10 @@ public enum EmailChangeStatus {
     /** A confirmation link was sent to the new address. */
     SENT,
     WRONG_PASSWORD,
+    /** Too many wrong passwords in a short time: not even the right one counts for a while. */
+    TOO_MANY_PASSWORDS,
+    /** This member has asked for many links today. */
+    TOO_MANY_LINKS,
     INVALID_EMAIL,
     SAME_EMAIL,
     EMAIL_TAKEN,

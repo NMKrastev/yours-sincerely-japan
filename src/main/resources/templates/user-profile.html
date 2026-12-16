@@ -58,6 +58,12 @@
                             <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your email was not changed.</small>
                             </div>
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_PASSWORDS'">
+                                <small>There were too many wrong passwords, so your email was not changed. Please try again in 15 minutes.</small>
+                            </div>
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_LINKS'">
+                                <small>We have sent you five of these links today, so your email was not changed. Please try again tomorrow.</small>
+                            </div>
                             <div class="alert alert-danger" role="alert" th:case="'INVALID_EMAIL'">
                                 <small>Please enter a valid email address.</small>
                             </div>
@@ -90,6 +96,9 @@
                                 </small>
                             </div>
                         </th:block>
+                        <div class="alert alert-danger" role="alert" th:if="${profilePictureProblem}">
+                            <small th:text="${profilePictureProblem}"></small>
+                        </div>
                         <th:block th:if="${badProfilePictureDelete}">
                             <div class="alert alert-danger" role="alert">
                                 <small>
@@ -111,6 +120,9 @@
                             </div>
                             <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your password was not changed.</small>
+                            </div>
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_PASSWORDS'">
+                                <small>There were too many wrong passwords, so your password was not changed. Please try again in 15 minutes.</small>
                             </div>
                             <div class="alert alert-danger" role="alert" th:case="'MISMATCH'">
                                 <small>The new passwords didn't match. Please type the same new password twice.</small>
@@ -157,6 +169,9 @@
                         <th:block th:switch="${accountDeletionStatus}">
                             <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your password was not correct, so your account was not deleted.</small>
+                            </div>
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_PASSWORDS'">
+                                <small>There were too many wrong passwords, so your account was not deleted. Please try again in 15 minutes.</small>
                             </div>
                             <div class="alert alert-danger" role="alert" th:case="'NOT_CONFIRMED'">
                                 <small>Please tick the box to confirm, so we know you really mean it.</small>

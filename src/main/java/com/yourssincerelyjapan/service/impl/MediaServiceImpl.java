@@ -56,7 +56,7 @@ public class MediaServiceImpl implements MediaService {
         return this.articlePictureRepository
                 .findById(id)
                 .flatMap(picture -> picture.isStoredOnDisk()
-                        ? this.pictureFiles.load(PictureKind.ARTICLE, id, size, picture.getType())
+                        ? this.pictureFiles.load(PictureKind.ARTICLE, id, size)
                         : fromDatabase(picture.getType(), picture.getImageData()));
     }
 
@@ -119,7 +119,7 @@ public class MediaServiceImpl implements MediaService {
         return this.profilePictureRepository
                 .findById(id)
                 .flatMap(picture -> picture.isStoredOnDisk()
-                        ? this.pictureFiles.load(PictureKind.PROFILE, id, size, picture.getType())
+                        ? this.pictureFiles.load(PictureKind.PROFILE, id, size)
                         : fromDatabase(picture.getType(), picture.getImageDataBase64()));
     }
 

@@ -244,15 +244,28 @@ class UserServiceImplTest {
     @Test
     void deleteProfilePicture() {
 
-        UserDetails principal = createUserDetails();
+        final User user = new User();
+        final UserProfilePicture picture = getProfilePicture();
+        user.setProfilePicture(picture);
+
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertTrue(userService.deleteProfilePicture(createUserDetails()));
+
+        assertNull(user.getProfilePicture());
+        verify(pictureService).deleteProfilePicture(picture);
+    }
+
+    @Test
+    void deleteProfilePictureWithoutOne() {
 
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        doNothing().when(pictureService).deleteProfilePicture(any(UserProfilePicture.class));
-        when(userRepository.save(any(User.class))).thenReturn(new User());
 
-        boolean result = !userService.deleteProfilePicture(principal);
+        assertTrue(userService.deleteProfilePicture(createUserDetails()));
 
-        assertTrue(result);
+        verify(pictureService, never()).deleteProfilePicture(any());
     }
 
     private static UserProfilePicture getProfilePicture() {

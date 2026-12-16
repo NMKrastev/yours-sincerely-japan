@@ -28,8 +28,13 @@
                   th:action="${storyId == null} ? @{/articles/new} : @{/articles/edit/{id}(id=${storyId})}"
                   th:data-draft="${storyId == null ? 'story-draft-' + #authentication.name.hashCode() : null}">
 
-                <p class="field-error" role="alert" th:if="${#fields.hasAnyErrors()}">
+                <p class="field-error mb-3" role="alert" th:if="${#fields.hasAnyErrors()}">
                     Nothing is saved yet. Please look at the notes below. If you chose new photos, choose them again.
+                </p>
+
+                <p class="field-error mb-3" role="alert" th:if="${tooMany}">
+                    You have posted ten stories today, so this one was not posted. Please try again tomorrow.
+                    If you chose photos, choose them again then.
                 </p>
 
                 <div class="mb-4">
@@ -46,7 +51,7 @@
 
                 <div class="mb-4">
                     <label for="content" class="form-label">Story</label>
-                    <textarea class="form-control" id="content" name="content" rows="12"
+                    <textarea class="form-control" id="content" name="content" rows="12" maxlength="50000"
                               placeholder="Where were you, and what happened?" aria-describedby="content-hint content-error"
                               th:text="*{content}"></textarea>
                     <p class="editor-hint" id="content-hint">Leave an empty line between paragraphs. No need to sign it:
@@ -75,7 +80,8 @@
                            accept="image/png,image/jpeg,image/webp" aria-describedby="photos-hint photos-error"/>
                     <p class="editor-hint" id="photos-hint">Use photos you took yourself, or have permission to share.
                         Big ones are made smaller before they are sent.</p>
-                    <p class="field-error" id="photos-error" role="alert"></p>
+                    <p class="field-error" id="photos-error" role="alert"
+                       th:text="${#fields.hasErrors('uploadImages')} ? ${#fields.errors('uploadImages')[0]}"></p>
                     <ul class="photo-list" id="chosen-photos" aria-label="Photos you chose"></ul>
                 </div>
 

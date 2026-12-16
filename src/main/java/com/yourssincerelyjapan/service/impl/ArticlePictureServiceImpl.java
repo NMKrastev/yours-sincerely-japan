@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import org.springframework.transaction.annotation.Transactional;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
@@ -27,6 +29,7 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
     }
 
     @Override
+    @Transactional
     public List<ArticlePicture> saveArticlePictures(List<MultipartFile> uploadImages) {
 
         final List<ArticlePicture> saved = new ArrayList<>();
@@ -53,8 +56,12 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
                     .type(image.getContentType())
                     .storedOnDisk(true)
                     .build());
-            this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes);
             saved.add(picture);
+            if (this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes) == 0) {
+                // The database forgets all of them with the exception; their files have to go too.
+                saved.forEach(stored -> this.pictureFiles.delete(PictureKind.ARTICLE, stored.getId()));
+                throw new UnreadablePictureException(image.getOriginalFilename());
+            }
         }
 
         return saved;

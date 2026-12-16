@@ -80,7 +80,7 @@ class MessageLimitFlowTest {
 
     @Test
     void manyAddressesTogetherCannotUseUpTheDaysEmails() {
-        final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30);
+        final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30, 10, 20, 5, 5, 10);
 
         int sent = 0;
         for (int i = 0; i < 200; i++) {

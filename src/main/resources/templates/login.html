@@ -131,8 +131,8 @@
                 </th:block>
                 <th:block th:if="${param.isInvalidToken}">
                     <div class="alert alert-danger text-center" role="alert">
-                        Oops! It seems like the confirmation link is invalid.</br>
-                        Please make sure you are using the correct link.
+                        This confirmation link is invalid, already used or older than 7 days.</br>
+                        If you can't sign in, <a th:href="@{/users/password/forgot}">choose a new password</a>: that confirms your email too.
                     </div>
                 </th:block>
             </div>

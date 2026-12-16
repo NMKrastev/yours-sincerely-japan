@@ -91,7 +91,7 @@ class WebpCopiesTest {
         assertThat(this.copies.addAll()).isZero();
         assertThat(this.encoder.runs).isEqualTo(WebpCopies.MOST_FAILURES);
         assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.LARGE)).isEmpty();
-        assertThat(this.files.load(PictureKind.ARTICLE, 1, ImageSize.LARGE, "image/jpeg")).isPresent();
+        assertThat(this.files.load(PictureKind.ARTICLE, 1, ImageSize.LARGE)).isPresent();
     }
 
     @Test

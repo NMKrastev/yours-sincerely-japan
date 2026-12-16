@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.web;
 
+import org.springframework.http.HttpStatus;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
+import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.StampDTO;
@@ -33,6 +36,11 @@ import java.util.Locale;
 public class ArticleController {
 
     private static final String EDITOR_VIEW = "story-editor";
+    /** About 8,000 words. The editor has the same limit. */
+    static final int MAX_LENGTH = 50_000;
+    static final int MAX_PHOTOS = 20;
+    static final String TOO_LONG = "Please keep your story under 50,000 characters.";
+    static final String TOO_MANY_PHOTOS = "A story can have up to 20 photos.";
 
     private final ArticleService articleService;
     private final CommentService commentService;
@@ -40,10 +48,12 @@ public class ArticleController {
     private final MemberService memberService;
     private final StampBookService stampBookService;
     private final MediaService mediaService;
+    private final AttemptLimits attemptLimits;
 
     public ArticleController(ArticleService articleService, CommentService commentService,
                              StoryMarkService storyMarkService, MemberService memberService,
-                             StampBookService stampBookService, MediaService mediaService) {
+                             StampBookService stampBookService, MediaService mediaService,
+                             AttemptLimits attemptLimits) {
 
         this.articleService = articleService;
         this.commentService = commentService;
@@ -51,6 +61,7 @@ public class ArticleController {
         this.memberService = memberService;
         this.stampBookService = stampBookService;
         this.mediaService = mediaService;
+        this.attemptLimits = attemptLimits;
     }
 
     /**
@@ -141,12 +152,25 @@ public class ArticleController {
                                          RedirectAttributes redirectAttributes,
                                          @AuthenticationPrincipal UserDetails principal) {
 
+        checkSize(story, 0, bindingResult);
+
         // The same page again, not a redirect, so nothing the writer typed is lost.
         if (bindingResult.hasErrors()) {
             return new ModelAndView(EDITOR_VIEW);
         }
 
-        final Long id = this.articleService.createArticle(story, principal.getUsername());
+        if (!SecurityUtils.isAdmin(principal) && this.attemptLimits.isStoryBlocked(principal.getUsername())) {
+            return new ModelAndView(EDITOR_VIEW, HttpStatus.TOO_MANY_REQUESTS).addObject("tooMany", true);
+        }
+
+        final Long id;
+        try {
+            id = this.articleService.createArticle(story, principal.getUsername());
+        } catch (UnreadablePictureException e) {
+            bindingResult.rejectValue("uploadImages", "unreadable", e.getMessage());
+            return new ModelAndView(EDITOR_VIEW);
+        }
+        this.attemptLimits.recordStory(principal.getUsername());
 
         redirectAttributes.addFlashAttribute("storyPosted", true);
 
@@ -189,15 +213,37 @@ public class ArticleController {
                                     BindingResult bindingResult,
                                     @AuthenticationPrincipal UserDetails principal) {
 
-        if (bindingResult.hasErrors()) {
-            return new ModelAndView(EDITOR_VIEW)
-                    .addObject("storyId", id)
-                    .addObject("pictures", this.articleService.getArticleToEdit(id, principal).getPictures());
+        final var pictures = this.articleService.getArticleToEdit(id, principal).getPictures();
+        final List<Long> removed = story.getRemovePictures() == null ? List.of() : story.getRemovePictures();
+        checkSize(story, pictures.stream().filter(picture -> !removed.contains(picture.getId())).count(), bindingResult);
+
+        if (!bindingResult.hasErrors()) {
+            try {
+                this.articleService.saveEditedArticle(id, story, principal);
+                return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
+            } catch (UnreadablePictureException e) {
+                bindingResult.rejectValue("uploadImages", "unreadable", e.getMessage());
+            }
         }
 
-        this.articleService.saveEditedArticle(id, story, principal);
+        return new ModelAndView(EDITOR_VIEW)
+                .addObject("storyId", id)
+                .addObject("pictures", pictures);
+    }
 
-        return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
+    /** @param kept how many of the photos it already has stay */
+    private static void checkSize(ArticleDTO story, long kept, BindingResult bindingResult) {
+
+        // Browsers count a new line as one character but send two.
+        if (story.getContent() != null && story.getContent().replace("\r\n", "\n").length() > MAX_LENGTH) {
+            bindingResult.rejectValue("content", "length", TOO_LONG);
+        }
+
+        final long added = story.getUploadImages() == null ? 0
+                : story.getUploadImages().stream().filter(photo -> !photo.isEmpty()).count();
+        if (added > 0 && kept + added > MAX_PHOTOS) {
+            bindingResult.rejectValue("uploadImages", "count", TOO_MANY_PHOTOS);
+        }
     }
 
     @DeleteMapping("/delete/{id}")

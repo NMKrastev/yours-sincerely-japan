@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
+import org.springframework.transaction.annotation.Transactional;
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.ProfilePictureService;
@@ -24,6 +26,7 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
     }
 
     @Override
+    @Transactional
     public UserProfilePicture saveProfilePicture(MultipartFile image) {
 
         final byte[] bytes;
@@ -40,7 +43,10 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
                 .type(image.getContentType())
                 .storedOnDisk(true)
                 .build());
-        this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes);
+        if (this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes) == 0) {
+            this.pictureFiles.delete(PictureKind.PROFILE, picture.getId());
+            throw new UnreadablePictureException(image.getOriginalFilename());
+        }
         return picture;
     }
 

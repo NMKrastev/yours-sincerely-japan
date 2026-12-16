@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import java.util.List;
 import com.yourssincerelyjapan.model.entity.Comment;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
@@ -20,7 +21,6 @@ import com.yourssincerelyjapan.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +38,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private final ConfirmationRepository confirmationRepository;
     private final EmailRepository emailRepository;
     private final UserSignOut userSignOut;
-    private final PasswordEncoder passwordEncoder;
+    private final OwnPasswordCheck ownPasswordCheck;
     private final EmailService emailService;
 
     public AccountDeletionServiceImpl(UserRepository userRepository, ArticleRepository articleRepository,
@@ -47,7 +47,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
                                       ProfilePictureRepository profilePictureRepository,
                                       ConfirmationRepository confirmationRepository,
                                       EmailRepository emailRepository, UserSignOut userSignOut,
-                                      PasswordEncoder passwordEncoder, EmailService emailService) {
+                                      OwnPasswordCheck ownPasswordCheck, EmailService emailService) {
 
         this.userRepository = userRepository;
         this.articleRepository = articleRepository;
@@ -58,7 +58,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         this.confirmationRepository = confirmationRepository;
         this.emailRepository = emailRepository;
         this.userSignOut = userSignOut;
-        this.passwordEncoder = passwordEncoder;
+        this.ownPasswordCheck = ownPasswordCheck;
         this.emailService = emailService;
     }
 
@@ -117,8 +117,10 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
 
         final User user = this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
 
-        if (currentPassword == null || !this.passwordEncoder.matches(currentPassword, user.getPassword())) {
-            return AccountDeletionStatus.WRONG_PASSWORD;
+        switch (this.ownPasswordCheck.check(user, currentPassword)) {
+            case WRONG -> { return AccountDeletionStatus.WRONG_PASSWORD; }
+            case TOO_MANY -> { return AccountDeletionStatus.TOO_MANY_PASSWORDS; }
+            case RIGHT -> { }
         }
 
         if (!confirmed) {
