@@ -6,6 +6,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,6 +57,24 @@ class StaticFileCachingTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", StaticFileCaching.KEEP_AN_HOUR));
         this.mockMvc.perform(get("/images/news.svg"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", StaticFileCaching.KEEP_AN_HOUR));
+    }
+
+    /** Google wants an icon of more than 48 pixels on the home page; others ask for /favicon.ico without a link. */
+    @Test
+    void searchEnginesFindTheIcon() throws Exception {
+        final String home = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        final Matcher link = Pattern.compile("<link rel=\"icon\"[^>]*sizes=\"192x192\" href=\"([^\"]+)\"").matcher(home);
+        assertThat(link.find()).isTrue();
+
+        final byte[] icon = this.mockMvc.perform(get(link.group(1))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        final BufferedImage picture = ImageIO.read(new ByteArrayInputStream(icon));
+        assertThat(picture.getWidth()).isEqualTo(192);
+        assertThat(picture.getHeight()).isEqualTo(192);
+
+        this.mockMvc.perform(get("/favicon.ico"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", StaticFileCaching.KEEP_AN_HOUR));
     }

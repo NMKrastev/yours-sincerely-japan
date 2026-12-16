@@ -30,13 +30,15 @@ public class StaticFileCaching extends OncePerRequestFilter {
     static final String KEEP_AN_HOUR = "max-age=3600, public";
 
     private static final List<String> STATIC_FOLDERS = List.of("/css/", "/js/", "/fonts/", "/images/", "/favicon/");
+    /** Browsers and search engines ask for this address on their own, without a link in the page. */
+    private static final String ICON = "/favicon.ico";
     /** The fingerprint Spring adds before the extension: a dash and 32 hex characters (an MD5). */
     private static final Pattern FINGERPRINT = Pattern.compile("-[0-9a-f]{32}\\.[A-Za-z0-9]+$");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         final String path = request.getRequestURI().substring(request.getContextPath().length());
-        return STATIC_FOLDERS.stream().noneMatch(path::startsWith);
+        return !path.equals(ICON) && STATIC_FOLDERS.stream().noneMatch(path::startsWith);
     }
 
     @Override
