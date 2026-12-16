@@ -1,0 +1,162 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.Comment;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.CommentRepository;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.service.EmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Contact messages and comments can't flood the site, and nobody loses what they wrote. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class MessageLimitFlowTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+    @Autowired private ArticleRepository articleRepository;
+    @Autowired private CommentRepository commentRepository;
+    @MockitoBean private EmailService emailService;
+
+    private User member;
+    private Article story;
+
+    @BeforeEach
+    void setUp() {
+        this.member = this.userRepository.save(User.builder().email("limits-" + UUID.randomUUID() + "@test.bg").fullName("Limits")
+                .password("x").enabled(true).createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
+        this.story = this.articleRepository.save(Article.builder().title("A talked-about story")
+                .content("Some article content that is long enough.").createdOn(LocalDateTime.now())
+                .categories(new ArrayList<>()).pictures(new ArrayList<>()).comments(new ArrayList<>())
+                .user(this.member).build());
+    }
+
+    @Test
+    void theSixthContactMessageInAnHourIsNotSentAndKeepsItsWords() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            contact("203.0.113.7").andExpect(redirectedUrl("/contacts?emailSent=true"));
+        }
+        contact("203.0.113.7").andExpect(status().isTooManyRequests())
+                .andExpect(content().string(containsString("this one was not sent")))
+                .andExpect(content().string(containsString("Hello from Nara")));
+        contact("203.0.113.8").andExpect(redirectedUrl("/contacts?emailSent=true"));
+
+        verify(this.emailService, times(6)).sendSimpleEmail(any());
+    }
+
+    @Test
+    void manyAddressesTogetherCannotUseUpTheDaysEmails() {
+        final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30);
+
+        int sent = 0;
+        for (int i = 0; i < 200; i++) {
+            sent += limits.tryContact("198.51.100." + i) ? 1 : 0;
+        }
+
+        assertThat(sent).isEqualTo(50);
+        assertThat(limits.tryResetRequest("someone@test.bg", "198.51.100.1")).isTrue();
+    }
+
+    @Test
+    void aMemberWritesThirtyCommentsAndRepliesAnHour() throws Exception {
+        final long before = this.commentRepository.count();
+        for (int i = 0; i < 29; i++) {
+            comment("Comment " + i);
+        }
+        final Comment first = this.commentRepository.findAll().get((int) before);
+        reply(first, "Reply 30");
+        assertThat(this.commentRepository.count()).isEqualTo(before + 30);
+
+        assertThat(pageAfter(comment("One too many"))).contains(CommentController.TOO_MANY, ">One too many</textarea>");
+        assertThat(pageAfter(reply(first, "A reply too many"))).contains(CommentController.TOO_MANY, ">A reply too many</textarea>");
+        assertThat(this.commentRepository.count()).isEqualTo(before + 30);
+    }
+
+    @Test
+    void aCommentHasAtMostFiveThousandCharacters() throws Exception {
+        final long before = this.commentRepository.count();
+
+        // Line breaks arrive as two characters, but the browser counts one.
+        comment("line\r\n".repeat(1000));
+        assertThat(this.commentRepository.count()).isEqualTo(before + 1);
+        final Comment saved = this.commentRepository.findAll().get((int) before);
+
+        final String tooLong = "x".repeat(5001);
+        assertThat(pageAfter(comment(tooLong))).contains(CommentController.TOO_LONG, tooLong);
+        assertThat(pageAfter(reply(saved, tooLong))).contains(CommentController.TOO_LONG, tooLong);
+        this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + saved.getId())
+                .param("commentContent", tooLong).with(signedIn()).with(csrf())).andExpect(status().is(413));
+
+        assertThat(this.commentRepository.count()).isEqualTo(before + 1);
+        assertThat(this.commentRepository.findById(saved.getId()).orElseThrow().getCommentContent()).startsWith("line");
+    }
+
+    private ResultActions contact(String ip) throws Exception {
+        return this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
+                .param("contactContent", "Hello from Nara").with(csrf()).with(request -> {
+                    request.setRemoteAddr(ip);
+                    return request;
+                }));
+    }
+
+    private MvcResult comment(String words) throws Exception {
+        return this.mockMvc.perform(post("/articles/single-article/comment/" + this.story.getId())
+                        .param("commentContent", words).with(signedIn()).with(csrf()))
+                .andExpect(redirectedUrl("/articles/single-article/" + this.story.getId() + "#comments")).andReturn();
+    }
+
+    private MvcResult reply(Comment to, String words) throws Exception {
+        return this.mockMvc.perform(post("/articles/single-article/comment/reply/" + to.getId())
+                .param("commentContent", words).with(signedIn()).with(csrf())).andExpect(status().is3xxRedirection()).andReturn();
+    }
+
+    /** The page the browser opens next. */
+    private String pageAfter(MvcResult redirect) throws Exception {
+        return this.mockMvc.perform(get("/articles/single-article/" + this.story.getId()).param("page", page(redirect))
+                        .with(signedIn()).flashAttrs(redirect.getFlashMap()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private static String page(MvcResult redirect) {
+        final String url = redirect.getResponse().getRedirectedUrl();
+        return url.contains("page=") ? url.replaceAll(".*page=(\\d+).*", "$1") : "0";
+    }
+
+    private RequestPostProcessor signedIn() {
+        return user(this.member.getEmail()).roles("USER");
+    }
+}

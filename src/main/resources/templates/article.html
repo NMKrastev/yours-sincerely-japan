@@ -169,13 +169,15 @@
                     </div>
 
                     <th:block sec:authorize="hasRole('USER')">
-                        <details class="reply-box" th:if="${article.user == null or !article.user.postsHidden}" th:attr="open=${emptyReplyTo == comment.id ? 'open' : null}">
+                        <details class="reply-box" th:if="${article.user == null or !article.user.postsHidden}" th:attr="open=${emptyReplyTo == comment.id or replyProblemTo == comment.id ? 'open' : null}">
                             <summary class="btn btn-sm btn-soft">Reply<span class="visually-hidden" th:text="| to ${comment.user?.fullName}|"></span></summary>
                             <form class="comment-form" method="post" th:action="@{/articles/single-article/comment/reply/{id}(id=${comment.id})}">
                                 <label class="form-label" th:for="|reply-${comment.id}|">Your reply</label>
-                                <textarea class="form-control" th:id="|reply-${comment.id}|" name="commentContent" rows="3"></textarea>
+                                <textarea class="form-control" th:id="|reply-${comment.id}|" name="commentContent" rows="3" maxlength="5000"
+                                          th:text="${replyProblemTo == comment.id ? replyWords : ''}"></textarea>
                                 <div class="invalid-feedback alert alert-danger mt-2" role="alert">Write a few words first.</div>
                                 <div class="alert alert-danger mt-2" role="alert" th:if="${emptyReplyTo == comment.id}">Write a few words first.</div>
+                                <div class="alert alert-danger mt-2" role="alert" th:if="${replyProblemTo == comment.id}" th:text="${replyProblem}"></div>
                                 <button type="submit" class="btn btn-primary mt-3">Post reply</button>
                             </form>
                         </details>
@@ -199,9 +201,12 @@
                                   id="commentContent"
                                   name="commentContent"
                                   rows="5"
+                                  maxlength="5000"
+                                  th:text="${commentWords}"
                                   placeholder="Say hello, ask a question, or add a tip of your own."></textarea>
                         <div class="invalid-feedback alert alert-danger mt-2" role="alert">Write a few words first.</div>
                         <div class="alert alert-danger mt-2" role="alert" th:if="${badCommentContent}">Write a few words first.</div>
+                        <div class="alert alert-danger mt-2" role="alert" th:if="${commentProblem}" th:text="${commentProblem}"></div>
                     </div>
                     <button type="submit" class="btn btn-primary">Post comment</button>
                 </form>
