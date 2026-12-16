@@ -14,9 +14,9 @@ final class BrowserRules {
             // Whole paths, because these sites also serve other people's scripts
             "script-src 'self' https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/ https://www.google.com/recaptcha/"
                     + " https://www.gstatic.com/recaptcha/",
-            "style-src 'self' https://fonts.googleapis.com https://use.fontawesome.com/releases/v6.4.2/",
-            "font-src 'self' https://fonts.gstatic.com https://use.fontawesome.com/releases/v6.4.2/",
-            // News photos come from many news sites; data: is for Bootstrap's icons, blob: for photos being added
+            "style-src 'self' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            // News photos come from many news sites; data: is for our icons and Bootstrap's, blob: for photos being added
             "img-src 'self' https: data: blob:",
             "connect-src 'self' https://www.google.com/recaptcha/",
             "frame-src https://www.google.com/recaptcha/",
