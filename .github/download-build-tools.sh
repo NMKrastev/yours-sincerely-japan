@@ -7,15 +7,15 @@ cd "$(dirname "$0")/.."
 
 # Runs one small test: Maven downloads the last pieces only when a test really runs.
 prepare() {
-    ./mvnw -B -q "$@" test -Dtest=TagsTest
+    ./mvnw -B -q test -Dtest=TagsTest
 }
 
 prepare && exit 0
 
-export MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
+.mvn/use-mirror.sh
 for wait in 0 30; do
     echo "That didn't work. Trying Google's copy of Maven Central in $wait seconds."
     sleep "$wait"
-    prepare -s .mvn/mirror.xml && exit 0
+    prepare && exit 0
 done
 exit 1
