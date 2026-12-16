@@ -102,6 +102,10 @@ jobs:
           cd ~/yours-sincerely-japan
           sed -i "s/^APP_TAG=.*/APP_TAG=$TAG/" .env
           docker compose pull app
+          # Caddy reads its file only when told to. A mistake in it stops the deploy here, and the site keeps running.
+          if [ -n "$(docker compose ps -q --status running caddy)" ]; then
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+          fi
           docker compose up -d --remove-orphans
           docker logout ghcr.io
           docker image prune -f
