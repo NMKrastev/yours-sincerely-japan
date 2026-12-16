@@ -23,7 +23,7 @@
     const screen = photos.requestFullscreen ? browserFullScreen() : windowOverThePage();
     const button = document.getElementById('photos-fullscreen');
     button.hidden = false;
-    button.addEventListener('click', screen.open);
+    button.addEventListener('click', enlarge);
     photos.querySelector('.photos-close').addEventListener('click', screen.close);
 
     photos.classList.add('can-enlarge');
@@ -35,11 +35,18 @@
     photos.addEventListener('pointerdown', event => touched = event.pointerType === 'touch', true);
     images.forEach(photo => photo.addEventListener('click', () => {
         if (!screen.isOpen()) {
-            screen.open();
+            enlarge();
         } else if (!touched) {
             screen.close();
         }
     }));
+
+    // The page may have picked a smaller version of the photo. In full screen, and zoomed, the large one is needed;
+    // the smaller one stays on the screen until it arrives.
+    function enlarge() {
+        images.filter(photo => photo.srcset).forEach(photo => photo.sizes = '1600px');
+        return screen.open();
+    }
 
     function browserFullScreen() {
         return {
