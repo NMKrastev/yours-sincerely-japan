@@ -15,6 +15,8 @@ Local development doesn't change: `./run-local.sh` with your own MySQL works as 
 | A pull request is opened or updated | `CI`: all tests, plus a check that the Docker image still builds |
 | A merge to `main` | `Deploy`: tests, then the image is built and pushed to `ghcr.io/nmkrastev/yours-sincerely-japan`, then the server pulls it and restarts the app |
 
+If the new version isn't healthy within three minutes, `update.sh` goes back to the one before by itself. The deploy then fails, so GitHub emails you, and the app's log is in `~/backups/failed-update.log` on the server. What the new version already changed in the database stays changed.
+
 Flyway migrates the server's database when the new version starts. The deploy step is skipped until the repository variable `DEPLOY_ENABLED` is `true` (step 6).
 
 The app's secrets (passwords, API keys) live only in the `.env` file on the server. GitHub only holds the SSH key it uses to reach the server.
@@ -145,7 +147,7 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 
 - App logs: `docker compose logs -f app`
 - Restart: `docker compose restart app`
-- Roll back to an earlier version: set `APP_TAG` in `.env` to an older commit SHA, then `docker compose up -d`
+- Go back to an earlier version: `./update.sh <commit SHA>`. Versions no longer on the server need `docker login ghcr.io` first.
 
 ## Prepared stories
 

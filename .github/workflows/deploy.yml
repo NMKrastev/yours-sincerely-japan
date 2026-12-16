@@ -86,7 +86,7 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
-          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh deploy/offsite.sh deploy/check.sh "$TARGET:yours-sincerely-japan/"
+          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh deploy/offsite.sh deploy/check.sh deploy/update.sh "$TARGET:yours-sincerely-japan/"
 
       - name: Start the new version
         env:
@@ -95,27 +95,14 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           TAG: ${{ github.sha }}
         run: |
-          # The token goes through stdin, so it never appears in a command line on the server.
-          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$TARGET" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
-          ssh -i ~/.ssh/deploy_key "$TARGET" "TAG='$TAG' IMAGE='$IMAGE' bash -s" <<'SCRIPT'
-          set -euo pipefail
-          cd ~/yours-sincerely-japan
-          sed -i "s/^APP_TAG=.*/APP_TAG=$TAG/" .env
-          docker compose pull app
-          # Caddy reads its file only when told to. A mistake in it stops the deploy here, and the site keeps running.
-          if [ -n "$(docker compose ps -q --status running caddy)" ]; then
-            # This script arrives as input, and the command would read the rest of it: give it nothing to read.
-            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
-          fi
-          docker compose up -d --remove-orphans
-          docker logout ghcr.io
-          docker image prune -f
-          # Keep the newest two versions, to go back quickly; every version also stays on GitHub.
-          # Docker refuses to delete the one that is running. A failed clean-up must not fail the deploy.
-          docker images "$IMAGE" --format '{{.Repository}}:{{.Tag}}' | tail -n +3 | xargs -r docker rmi || true
+          server() { ssh -i ~/.ssh/deploy_key "$TARGET" "$@"; }
+
           # Nightly backup of the database and the pictures at 03:00, and a check at 06:30 that emails about problems.
           # The server's clock is UTC.
-          chmod 700 backup.sh offsite.sh check.sh
+          server bash -s <<'SCRIPT'
+          set -euo pipefail
+          cd ~/yours-sincerely-japan
+          chmod 700 backup.sh offsite.sh check.sh update.sh
           mkdir -p ~/backups && chmod 700 ~/backups
           { crontab -l 2>/dev/null || true; } | { grep -v -e 'backup-db.sh' -e 'yours-sincerely-japan/backup.sh' -e 'yours-sincerely-japan/check.sh' || true; } > /tmp/ysj-cron
           echo '0 3 * * * $HOME/yours-sincerely-japan/backup.sh >> $HOME/backups/backup.log 2>&1' >> /tmp/ysj-cron
@@ -123,8 +110,17 @@ jobs:
           crontab /tmp/ysj-cron
           rm -f /tmp/ysj-cron
           SCRIPT
+
+          # The token goes through stdin, so it never appears in a command line on the server.
+          printf '%s' "$GHCR_TOKEN" | server "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          # Goes back to the version before if the new one doesn't work, and then fails, so GitHub sends an email.
+          result=0
+          server "IMAGE='$IMAGE' yours-sincerely-japan/update.sh '$TAG'" || result=$?
+          server "docker logout ghcr.io"
+          [ "$result" = 0 ] || exit "$result"
+
           # The old version answers too, so make sure that the new one is the one running.
-          running=$(ssh -i ~/.ssh/deploy_key "$TARGET" "docker ps --filter name=yours-sincerely-japan-app --format '{{.Image}}'")
+          running=$(server "docker ps --filter name=yours-sincerely-japan-app --format '{{.Image}}'")
           if [ "$running" != "$IMAGE:$TAG" ]; then
             echo "The server runs $running instead of $IMAGE:$TAG" >&2
             exit 1
