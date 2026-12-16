@@ -299,7 +299,7 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(content().string(containsString("srcset=\"/media/articles/" + id + "/thumb 640w, /media/articles/"
                         + id + "/medium 1000w, /media/articles/" + id + " 1600w\"")))
-                .andExpect(content().string(containsString("sizes=\"(max-width: 44rem) 100vw, 42rem\"")));
+                .andExpect(content().string(containsString("sizes=\"" + com.yourssincerelyjapan.web.view.StoryPhotos.SIZES + "\"")));
     }
 
     @Test

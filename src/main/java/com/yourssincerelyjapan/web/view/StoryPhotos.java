@@ -17,8 +17,14 @@ import java.util.Map;
 @Component("storyPhotos")
 public class StoryPhotos {
 
-    /** How wide the photo is on the page: the whole screen on phones, at most 42rem (article.css). */
-    public static final String SIZES = "(max-width: 44rem) 100vw, 42rem";
+    /**
+     * How wide the photo is on the page: the screen without the margins of .page and .sheet (base.css), at most
+     * 42rem (article.css). On phones it counts as at most 20.8rem (333px), because the sharpest ones have three
+     * dots per pixel and 3 x 333 is just what the medium version has. The widest of them would otherwise take the
+     * large one for 5% more dots, which nobody sees. Full screen asks for the large one (photoFullscreen.js).
+     */
+    public static final String SIZES = "(max-width: 30rem) min(100vw - 5.5rem, 20.8rem), "
+            + "min(42rem, 100vw - 3rem - max(2.5rem, 8vw))";
 
     private static final List<ImageSize> SMALL_TO_LARGE = List.of(ImageSize.THUMB, ImageSize.MEDIUM, ImageSize.LARGE);
 
