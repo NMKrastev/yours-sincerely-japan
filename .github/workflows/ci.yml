@@ -27,7 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Docker Hub often refuses GitHub's computers ("too many requests"), so use Google's copy of it.
+      # For the images in the Dockerfile, Docker Hub is still asked if the copy doesn't have one.
       - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
       - name: Build image (not pushed)
         uses: docker/build-push-action@v6
         with:
