@@ -51,25 +51,30 @@ public class ImageResizer {
     /** Only these versions (longest side, in pixels), e.g. a size added after the picture was uploaded. */
     public Map<ImageSize, EncodedImage> resize(byte[] data, Map<ImageSize, Integer> sizes) {
 
-        final Optional<BufferedImage> decoded = decode(data);
-        if (decoded.isEmpty()) {
-            return Map.of();
-        }
-
-        final BufferedImage upright = applyOrientation(decoded.get(), orientationOf(data));
-        final boolean transparent = upright.getColorModel().hasAlpha();
-
         final Map<ImageSize, EncodedImage> versions = new EnumMap<>(ImageSize.class);
         try {
-            for (Map.Entry<ImageSize, Integer> size : sizes.entrySet()) {
-                final BufferedImage scaled = scaleDown(upright, size.getValue());
-                versions.put(size.getKey(), transparent ? encodePng(scaled) : encodeJpeg(scaled));
+            for (Map.Entry<ImageSize, BufferedImage> scaled : scale(data, sizes).entrySet()) {
+                final BufferedImage image = scaled.getValue();
+                versions.put(scaled.getKey(), image.getColorModel().hasAlpha() ? encodePng(image) : encodeJpeg(image));
             }
         } catch (IOException e) {
             LOGGER.warn("Could not encode a resized picture: {}", e.getMessage());
             return Map.of();
         }
         return versions;
+    }
+
+    /** The picture upright and scaled down to these sizes, not encoded yet. Empty when the file isn't a picture. */
+    Map<ImageSize, BufferedImage> scale(byte[] data, Map<ImageSize, Integer> sizes) {
+
+        final Optional<BufferedImage> decoded = decode(data);
+        if (decoded.isEmpty()) {
+            return Map.of();
+        }
+        final BufferedImage upright = applyOrientation(decoded.get(), orientationOf(data));
+        final Map<ImageSize, BufferedImage> scaled = new EnumMap<>(ImageSize.class);
+        sizes.forEach((size, side) -> scaled.put(size, scaleDown(upright, side)));
+        return scaled;
     }
 
     static Optional<BufferedImage> decode(byte[] data) {

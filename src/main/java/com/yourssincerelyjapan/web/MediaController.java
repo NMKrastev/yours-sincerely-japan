@@ -5,6 +5,7 @@ import com.yourssincerelyjapan.media.ImageSize;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.service.MediaService;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -69,13 +70,26 @@ public class MediaController {
     private ResponseEntity<byte[]> articlePicture(Long id, ImageSize size, HttpServletRequest request) {
 
         if (!this.mediaService.isArticlePictureHidden(id)) {
-            return toResponse(this.mediaService.getArticlePicture(id, size), CACHE_FOREVER);
+            return toResponse(this.load(id, size, request), CACHE_FOREVER);
         }
 
         // Hidden from readers: only for admins, and never kept in a cache.
         return request.isUserInRole("ADMIN")
-                ? toResponse(this.mediaService.getArticlePicture(id, size), CacheControl.noStore())
+                ? toResponse(this.load(id, size, request), CacheControl.noStore())
                 : ResponseEntity.notFound().build();
+    }
+
+    /**
+     * WebP for browsers that say they can show it (all current ones do), JPEG for everything else, such as
+     * Facebook's and X's share previews. "Vary" tells caches that the same address has two answers.
+     */
+    private Optional<ImageContentDTO> load(Long id, ImageSize size, HttpServletRequest request) {
+
+        final String accepted = request.getHeader(HttpHeaders.ACCEPT);
+        return Optional.ofNullable(accepted)
+                .filter(types -> types.contains("image/webp"))
+                .flatMap(types -> this.mediaService.getArticlePictureAsWebp(id, size))
+                .or(() -> this.mediaService.getArticlePicture(id, size));
     }
 
     private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image) {
@@ -89,6 +103,7 @@ public class MediaController {
                 .map(i -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(i.contentType()))
                         .cacheControl(cacheControl)
+                        .varyBy(HttpHeaders.ACCEPT)
                         .body(i.data()))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

@@ -10,6 +10,9 @@ public interface MediaService {
 
     Optional<ImageContentDTO> getArticlePicture(Long id, ImageSize size);
 
+    /** The same picture as WebP, which is smaller, if a copy has been made. Only for browsers that can show it. */
+    Optional<ImageContentDTO> getArticlePictureAsWebp(Long id, ImageSize size);
+
     /** The width and height of an article picture's large version, the one share previews use. */
     Optional<PictureDimensionsDTO> getArticlePictureDimensions(Long id);
 
