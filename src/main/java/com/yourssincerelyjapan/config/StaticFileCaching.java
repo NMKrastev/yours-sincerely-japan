@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Tells browsers how long they may keep the site's own files (styles, scripts, pictures, icons).
+ * Tells browsers how long they may keep the site's own files (styles, scripts, fonts, pictures, icons).
  * <p>
  * Pages link them with an address that carries a fingerprint of the file's content, such as
  * {@code /css/base-3f2a9c....css} (see spring.web.resources.chain in application.properties). Such an address
@@ -29,7 +29,7 @@ public class StaticFileCaching extends OncePerRequestFilter {
     static final String KEEP_A_YEAR = "max-age=31536000, public, immutable";
     static final String KEEP_AN_HOUR = "max-age=3600, public";
 
-    private static final List<String> STATIC_FOLDERS = List.of("/css/", "/js/", "/images/", "/favicon/");
+    private static final List<String> STATIC_FOLDERS = List.of("/css/", "/js/", "/fonts/", "/images/", "/favicon/");
     /** The fingerprint Spring adds before the extension: a dash and 32 hex characters (an MD5). */
     private static final Pattern FINGERPRINT = Pattern.compile("-[0-9a-f]{32}\\.[A-Za-z0-9]+$");
 

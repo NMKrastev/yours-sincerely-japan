@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,5 +60,19 @@ class BrowserRulesTest {
         }
 
         assertThat(blocked).isEmpty();
+    }
+
+    /** Only Google's robot check on the sign-up form comes from another site. */
+    @Test
+    void pagesLoadNoScriptsOrStylesFromOtherSites() throws IOException {
+        final Pattern outside = Pattern.compile("<(script|link rel=\"(stylesheet|preconnect)\")[^>]*https?://[^>]*>");
+        final List<String> found = new ArrayList<>();
+        for (final Resource page : new PathMatchingResourcePatternResolver().getResources("classpath:/templates/**/*.html")) {
+            outside.matcher(page.getContentAsString(StandardCharsets.UTF_8)).results().map(MatchResult::group)
+                    .filter(tag -> !tag.contains("https://www.google.com/recaptcha/"))
+                    .forEach(tag -> found.add(page.getFilename() + ": " + tag));
+        }
+
+        assertThat(found).isEmpty();
     }
 }

@@ -12,9 +12,10 @@ final class BrowserRules {
     static final String CONTENT_SECURITY_POLICY = String.join("; ",
             "default-src 'self'",
             // Whole paths, because these sites also serve other people's scripts
-            "script-src 'self' https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/ https://www.google.com/recaptcha/"
+            "script-src 'self' https://www.google.com/recaptcha/"
                     + " https://www.gstatic.com/recaptcha/",
-            "style-src 'self' https://fonts.googleapis.com",
+            "style-src 'self'",
+            // Only the two Cyrillic fonts in tokens.css
             "font-src 'self' https://fonts.gstatic.com",
             // News photos come from many news sites; data: is for our icons and Bootstrap's, blob: for photos being added
             "img-src 'self' https: data: blob:",
