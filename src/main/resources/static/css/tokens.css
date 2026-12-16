@@ -1,6 +1,6 @@
 /*
  * The "Letters" look in one place: colours and fonts. Every other stylesheet uses these
- * variables, so a different look starts here (and with the font link in fragments/styles.html).
+ * variables, so a different look starts here (and in fonts.css).
  * The night version is at the end; js/theme.js decides which one a visitor sees.
  */
 /*

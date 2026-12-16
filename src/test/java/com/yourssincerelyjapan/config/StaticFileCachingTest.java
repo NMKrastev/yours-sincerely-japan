@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -71,5 +72,25 @@ class StaticFileCachingTest {
         this.mockMvc.perform(get("/japan/history"))
                 .andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
                         "(?s).*/images/guide-himeji-[0-9a-f]{32}\\.jpg.*")));
+    }
+
+    /** Every file in fonts.css is there, and is asked for with a fingerprint. */
+    @Test
+    void theFontsComeFromOurOwnSite() throws Exception {
+        final String home = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        final Matcher link = Pattern.compile("/css/fonts-[0-9a-f]{32}\\.css").matcher(home);
+        assertThat(link.find()).isTrue();
+
+        final String css = this.mockMvc.perform(get(link.group())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        final List<String> fonts = Pattern.compile("url\\((/fonts/[^)]+)\\)").matcher(css).results()
+                .map(found -> found.group(1)).toList();
+        assertThat(fonts).hasSize(css.split("@font-face", -1).length - 1).isNotEmpty();
+        for (final String font : fonts) {
+            this.mockMvc.perform(get(font))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Type", "font/woff2"))
+                    .andExpect(header().string("Cache-Control", StaticFileCaching.KEEP_A_YEAR));
+        }
     }
 }
