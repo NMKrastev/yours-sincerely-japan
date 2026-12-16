@@ -149,6 +149,12 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 - Restart: `docker compose restart app`
 - Go back to an earlier version: `./update.sh <commit SHA>`. Versions no longer on the server need `docker login ghcr.io` first.
 
+## Updates
+
+- **The app:** every merge to `main`.
+- **Ubuntu:** installs its security updates by itself.
+- **MySQL and Caddy:** `update-services.sh`, on the 1st of every month at 03:30 (the server's clock is UTC). It makes a backup first, stays on MySQL 8.4 and Caddy 2, and goes back to the version before if the site doesn't work with the new one. The morning check emails you if that happened. To run it yourself: `./update-services.sh`.
+
 ## Prepared stories
 
 The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.

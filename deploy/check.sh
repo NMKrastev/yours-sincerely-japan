@@ -80,8 +80,19 @@ check_everything() {
   health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
   if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
 
+  check_services
   check_stories
   check_errors
+}
+
+# The monthly update of MySQL and Caddy. Before the first one there is nothing to report.
+check_services() {
+  local days
+  if [ -f "$BACKUPS/services-failed" ]; then problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed")"); fi
+  [ -f "$BACKUPS/services-last-success" ] || return
+  days=$(( ($(date +%s) - $(stat -c %Y "$BACKUPS/services-last-success")) / 86400 ))
+  if [ "$days" -gt 35 ]; then problems+=("MySQL and Caddy: last updated $days days ago (see ~/backups/services.log)")
+  else fine+=("MySQL and Caddy: updated $days days ago"); fi
 }
 
 # Prepared stories still to be posted, and any that couldn't be. Only when the site posts them (STORY_QUEUE_AUTHOR).
