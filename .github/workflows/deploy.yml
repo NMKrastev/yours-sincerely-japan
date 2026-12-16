@@ -104,7 +104,8 @@ jobs:
           docker compose pull app
           # Caddy reads its file only when told to. A mistake in it stops the deploy here, and the site keeps running.
           if [ -n "$(docker compose ps -q --status running caddy)" ]; then
-            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+            # This script arrives as input, and the command would read the rest of it: give it nothing to read.
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
           fi
           docker compose up -d --remove-orphans
           docker logout ghcr.io
@@ -122,6 +123,12 @@ jobs:
           crontab /tmp/ysj-cron
           rm -f /tmp/ysj-cron
           SCRIPT
+          # The old version answers too, so make sure that the new one is the one running.
+          running=$(ssh -i ~/.ssh/deploy_key "$TARGET" "docker ps --filter name=yours-sincerely-japan-app --format '{{.Image}}'")
+          if [ "$running" != "$IMAGE:$TAG" ]; then
+            echo "The server runs $running instead of $IMAGE:$TAG" >&2
+            exit 1
+          fi
 
       - name: Wait for the site to answer
         env:
