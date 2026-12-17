@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -124,8 +126,12 @@ public class VisitCounter {
         }
     }
 
-    /** Once a minute, when the site stops, and before an admin looks at the numbers. */
+    /**
+     * Once a minute, before an admin looks at the numbers, and twice when the site stops: at once, because Docker stops
+     * waiting after 10 seconds and a slow page or job can take longer, and at the end for the visits in between.
+     */
     @Scheduled(fixedDelay = 1, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
+    @EventListener(ContextClosedEvent.class)
     @PreDestroy
     public void save() {
 
