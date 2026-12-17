@@ -1,10 +1,11 @@
 package com.yourssincerelyjapan.visits;
 
 import com.yourssincerelyjapan.model.entity.Article;
-import com.yourssincerelyjapan.model.entity.DailyVisits;
+import com.yourssincerelyjapan.model.entity.SiteVisits;
 import com.yourssincerelyjapan.model.entity.StoryVisits;
+import com.yourssincerelyjapan.model.enums.VisitedPart;
 import com.yourssincerelyjapan.repository.ArticleRepository;
-import com.yourssincerelyjapan.repository.DailyVisitsRepository;
+import com.yourssincerelyjapan.repository.SiteVisitsRepository;
 import com.yourssincerelyjapan.repository.StoryVisitsRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ class VisitCounterTest {
     private static final LocalDate DAY = LocalDate.of(2040, 3, 1);
 
     @Autowired private StoryVisitsRepository storyVisits;
-    @Autowired private DailyVisitsRepository dailyVisits;
+    @Autowired private SiteVisitsRepository siteVisits;
     @Autowired private ArticleRepository stories;
     @Autowired private TransactionTemplate transaction;
 
@@ -46,7 +47,7 @@ class VisitCounterTest {
 
     @BeforeEach
     void setUp() {
-        this.counter = new VisitCounter(this.storyVisits, this.dailyVisits, this.stories, this.transaction, this.clock);
+        this.counter = new VisitCounter(this.storyVisits, this.siteVisits, this.stories, this.transaction, this.clock);
         this.first = newStory();
         this.second = newStory();
     }
@@ -54,7 +55,7 @@ class VisitCounterTest {
     /** Other tests expect no days in the future. */
     @AfterEach
     void cleanUp() {
-        this.dailyVisits.deleteAll(this.dailyVisits.findByDateGreaterThanEqual(DAY));
+        this.siteVisits.deleteAll(this.siteVisits.findByDateGreaterThanEqual(DAY));
         this.stories.deleteAll(List.of(this.first, this.second));
     }
 
@@ -78,21 +79,25 @@ class VisitCounterTest {
     }
 
     private void assertAllStories(org.assertj.core.groups.Tuple... days) {
-        assertThat(this.dailyVisits.findByDateGreaterThanEqual(DAY))
-                .extracting(DailyVisits::getDate, DailyVisits::getOpened, DailyVisits::getVisitors)
+        assertPart(VisitedPart.STORIES, days);
+    }
+
+    private void assertPart(VisitedPart part, org.assertj.core.groups.Tuple... days) {
+        assertThat(this.siteVisits.findByDateGreaterThanEqual(DAY)).filteredOn(visits -> visits.getPart() == part)
+                .extracting(SiteVisits::getDate, SiteVisits::getOpened, SiteVisits::getVisitors)
                 .containsExactlyInAnyOrder(days);
     }
 
     @Test
     void aVisitorCountsOnceADayPerStoryAndOnceInAll() {
 
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
         this.counter.save();
         // After saving, still the same visitor.
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
-        this.counter.count(this.second.getId(), from("1.1.1.1"));
-        this.counter.count(this.first.getId(), from("2.2.2.2"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.second.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("2.2.2.2"));
         this.counter.save();
         this.counter.save();
 
@@ -102,11 +107,25 @@ class VisitCounterTest {
     }
 
     @Test
+    void theWholeSiteCountsAVisitorOnceWhateverTheyOpen() {
+
+        this.counter.countHome(from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
+        this.counter.countOther(from("1.1.1.1"));
+        this.counter.countHome(from("2.2.2.2"));
+        this.counter.save();
+
+        assertPart(VisitedPart.SITE, tuple(DAY, 4, 2));
+        assertPart(VisitedPart.HOME, tuple(DAY, 2, 2));
+        assertAllStories(tuple(DAY, 1, 1));
+    }
+
+    @Test
     void theNextDayStartsAgainAndLateVisitsStayOnTheirDay() {
 
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
         this.clock.day = DAY.plusDays(1);
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
         this.counter.save();
 
         assertStory(this.first, tuple(DAY, 1, 1), tuple(DAY.plusDays(1), 1, 1));
@@ -129,14 +148,14 @@ class VisitCounterTest {
                 });
             }
         };
-        this.counter = new VisitCounter(this.storyVisits, this.dailyVisits, this.stories, unreliable, this.clock);
+        this.counter = new VisitCounter(this.storyVisits, this.siteVisits, this.stories, unreliable, this.clock);
 
-        this.counter.count(this.first.getId(), from("1.1.1.1"));
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
         this.counter.save();
         assertStory(this.first);
 
         broken[0] = false;
-        this.counter.count(this.first.getId(), from("2.2.2.2"));
+        this.counter.countStory(this.first.getId(), from("2.2.2.2"));
         this.counter.save();
 
         assertStory(this.first, tuple(DAY, 2, 2));
@@ -147,10 +166,10 @@ class VisitCounterTest {
     void aStoryDeletedInTheMeantimeDoesNotStopTheOthers() {
 
         final Article deleted = newStory();
-        this.counter.count(deleted.getId(), from("1.1.1.1"));
+        this.counter.countStory(deleted.getId(), from("1.1.1.1"));
         this.counter.save();
-        this.counter.count(deleted.getId(), from("2.2.2.2"));
-        this.counter.count(this.first.getId(), from("2.2.2.2"));
+        this.counter.countStory(deleted.getId(), from("2.2.2.2"));
+        this.counter.countStory(this.first.getId(), from("2.2.2.2"));
         // Its counts go with it.
         this.stories.delete(deleted);
         this.counter.save();
@@ -164,7 +183,7 @@ class VisitCounterTest {
     void manyAtOnceAreAllCounted() {
 
         CompletableFuture.allOf(IntStream.range(0, 2_000).mapToObj(i -> CompletableFuture.runAsync(() -> {
-            this.counter.count(this.first.getId(), from("10.0.0." + i % 50));
+            this.counter.countStory(this.first.getId(), from("10.0.0." + i % 50));
             if (i % 100 == 0) {
                 this.counter.save();
             }

@@ -13,7 +13,7 @@
         <div class="page-title"><h1>Visits</h1></div>
 
         <p th:if="${storyId != null}">For the story <a th:href="@{/articles/single-article/{id}(id=${storyId})}" th:text="${storyTitle}"></a>.
-            <a th:href="@{/admin/visits(days=${period})}">Back to all stories</a></p>
+            <a th:href="@{/admin/visits(days=${period})}">Back to the whole site</a></p>
 
         <nav class="visit-periods" aria-label="How many days back">
             <a class="btn btn-soft" th:each="choice : ${periods}" th:href="@{${address}(days=${choice})}"
@@ -22,19 +22,23 @@
 
         <div class="visit-tables">
 
-            <section class="admin-table" th:if="${storyId == null}" aria-labelledby="by-story">
-                <h2 id="by-story">By story</h2>
-                <p th:if="${#lists.isEmpty(stories)}">No story has been opened in these days yet.</p>
-                <table class="table" aria-labelledby="by-story" th:unless="${#lists.isEmpty(stories)}">
+            <section class="admin-table" th:if="${storyId == null}" aria-labelledby="by-page">
+                <h2 id="by-page">By page</h2>
+                <table class="table" aria-labelledby="by-page">
                     <thead>
                     <tr>
-                        <th scope="col">Story</th>
+                        <th scope="col">Page</th>
                         <th scope="col" class="visit-number">Visitors</th>
                         <th scope="col" class="visit-number">Opened</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="story : ${stories}">
+                    <tr>
+                        <th scope="row">Home page</th>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(site.homeVisitors(), 1, 'COMMA')}"></td>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(site.homeOpened(), 1, 'COMMA')}"></td>
+                    </tr>
+                    <tr th:each="story : ${site.stories()}">
                         <th scope="row"><a th:href="@{/admin/visits/{id}(id=${story.id},days=${period})}" th:text="${story.title}"></a></th>
                         <td class="visit-number" th:text="${#numbers.formatInteger(story.visitors, 1, 'COMMA')}"></td>
                         <td class="visit-number" th:text="${#numbers.formatInteger(story.opened, 1, 'COMMA')}"></td>
@@ -43,22 +47,27 @@
                 </table>
             </section>
 
-            <section class="admin-table" aria-labelledby="by-day">
-                <h2 id="by-day">By day</h2>
+            <section class="admin-table" th:classappend="${storyId == null} ? 'visit-site'" aria-labelledby="by-day">
+                <h2 id="by-day" th:text="${storyId == null} ? 'Whole site by day' : 'By day'"></h2>
                 <table class="table" aria-labelledby="by-day">
                     <thead>
                     <tr>
                         <th scope="col">Day</th>
                         <th scope="col" class="visit-number">Visitors</th>
                         <td class="visit-bar"></td>
+                        <th scope="col" class="visit-number" th:if="${storyId == null}">Readers</th>
                         <th scope="col" class="visit-number">Opened</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="day : ${days}">
-                        <th scope="row" th:text="${dayStat.first} ? 'Today' : ${#temporals.format(day.date(), 'EEE d MMM', new java.util.Locale('en'))}"></th>
+                        <th scope="row" class="visit-day" th:if="${dayStat.first}">Today</th>
+                        <th scope="row" class="visit-day" th:unless="${dayStat.first}" th:with="english=${new java.util.Locale('en')}"><span
+                                class="d-none d-sm-inline" th:text="${#temporals.format(day.date(), 'EEE', english)}"></span>
+                            <th:block th:text="${#temporals.format(day.date(), 'd MMM', english)}"></th:block></th>
                         <td class="visit-number" th:text="${#numbers.formatInteger(day.visitors(), 1, 'COMMA')}"></td>
                         <td class="visit-bar"><svg aria-hidden="true"><rect height="100%" rx="3" th:width="|${day.visitors() * 100 / most}%|"></rect></svg></td>
+                        <td class="visit-number" th:if="${storyId == null}" th:text="${#numbers.formatInteger(day.readers(), 1, 'COMMA')}"></td>
                         <td class="visit-number" th:text="${#numbers.formatInteger(day.opened(), 1, 'COMMA')}"></td>
                     </tr>
                     </tbody>
@@ -67,8 +76,8 @@
         </div>
 
         <p class="editor-hint">A visitor is one browser on one day, so somebody who comes back the next day, or also reads on their
-            phone, counts again. Opened counts every time a story's page is loaded. Your own visits as an admin and search
-            engines are left out.</p>
+            phone, counts again. <th:block th:if="${storyId == null}">Readers are the visitors who opened at least one story. </th:block>Opened
+            counts every time a page is loaded. Your own visits as an admin and search engines are left out.</p>
     </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>

@@ -13,7 +13,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 
-/** How many people read the stories. Only for admins (see /admin/** in the security rules). */
+/** How many people visit the site and read the stories. Only for admins (see /admin/** in the security rules). */
 @Controller
 @RequestMapping("/admin/visits")
 public class AdminVisitController {
@@ -31,10 +31,11 @@ public class AdminVisitController {
     }
 
     @GetMapping
-    public ModelAndView allStories(@RequestParam(value = "days", defaultValue = "30") int days) {
+    public ModelAndView wholeSite(@RequestParam(value = "days", defaultValue = "30") int days) {
 
         final int period = period(days);
-        return page(period, this.visitNumbers.days(period)).addObject("stories", this.visitNumbers.stories(period));
+        final VisitNumbers.Site site = this.visitNumbers.site(period);
+        return page(period, site.days()).addObject("site", site);
     }
 
     @GetMapping("/{id}")
@@ -42,7 +43,7 @@ public class AdminVisitController {
 
         final String title = this.articleRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("No story " + id)).getTitle();
         final int period = period(days);
-        return page(period, this.visitNumbers.days(period, id)).addObject("storyId", id).addObject("storyTitle", title);
+        return page(period, this.visitNumbers.story(period, id)).addObject("storyId", id).addObject("storyTitle", title);
     }
 
     private static int period(int days) {

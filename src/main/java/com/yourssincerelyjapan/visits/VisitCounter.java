@@ -1,9 +1,10 @@
 package com.yourssincerelyjapan.visits;
 
-import com.yourssincerelyjapan.model.entity.DailyVisits;
+import com.yourssincerelyjapan.model.entity.SiteVisits;
 import com.yourssincerelyjapan.model.entity.StoryVisits;
+import com.yourssincerelyjapan.model.enums.VisitedPart;
 import com.yourssincerelyjapan.repository.ArticleRepository;
-import com.yourssincerelyjapan.repository.DailyVisitsRepository;
+import com.yourssincerelyjapan.repository.SiteVisitsRepository;
 import com.yourssincerelyjapan.repository.StoryVisitsRepository;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,23 +31,23 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Counts how often each story is opened, and by how many different visitors a day.
+ * Counts how often the site, the home page and each story are opened, and by how many different visitors a day.
  * <p>
  * To know a visitor again on the same day, it turns their IP address and browser name into a code with a random key.
  * Codes and key are only ever in memory and are thrown away after midnight, as the privacy policy says: only the numbers
  * are saved. So somebody who comes back after a restart of the site counts as a new visitor.
  * <p>
- * The numbers are saved once a minute, all together, so opening a story never waits for this.
+ * The numbers are saved once a minute, all together, so opening a page never waits for this.
  */
 @Component
 public class VisitCounter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VisitCounter.class);
-    /** Far more than the site gets in a day. Keeps a flood of made-up visitors from filling the memory. */
+    /** For about 70,000 visitors a day. Keeps a flood of made-up visitors from filling the memory. */
     static final int MOST_CODES = 200_000;
 
     private final StoryVisitsRepository storyVisits;
-    private final DailyVisitsRepository dailyVisits;
+    private final SiteVisitsRepository siteVisits;
     private final ArticleRepository stories;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -56,48 +57,48 @@ public class VisitCounter {
     private final SecureRandom random = new SecureRandom();
     private LocalDate today;
     private SecretKeySpec key;
-    private final Set<Reading> readings = new HashSet<>();
-    private final Set<Long> visitors = new HashSet<>();
-    private Map<StoryDay, Count> unsaved = new HashMap<>();
+    private final Set<Seen> seen = new HashSet<>();
+    private Map<PlaceDay, Count> unsaved = new HashMap<>();
 
     @Autowired
-    public VisitCounter(StoryVisitsRepository storyVisits, DailyVisitsRepository dailyVisits, ArticleRepository stories,
+    public VisitCounter(StoryVisitsRepository storyVisits, SiteVisitsRepository siteVisits, ArticleRepository stories,
                         TransactionTemplate transaction) {
 
-        this(storyVisits, dailyVisits, stories, transaction, Clock.systemDefaultZone());
+        this(storyVisits, siteVisits, stories, transaction, Clock.systemDefaultZone());
     }
 
-    VisitCounter(StoryVisitsRepository storyVisits, DailyVisitsRepository dailyVisits, ArticleRepository stories,
+    VisitCounter(StoryVisitsRepository storyVisits, SiteVisitsRepository siteVisits, ArticleRepository stories,
                  TransactionTemplate transaction, Clock clock) {
 
         this.storyVisits = storyVisits;
-        this.dailyVisits = dailyVisits;
+        this.siteVisits = siteVisits;
         this.stories = stories;
         this.transaction = transaction;
         this.clock = clock;
     }
 
-    /** Somebody opened this story. Search engines and other programs are left out. */
-    public void count(Long storyId, HttpServletRequest request) {
-
-        if (RealReader.opens(request)) {
-            count(storyId, request.getRemoteAddr() + '\n' + request.getHeader(HttpHeaders.USER_AGENT));
-        }
+    void countStory(Long storyId, HttpServletRequest request) {
+        count(request, new Place(VisitedPart.SITE, null), new Place(VisitedPart.STORIES, null), new Place(null, storyId));
     }
 
-    private synchronized void count(Long storyId, String visitor) {
+    void countHome(HttpServletRequest request) {
+        count(request, new Place(VisitedPart.SITE, null), new Place(VisitedPart.HOME, null));
+    }
+
+    /** Any other page. */
+    void countOther(HttpServletRequest request) {
+        count(request, new Place(VisitedPart.SITE, null));
+    }
+
+    private synchronized void count(HttpServletRequest request, Place... places) {
 
         forgetYesterday();
-        final long code = code(visitor);
-        final boolean room = this.readings.size() < MOST_CODES;
+        final long visitor = code(request.getRemoteAddr() + '\n' + request.getHeader(HttpHeaders.USER_AGENT));
 
-        add(new StoryDay(storyId, this.today), 1, room && this.readings.add(new Reading(storyId, code)) ? 1 : 0);
-        // No story: all of them together.
-        add(new StoryDay(null, this.today), 1, room && this.visitors.add(code) ? 1 : 0);
-    }
-
-    private void add(StoryDay storyDay, int opened, int visitors) {
-        this.unsaved.merge(storyDay, new Count(opened, visitors), Count::plus);
+        for (final Place place : places) {
+            final boolean isNew = this.seen.size() < MOST_CODES && this.seen.add(new Seen(place, visitor));
+            this.unsaved.merge(new PlaceDay(place, this.today), new Count(1, isNew ? 1 : 0), Count::plus);
+        }
     }
 
     private synchronized void forgetYesterday() {
@@ -107,8 +108,7 @@ public class VisitCounter {
             return;
         }
         this.today = now;
-        this.readings.clear();
-        this.visitors.clear();
+        this.seen.clear();
         final byte[] bytes = new byte[32];
         this.random.nextBytes(bytes);
         this.key = new SecretKeySpec(bytes, "HmacSHA256");
@@ -131,7 +131,7 @@ public class VisitCounter {
 
         synchronized (this.saving) {
             forgetYesterday();
-            final Map<StoryDay, Count> counts = takeUnsaved();
+            final Map<PlaceDay, Count> counts = takeUnsaved();
             if (counts.isEmpty()) {
                 return;
             }
@@ -144,34 +144,40 @@ public class VisitCounter {
         }
     }
 
-    private synchronized Map<StoryDay, Count> takeUnsaved() {
+    private synchronized Map<PlaceDay, Count> takeUnsaved() {
 
-        final Map<StoryDay, Count> counts = this.unsaved;
+        final Map<PlaceDay, Count> counts = this.unsaved;
         this.unsaved = new HashMap<>();
         return counts;
     }
 
-    private synchronized void putBack(Map<StoryDay, Count> counts) {
-        counts.forEach((storyDay, count) -> this.unsaved.merge(storyDay, count, Count::plus));
+    private synchronized void putBack(Map<PlaceDay, Count> counts) {
+        counts.forEach((at, count) -> this.unsaved.merge(at, count, Count::plus));
     }
 
-    private void save(StoryDay at, Count count) {
+    private void save(PlaceDay at, Count count) {
 
-        if (at.storyId() == null) {
-            if (this.dailyVisits.add(at.date(), count.opened(), count.visitors()) == 0) {
-                this.dailyVisits.save(new DailyVisits(at.date(), count.opened(), count.visitors()));
+        final Long storyId = at.place().storyId();
+        if (storyId == null) {
+            final VisitedPart part = at.place().part();
+            if (this.siteVisits.add(part, at.date(), count.opened(), count.visitors()) == 0) {
+                this.siteVisits.save(new SiteVisits(part, at.date(), count.opened(), count.visitors()));
             }
-        } else if (this.storyVisits.add(at.storyId(), at.date(), count.opened(), count.visitors()) == 0) {
+        } else if (this.storyVisits.add(storyId, at.date(), count.opened(), count.visitors()) == 0) {
             // Not there any more: deleted after it was opened.
-            this.stories.findById(at.storyId()).ifPresent(story ->
+            this.stories.findById(storyId).ifPresent(story ->
                     this.storyVisits.save(new StoryVisits(story, at.date(), count.opened(), count.visitors())));
         }
     }
 
-    private record Reading(Long storyId, long visitor) {
+    /** One story, or a part of the site. */
+    private record Place(VisitedPart part, Long storyId) {
     }
 
-    private record StoryDay(Long storyId, LocalDate date) {
+    private record Seen(Place place, long visitor) {
+    }
+
+    private record PlaceDay(Place place, LocalDate date) {
     }
 
     private record Count(int opened, int visitors) {

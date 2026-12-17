@@ -85,7 +85,7 @@
     margin-bottom: 0.6rem;
 }
 
-/* How many people read the stories. */
+/* How many people visit the site. */
 .visit-periods {
     display: flex;
     flex-wrap: wrap;
@@ -120,6 +120,10 @@
     font-variant-numeric: tabular-nums;
 }
 
+.visit-tables .visit-day {
+    white-space: nowrap;
+}
+
 .visit-bar {
     width: 40%;
 }
@@ -132,6 +136,12 @@
 
 .visit-bar rect {
     fill: var(--red);
+}
+
+@media (max-width: 575px) {
+    .visit-site .visit-bar {
+        display: none;
+    }
 }
 
 @media (min-width: 992px) {

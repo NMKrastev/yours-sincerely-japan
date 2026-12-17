@@ -14,7 +14,6 @@ import com.yourssincerelyjapan.service.MediaService;
 import com.yourssincerelyjapan.service.MemberService;
 import com.yourssincerelyjapan.service.StampBookService;
 import com.yourssincerelyjapan.service.StoryMarkService;
-import com.yourssincerelyjapan.visits.VisitCounter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -50,12 +49,11 @@ public class ArticleController {
     private final StampBookService stampBookService;
     private final MediaService mediaService;
     private final AttemptLimits attemptLimits;
-    private final VisitCounter visitCounter;
 
     public ArticleController(ArticleService articleService, CommentService commentService,
                              StoryMarkService storyMarkService, MemberService memberService,
                              StampBookService stampBookService, MediaService mediaService,
-                             AttemptLimits attemptLimits, VisitCounter visitCounter) {
+                             AttemptLimits attemptLimits) {
 
         this.articleService = articleService;
         this.commentService = commentService;
@@ -64,7 +62,6 @@ public class ArticleController {
         this.stampBookService = stampBookService;
         this.mediaService = mediaService;
         this.attemptLimits = attemptLimits;
-        this.visitCounter = visitCounter;
     }
 
     /**
@@ -120,11 +117,6 @@ public class ArticleController {
             // Facebook shows the picture on the first share only when it knows the size up front.
             this.mediaService.getArticlePictureDimensions(pictureId)
                     .ifPresent(dimensions -> modelAndView.addObject("articleImageSize", dimensions));
-        }
-
-        // Admins looking after the site aren't readers.
-        if (!SecurityUtils.isAdmin(principal)) {
-            this.visitCounter.count(id, request);
         }
 
         modelAndView.setViewName("article");

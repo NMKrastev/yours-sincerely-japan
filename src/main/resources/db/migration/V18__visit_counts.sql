@@ -12,13 +12,15 @@ CREATE TABLE story_visits
     CONSTRAINT fk_story_visits_article FOREIGN KEY (article_id) REFERENCES articles (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
--- The same for all stories together: somebody who reads three stories is one visitor here. Stays when a story is deleted.
-CREATE TABLE daily_visits
+-- The same for more than one page together (part, a name from VisitedPart.java): the whole site, all stories, the home page.
+-- Somebody who reads three stories is one visitor here. Stays when a story is deleted.
+CREATE TABLE site_visits
 (
-    id         BIGINT NOT NULL AUTO_INCREMENT,
-    visit_date DATE   NOT NULL,
-    opened     INT    NOT NULL,
-    visitors   INT    NOT NULL,
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    part       VARCHAR(20) NOT NULL,
+    visit_date DATE        NOT NULL,
+    opened     INT         NOT NULL,
+    visitors   INT         NOT NULL,
     PRIMARY KEY (id),
-    CONSTRAINT uk_daily_visits UNIQUE (visit_date)
+    CONSTRAINT uk_site_visits UNIQUE (part, visit_date)
 ) ENGINE = InnoDB;
