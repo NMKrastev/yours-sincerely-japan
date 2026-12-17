@@ -1,0 +1,41 @@
+# How many visitors at once can the site take? Runs a separate copy with made-up stories, never the live site.
+# Start it by hand (Actions, Busy day, Run workflow); it also runs when a pull request changes the test itself.
+name: Busy day
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - load-test/**
+      - .github/workflows/busy-day.yml
+
+permissions:
+  contents: read
+
+jobs:
+  busy-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Google's copy of Docker Hub, as in ci.yml.
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+      - name: Build the site's image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ysj:busy-day
+          cache-from: type=gha
+      - name: Send visitors
+        run: load-test/run.sh
