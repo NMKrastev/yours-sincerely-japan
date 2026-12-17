@@ -45,7 +45,7 @@ import java.util.regex.Pattern;
  */
 public class BusyDay {
 
-    private static final int[] VISITORS = {25, 50, 100, 200, 400, 800};
+    private static final int[] VISITORS = {25, 50, 100, 200, 300, 400, 800};
     private static final int MUST_HOLD = 100;
     private static final Duration STAGE = Duration.ofSeconds(60);
     /** A page is too slow when one in twenty takes longer than this. */
@@ -94,8 +94,8 @@ public class BusyDay {
         final StringBuilder report = new StringBuilder("""
                 ## A busy day
 
-                | Visitors at once | Pages a minute | Usual page | Slowest 1 in 20 | Slowest | Files (1 in 20) | Data a second | Failed |
-                |---|---|---|---|---|---|---|---|
+                | Visitors at once | Pages a minute | Usual page | Slowest 1 in 20 | Slowest | Files (1 in 20) | Data a second | Failed | Site's processors | Visitors' processors |
+                |---|---|---|---|---|---|---|---|---|---|
                 """);
         System.out.print(report);
         boolean held = true;
@@ -108,7 +108,7 @@ public class BusyDay {
                 report.append(line);
                 if (!stage.good()) {
                     report.append("\n%d visitors at once were too many. %s\n".formatted(visitors, stage.problems));
-                    System.out.println(stage.problems);
+                    System.out.println("Failed: " + stage.problems);
                     held = visitors > MUST_HOLD;
                     break;
                 }
@@ -130,12 +130,16 @@ public class BusyDay {
         private final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
         private final Map<String, Integer> problems = new ConcurrentHashMap<>();
 
+        private long siteBusy;
+        private long visitorsBusy;
+
         private Stage(String site, ExecutorService threads) {
             this.site = site;
             this.threads = threads;
         }
 
         private void run(int visitors) throws Exception {
+            final long[] before = processors();
             final long end = System.nanoTime() + STAGE.toNanos();
             final List<CompletableFuture<Void>> all = new ArrayList<>();
             for (int i = 0; i < visitors; i++) {
@@ -148,6 +152,30 @@ public class BusyDay {
                 }, this.threads));
             }
             all.forEach(CompletableFuture::join);
+            final long[] after = processors();
+            this.siteBusy = 100 * (after[0] - before[0]) / Math.max(1, after[1] - before[1]);
+            this.visitorsBusy = 100 * (after[2] - before[2]) / Math.max(1, after[3] - before[3]);
+        }
+
+        /**
+         * Work done and time passed, for the site's two processors and then for the visitors' two (see run.sh).
+         * When the visitors' own are the busy ones, the numbers say nothing about the site.
+         */
+        private static long[] processors() throws IOException {
+            final long[] sums = new long[4];
+            for (final String line : Files.readAllLines(Path.of("/proc/stat"))) {
+                if (line.matches("cpu[0-3] .*")) {
+                    final int side = line.charAt(3) < '2' ? 0 : 2;
+                    final String[] parts = line.split(" +");
+                    for (int i = 1; i <= 8; i++) {
+                        final long ticks = Long.parseLong(parts[i]);
+                        // The 4th and 5th numbers are time spent waiting.
+                        sums[side] += i == 4 || i == 5 ? 0 : ticks;
+                        sums[side + 1] += ticks;
+                    }
+                }
+            }
+            return sums;
         }
 
         private void oneVisit(long end) {
@@ -208,9 +236,10 @@ public class BusyDay {
         }
 
         private String line(int visitors) {
-            return "| %d | %d | %d ms | %d ms | %d ms | %d ms | %.1f MB | %d |%n".formatted(visitors,
+            return "| %d | %d | %d ms | %d ms | %d ms | %d ms | %.1f MB | %d | %d%% | %d%% |%n".formatted(visitors,
                     this.pages.size() * 60 / STAGE.toSeconds(), part(this.pages, 0.5), part(this.pages, 0.95),
-                    part(this.pages, 1), part(this.files, 0.95), this.bytes.get() / 1e6 / STAGE.toSeconds(), failed());
+                    part(this.pages, 1), part(this.files, 0.95), this.bytes.get() / 1e6 / STAGE.toSeconds(), failed(),
+                    this.siteBusy, this.visitorsBusy);
         }
 
         private static long part(Queue<Long> times, double part) {

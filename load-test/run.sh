@@ -41,8 +41,13 @@ done
 echo "Stories posted: $(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null) of 30"
 sleep 15
 
+# Which part of the site works hardest, every 20 seconds.
+(while sleep 20; do docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | grep temp- | tr '\n' ' '; echo; done) &
+watcher=$!
+
 result=0
 taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost || result=1
+kill "$watcher"
 
 {
     echo
