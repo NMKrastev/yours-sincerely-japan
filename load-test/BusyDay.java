@@ -1,13 +1,13 @@
 import javax.imageio.ImageIO;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedTrustManager;
+import javax.net.ssl.TrustManagerFactory;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.net.Socket;
+import java.io.InputStream;
+import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -16,7 +16,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.security.cert.X509Certificate;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,13 +35,14 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
  * A busy day on a separate copy of the site (see run.sh).
  * <p>
  * {@code stories <folder> <count>} writes made-up stories with photos, ready for the story queue.
- * {@code visit <address>} sends more and more visitors at once. Each has a browser of its own: it opens a page,
+ * {@code visit <address> <its certificate>} sends more and more visitors at once. Each has a browser of its own: it opens a page,
  * loads that page's styles, scripts and photos (files it already has are not asked for again), reads for 3 to 10
  * seconds and opens the next one. Fails when {@link #MUST_HOLD} visitors at once are too many.
  */
@@ -59,7 +62,7 @@ public class BusyDay {
         if (args[0].equals("stories")) {
             writeStories(Path.of(args[1]), Integer.parseInt(args[2]));
         } else {
-            System.exit(visit(args[1]) ? 0 : 1);
+            System.exit(visit(args[1], trust(Path.of(args[2]))) ? 0 : 1);
         }
     }
 
@@ -89,7 +92,7 @@ public class BusyDay {
         }
     }
 
-    private static boolean visit(String site) throws Exception {
+    private static boolean visit(String site, SSLContext trusted) throws Exception {
 
         final StringBuilder report = new StringBuilder("""
                 ## A busy day
@@ -101,7 +104,7 @@ public class BusyDay {
         boolean held = true;
         try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
             for (final int visitors : VISITORS) {
-                final Stage stage = new Stage(site, threads);
+                final Stage stage = new Stage(site, trusted, threads);
                 stage.run(visitors);
                 final String line = stage.line(visitors);
                 System.out.print(line);
@@ -124,17 +127,19 @@ public class BusyDay {
     private static final class Stage {
 
         private final String site;
+        private final SSLContext trusted;
         private final ExecutorService threads;
         private final Queue<Long> pages = new ConcurrentLinkedQueue<>();
         private final Queue<Long> files = new ConcurrentLinkedQueue<>();
-        private final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
+        private final AtomicLong bytes = new AtomicLong();
         private final Map<String, Integer> problems = new ConcurrentHashMap<>();
 
         private long siteBusy;
         private long visitorsBusy;
 
-        private Stage(String site, ExecutorService threads) {
+        private Stage(String site, SSLContext trusted, ExecutorService threads) {
             this.site = site;
+            this.trusted = trusted;
             this.threads = threads;
         }
 
@@ -180,7 +185,7 @@ public class BusyDay {
 
         private void oneVisit(long end) {
             final Set<String> cached = ConcurrentHashMap.newKeySet();
-            try (HttpClient browser = browser(this.threads)) {
+            try (HttpClient browser = browser(this.trusted, this.threads)) {
                 final String home = open(browser, "/", cached);
                 final List<String> stories = new ArrayList<>(new LinkedHashSet<>(
                         STORIES.matcher(home).results().map(found -> found.group(1)).toList()));
@@ -256,25 +261,22 @@ public class BusyDay {
         }
     }
 
-    /** The copy makes its own certificate, which no browser knows: accept it. */
-    private static HttpClient browser(Executor threads) {
-        try {
-            final SSLContext any = SSLContext.getInstance("TLS");
-            any.init(null, new TrustManager[] {new TrustEverything()}, null);
-            return HttpClient.newBuilder().sslContext(any).executor(threads)
-                    .cookieHandler(new java.net.CookieManager()).connectTimeout(Duration.ofSeconds(30)).build();
-        } catch (java.security.GeneralSecurityException e) {
-            throw new IllegalStateException(e);
-        }
+    private static HttpClient browser(SSLContext trusted, Executor threads) {
+        return HttpClient.newBuilder().sslContext(trusted).executor(threads)
+                .cookieHandler(new CookieManager()).connectTimeout(Duration.ofSeconds(30)).build();
     }
 
-    private static final class TrustEverything extends X509ExtendedTrustManager {
-        @Override public void checkClientTrusted(X509Certificate[] chain, String type) { }
-        @Override public void checkServerTrusted(X509Certificate[] chain, String type) { }
-        @Override public void checkClientTrusted(X509Certificate[] chain, String type, Socket socket) { }
-        @Override public void checkServerTrusted(X509Certificate[] chain, String type, Socket socket) { }
-        @Override public void checkClientTrusted(X509Certificate[] chain, String type, javax.net.ssl.SSLEngine engine) { }
-        @Override public void checkServerTrusted(X509Certificate[] chain, String type, javax.net.ssl.SSLEngine engine) { }
-        @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+    /** The copy signs its own certificate, which no browser knows: trust that one, and no other. */
+    private static SSLContext trust(Path certificate) throws IOException, GeneralSecurityException {
+        final KeyStore known = KeyStore.getInstance(KeyStore.getDefaultType());
+        known.load(null, null);
+        try (InputStream file = Files.newInputStream(certificate)) {
+            known.setCertificateEntry("copy", CertificateFactory.getInstance("X.509").generateCertificate(file));
+        }
+        final TrustManagerFactory managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        managers.init(known);
+        final SSLContext context = SSLContext.getInstance("TLS");
+        context.init(null, managers.getTrustManagers(), null);
+        return context;
     }
 }
