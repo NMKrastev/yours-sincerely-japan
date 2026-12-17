@@ -30,6 +30,10 @@ ENV
 site() { docker compose --project-directory "$RUNNER_TEMP" -f "$RUNNER_TEMP/docker-compose.yml" -f "$RUNNER_TEMP/busy-day.yml" "$@"; }
 site up -d --wait --wait-timeout 180
 
+# The stories are made up, so GitHub may show these to everyone.
+errors() { site logs --no-color app | grep -A3 ' ERROR ' | head -40 || true; }
+say() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
+
 javac -d "$RUNNER_TEMP/classes" BusyDay.java
 java -cp "$RUNNER_TEMP/classes" BusyDay stories "$RUNNER_TEMP/queue" 30
 tar cz -C "$RUNNER_TEMP/queue" . | site exec -T app sh -c \
@@ -38,26 +42,41 @@ for _ in $(seq 90); do
     [ "$(site exec -T app sh -c 'ls /data/media/story-queue/waiting | wc -l' < /dev/null)" = 0 ] && break
     sleep 2
 done
-echo "Stories posted: $(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null) of 30"
+# A story is in "posted" while it is being saved, so wait before counting.
 sleep 15
+posted=$(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null) || posted="an unknown number"
+echo "Stories posted: $posted of 30"
+if [ "$posted" != 30 ]; then
+    # A site with fewer stories has less to do, so its numbers would look too good.
+    say "Failed: $posted of the 30 made-up stories were posted, so no visitors were sent."
+    errors
+    exit 1
+fi
 
 site cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/copy.crt"
 
 # Which part of the site works hardest, every 20 seconds.
-(while sleep 20; do docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | grep temp- | tr '\n' ' '; echo; done) &
+(while sleep 20; do docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | grep temp- | tr '\n' ' ' || true; echo; done) &
 watcher=$!
 
 result=0
 taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost "$RUNNER_TEMP/copy.crt" || result=1
-kill "$watcher"
+kill "$watcher" || true
+
+restarts=$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)") || restarts="unknown"
 
 {
     echo
     echo "Memory afterwards:"
     echo '```'
-    docker stats --no-stream --format '{{.Name}}  {{.MemUsage}}'
+    docker stats --no-stream --format '{{.Name}}  {{.MemUsage}}' || true
     echo '```'
-    echo "Errors in the app's log: $(site logs --no-color app | grep -c ' ERROR ' || true). App restarts: $(docker inspect -f '{{.RestartCount}}' "$(site ps -q app)")."
+    echo "Errors in the app's log: $(site logs --no-color app | grep -c ' ERROR ' || true). App restarts: $restarts."
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-site logs --no-color app | grep -A3 ' ERROR ' | head -40 || true
+# However many visitors there were, the app must never crash.
+if [ "$restarts" != 0 ]; then
+    say "Failed: the app restarted."
+    result=1
+fi
+errors
 exit $result

@@ -3,7 +3,10 @@ package com.yourssincerelyjapan.visits;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.NumberUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.ModelAndView;
@@ -19,6 +22,7 @@ import java.util.Map;
 @Configuration
 public class CountPages implements WebMvcConfigurer, HandlerInterceptor {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CountPages.class);
     private static final String HOME = "/";
     private static final String STORY = "/articles/single-article/{id}";
 
@@ -41,12 +45,22 @@ public class CountPages implements WebMvcConfigurer, HandlerInterceptor {
                 || request.isUserInRole(UserRoleEnum.ADMIN.name()) || !RealReader.opens(request)) {
             return;
         }
+        try {
+            count(request);
+        } catch (RuntimeException e) {
+            // The page matters more than its count.
+            LOGGER.warn("Could not count a visit", e);
+        }
+    }
+
+    private void count(HttpServletRequest request) {
 
         final Object address = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
 
         if (STORY.equals(address)) {
             final Map<?, ?> parts = (Map<?, ?>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-            this.visitCounter.countStory(Long.valueOf((String) parts.get("id")), request);
+            // Read as Spring reads it for the story page, which also opens "36 " (a link copied with a space).
+            this.visitCounter.countStory(NumberUtils.parseNumber((String) parts.get("id"), Long.class), request);
         } else if (HOME.equals(address)) {
             this.visitCounter.countHome(request);
         } else {
