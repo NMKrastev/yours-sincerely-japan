@@ -63,7 +63,7 @@ result=0
 taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost "$RUNNER_TEMP/copy.crt" || result=1
 kill "$watcher" || true
 
-restarts=$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)")
+restarts=$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)") || restarts="unknown"
 
 {
     echo
