@@ -1,9 +1,12 @@
 package com.yourssincerelyjapan.security;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The site's limits on repeated attempts:
@@ -66,6 +69,18 @@ public class AttemptLimits {
         this.emailChangeByMember = new AttemptLimiter(emailChangePerMember, Duration.ofDays(1));
         this.ownPasswordByMember = new AttemptLimiter(ownPasswordPerMember, Duration.ofMinutes(15));
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
+    }
+
+    /** IP addresses and emails are kept no longer than the limits need them, as the privacy policy says. */
+    @Scheduled(fixedDelay = 1, initialDelay = 1, timeUnit = TimeUnit.MINUTES)
+    void forgetOld() {
+        all().forEach(AttemptLimiter::prune);
+    }
+
+    List<AttemptLimiter> all() {
+        return List.of(this.signInByEmail, this.signInByIp, this.resetByEmail, this.resetByIp, this.reportByIp,
+                this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
+                this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp);
     }
 
     public boolean isSignInBlocked(String email, String ip) {
