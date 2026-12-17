@@ -38,18 +38,28 @@ for _ in $(seq 90); do
     [ "$(site exec -T app sh -c 'ls /data/media/story-queue/waiting | wc -l' < /dev/null)" = 0 ] && break
     sleep 2
 done
-echo "Stories posted: $(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null) of 30"
+posted=$(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null)
+echo "Stories posted: $posted of 30"
+if [ "$posted" != 30 ]; then
+    # A site with fewer stories has less to do, so its numbers would look too good.
+    echo "Only $posted of the 30 made-up stories were posted, so no visitors were sent." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    exit 1
+fi
 sleep 15
 
 site cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/copy.crt"
 
 # Which part of the site works hardest, every 20 seconds.
-(while sleep 20; do docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | grep temp- | tr '\n' ' '; echo; done) &
+(while sleep 20; do docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' | grep temp- | tr '\n' ' ' || true; echo; done) &
 watcher=$!
 
 result=0
 taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost "$RUNNER_TEMP/copy.crt" || result=1
-kill "$watcher"
+kill "$watcher" || true
+
+restarts=$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)")
+# However many visitors there were, the app must never crash.
+[ "$restarts" = 0 ] || result=1
 
 {
     echo
@@ -57,7 +67,7 @@ kill "$watcher"
     echo '```'
     docker stats --no-stream --format '{{.Name}}  {{.MemUsage}}'
     echo '```'
-    echo "Errors in the app's log: $(site logs --no-color app | grep -c ' ERROR ' || true). App restarts: $(docker inspect -f '{{.RestartCount}}' "$(site ps -q app)")."
+    echo "Errors in the app's log: $(site logs --no-color app | grep -c ' ERROR ' || true). App restarts: $restarts."
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 site logs --no-color app | grep -A3 ' ERROR ' | head -40 || true
 exit $result
