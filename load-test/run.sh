@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Starts a separate copy of the site with made-up stories and sends it more and more visitors (BusyDay.java).
+# GitHub runs this (.github/workflows/busy-day.yml) with the site's image built as ysj:busy-day.
+# Never point it at the live site.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+secret() { openssl rand -hex 16; }
+cp ../deploy/Caddyfile ../deploy/docker-compose.yml "${RUNNER_TEMP:?Run this on GitHub}/"
+cp docker-compose.yml "$RUNNER_TEMP/busy-day.yml"
+cat > "$RUNNER_TEMP/.env" <<ENV
+SITE_DOMAIN=localhost
+TZ=Europe/Sofia
+MYSQL_ROOT_PASSWORD=$(secret)
+DB_DEFAULT_ADMIN=ysj
+DB_DEFAULT_ADMIN_PASS=$(secret)
+ADMIN_FULL_NAME=Busy Day
+ADMIN_EMAIL=busy@example.com
+ADMIN_PASSWORD=$(secret)
+RECAPTCHA_SITE_KEY=none
+RECAPTCHA_SECRET_KEY=none
+APIKEY=none
+EMAIL_HOST=localhost
+EMAIL_PORT=2525
+EMAIL_USERNAME=busy@example.com
+EMAIL_PASSWORD=none
+STORY_QUEUE_AUTHOR=busy@example.com
+ENV
+
+site() { docker compose --project-directory "$RUNNER_TEMP" -f "$RUNNER_TEMP/docker-compose.yml" -f "$RUNNER_TEMP/busy-day.yml" "$@"; }
+site up -d --wait --wait-timeout 180
+
+javac -d "$RUNNER_TEMP/classes" BusyDay.java
+java -cp "$RUNNER_TEMP/classes" BusyDay stories "$RUNNER_TEMP/queue" 30
+tar cz -C "$RUNNER_TEMP/queue" . | site exec -T app sh -c \
+    'mkdir -p /data/media/story-queue/new && tar xz -C /data/media/story-queue/new && mv /data/media/story-queue/new /data/media/story-queue/waiting'
+for _ in $(seq 90); do
+    [ "$(site exec -T app sh -c 'ls /data/media/story-queue/waiting | wc -l' < /dev/null)" = 0 ] && break
+    sleep 2
+done
+echo "Stories posted: $(site exec -T app sh -c 'ls /data/media/story-queue/posted | wc -l' < /dev/null) of 30"
+sleep 15
+
+result=0
+taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost || result=1
+
+{
+    echo
+    echo "Memory afterwards:"
+    echo '```'
+    docker stats --no-stream --format '{{.Name}}  {{.MemUsage}}'
+    echo '```'
+    echo "Errors in the app's log: $(site logs --no-color app | grep -c ' ERROR ' || true). App restarts: $(docker inspect -f '{{.RestartCount}}' "$(site ps -q app)")."
+} | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+site logs --no-color app | grep -A3 ' ERROR ' | head -40 || true
+exit $result

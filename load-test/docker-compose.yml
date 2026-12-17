@@ -1,0 +1,17 @@
+# On top of deploy/docker-compose.yml: the live setup, on the same two processors as the server.
+# The simulated visitors run on the other processors (see run.sh).
+services:
+  db:
+    image: mirror.gcr.io/library/mysql:8.4
+    cpuset: "0,1"
+  app:
+    image: ysj:busy-day
+    pull_policy: never
+    cpuset: "0,1"
+    environment:
+      # Post the made-up stories one after another, and don't fetch any news.
+      YOURS_SINCERELY_JAPAN_STORY_QUEUE_CRON: "* * * * * *"
+      NEWS_DATA_ENABLED: "false"
+  caddy:
+    image: mirror.gcr.io/library/caddy:2
+    cpuset: "0,1"

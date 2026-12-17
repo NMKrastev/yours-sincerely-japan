@@ -1,0 +1,251 @@
+import javax.imageio.ImageIO;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509ExtendedTrustManager;
+import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.security.cert.X509Certificate;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Pattern;
+
+/**
+ * A busy day on a separate copy of the site (see run.sh).
+ * <p>
+ * {@code stories <folder> <count>} writes made-up stories with photos, ready for the story queue.
+ * {@code visit <address>} sends more and more visitors at once. Each has a browser of its own: it opens a page,
+ * loads that page's styles, scripts and photos (files it already has are not asked for again), reads for 3 to 10
+ * seconds and opens the next one. Fails when {@link #MUST_HOLD} visitors at once are too many.
+ */
+public class BusyDay {
+
+    private static final int[] VISITORS = {25, 50, 100, 200, 400, 800};
+    private static final int MUST_HOLD = 100;
+    private static final Duration STAGE = Duration.ofSeconds(60);
+    /** A page is too slow when one in twenty takes longer than this. */
+    private static final long SLOW_MILLIS = 2000;
+
+    private static final Pattern FILES = Pattern.compile(
+            "(?:<link[^>]*rel=\"stylesheet\"[^>]*href|<script[^>]*src|<img[^>]*src)=\"(/[^\"]+)\"");
+    private static final Pattern STORIES = Pattern.compile("href=\"(/articles/single-article/\\d+)\"");
+
+    public static void main(String[] args) throws Exception {
+        if (args[0].equals("stories")) {
+            writeStories(Path.of(args[1]), Integer.parseInt(args[2]));
+        } else {
+            System.exit(visit(args[1]) ? 0 : 1);
+        }
+    }
+
+    private static void writeStories(Path folder, int count) throws IOException {
+
+        final String[] categories = {"Travel", "Food", "Tips", "Guides", "Life", "Work", "Cars"};
+        final Random random = new Random(1);
+        for (int i = 1; i <= count; i++) {
+            final Path story = Files.createDirectories(folder.resolve("%02d-made-up".formatted(i)));
+            Files.writeString(story.resolve("story.txt"), "Title: Made-up story %d\nCategory: %s\n\n%s".formatted(i,
+                    categories[i % categories.length],
+                    "A quiet street, a small station and a warm bowl of noodles. ".repeat(8).concat("\n\n").repeat(5)));
+            for (int photo = 1; photo <= 3; photo++) {
+                final BufferedImage image = new BufferedImage(1600, 1067, BufferedImage.TYPE_INT_RGB);
+                final Graphics2D draw = image.createGraphics();
+                draw.setPaint(new GradientPaint(0, 0, new Color(random.nextInt(0xffffff)), 1600, 1067,
+                        new Color(random.nextInt(0xffffff))));
+                draw.fillRect(0, 0, 1600, 1067);
+                // Enough detail for a file about as large as a real photo.
+                for (int shape = 0; shape < 4000; shape++) {
+                    draw.setColor(new Color(random.nextInt(0xffffff)));
+                    draw.fillOval(random.nextInt(1600), random.nextInt(1067), random.nextInt(40), random.nextInt(40));
+                }
+                draw.dispose();
+                ImageIO.write(image, "jpg", story.resolve(photo + ".jpg").toFile());
+            }
+        }
+    }
+
+    private static boolean visit(String site) throws Exception {
+
+        final StringBuilder report = new StringBuilder("""
+                ## A busy day
+
+                | Visitors at once | Pages a minute | Usual page | Slowest 1 in 20 | Slowest | Files (1 in 20) | Data a second | Failed |
+                |---|---|---|---|---|---|---|---|
+                """);
+        System.out.print(report);
+        boolean held = true;
+        try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (final int visitors : VISITORS) {
+                final Stage stage = new Stage(site, threads);
+                stage.run(visitors);
+                final String line = stage.line(visitors);
+                System.out.print(line);
+                report.append(line);
+                if (!stage.good()) {
+                    report.append("\n%d visitors at once were too many. %s\n".formatted(visitors, stage.problems));
+                    System.out.println(stage.problems);
+                    held = visitors > MUST_HOLD;
+                    break;
+                }
+            }
+        }
+        final String summary = System.getenv("GITHUB_STEP_SUMMARY");
+        if (summary != null) {
+            Files.writeString(Path.of(summary), report, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        }
+        return held;
+    }
+
+    private static final class Stage {
+
+        private final String site;
+        private final ExecutorService threads;
+        private final Queue<Long> pages = new ConcurrentLinkedQueue<>();
+        private final Queue<Long> files = new ConcurrentLinkedQueue<>();
+        private final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
+        private final Map<String, Integer> problems = new ConcurrentHashMap<>();
+
+        private Stage(String site, ExecutorService threads) {
+            this.site = site;
+            this.threads = threads;
+        }
+
+        private void run(int visitors) throws Exception {
+            final long end = System.nanoTime() + STAGE.toNanos();
+            final List<CompletableFuture<Void>> all = new ArrayList<>();
+            for (int i = 0; i < visitors; i++) {
+                all.add(CompletableFuture.runAsync(() -> {
+                    // They don't all arrive in the same second.
+                    pause(0, 10_000);
+                    while (System.nanoTime() < end) {
+                        oneVisit(end);
+                    }
+                }, this.threads));
+            }
+            all.forEach(CompletableFuture::join);
+        }
+
+        private void oneVisit(long end) {
+            final Set<String> cached = ConcurrentHashMap.newKeySet();
+            try (HttpClient browser = browser(this.threads)) {
+                final String home = open(browser, "/", cached);
+                final List<String> stories = new ArrayList<>(new LinkedHashSet<>(
+                        STORIES.matcher(home).results().map(found -> found.group(1)).toList()));
+                Collections.shuffle(stories);
+                final List<String> next = new ArrayList<>(stories.subList(0, Math.min(2, stories.size())));
+                final String[] others = {"/categories/all", "/japan/phrases", "/dreams", "/search?q=station", "/places"};
+                next.add(1 % (next.size() + 1), others[ThreadLocalRandom.current().nextInt(others.length)]);
+                for (final String page : next) {
+                    pause(3_000, 10_000);
+                    if (System.nanoTime() > end) {
+                        return;
+                    }
+                    open(browser, page, cached);
+                }
+                pause(3_000, 10_000);
+            }
+        }
+
+        private String open(HttpClient browser, String page, Set<String> cached) {
+            final String html = new String(get(browser, page, this.pages).join(), StandardCharsets.UTF_8);
+            CompletableFuture.allOf(FILES.matcher(html).results().map(found -> found.group(1).replace("&amp;", "&"))
+                    .filter(cached::add)
+                    .map(file -> get(browser, file, this.files))
+                    .toArray(CompletableFuture[]::new)).join();
+            return html;
+        }
+
+        private CompletableFuture<byte[]> get(HttpClient browser, String path, Queue<Long> times) {
+            final long start = System.nanoTime();
+            final HttpRequest request = HttpRequest.newBuilder(URI.create(this.site + path))
+                    .timeout(Duration.ofSeconds(30)).header("Accept", "text/html,image/webp,*/*").build();
+            return browser.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).handle((answer, error) -> {
+                times.add((System.nanoTime() - start) / 1_000_000);
+                if (error != null) {
+                    final Throwable cause = error.getCause() == null ? error : error.getCause();
+                    this.problems.merge(cause.getClass().getSimpleName(), 1, Integer::sum);
+                    return new byte[0];
+                }
+                if (answer.statusCode() != 200) {
+                    this.problems.merge(answer.statusCode() + " " + path.replaceAll("\\d+", "N"), 1, Integer::sum);
+                }
+                this.bytes.addAndGet(answer.body().length);
+                return answer.body();
+            });
+        }
+
+        private int failed() {
+            return this.problems.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        private boolean good() {
+            return failed() == 0 && !this.pages.isEmpty() && part(this.pages, 0.95) <= SLOW_MILLIS;
+        }
+
+        private String line(int visitors) {
+            return "| %d | %d | %d ms | %d ms | %d ms | %d ms | %.1f MB | %d |%n".formatted(visitors,
+                    this.pages.size() * 60 / STAGE.toSeconds(), part(this.pages, 0.5), part(this.pages, 0.95),
+                    part(this.pages, 1), part(this.files, 0.95), this.bytes.get() / 1e6 / STAGE.toSeconds(), failed());
+        }
+
+        private static long part(Queue<Long> times, double part) {
+            final List<Long> sorted = times.stream().sorted().toList();
+            return sorted.isEmpty() ? 0 : sorted.get((int) Math.min(sorted.size() - 1L, (long) (sorted.size() * part)));
+        }
+    }
+
+    private static void pause(int from, int to) {
+        try {
+            Thread.sleep(ThreadLocalRandom.current().nextInt(from, to));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** The copy makes its own certificate, which no browser knows: accept it. */
+    private static HttpClient browser(Executor threads) {
+        try {
+            final SSLContext any = SSLContext.getInstance("TLS");
+            any.init(null, new TrustManager[] {new TrustEverything()}, null);
+            return HttpClient.newBuilder().sslContext(any).executor(threads)
+                    .cookieHandler(new java.net.CookieManager()).connectTimeout(Duration.ofSeconds(30)).build();
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final class TrustEverything extends X509ExtendedTrustManager {
+        @Override public void checkClientTrusted(X509Certificate[] chain, String type) { }
+        @Override public void checkServerTrusted(X509Certificate[] chain, String type) { }
+        @Override public void checkClientTrusted(X509Certificate[] chain, String type, Socket socket) { }
+        @Override public void checkServerTrusted(X509Certificate[] chain, String type, Socket socket) { }
+        @Override public void checkClientTrusted(X509Certificate[] chain, String type, javax.net.ssl.SSLEngine engine) { }
+        @Override public void checkServerTrusted(X509Certificate[] chain, String type, javax.net.ssl.SSLEngine engine) { }
+        @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+    }
+}
