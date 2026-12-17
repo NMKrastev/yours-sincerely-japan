@@ -485,6 +485,8 @@ class PageRenderingTest {
 
     @Test
     void storyCardsCarryTheirCategoryStamp() throws Exception {
+        // Only one category: the database doesn't promise in which order a story's categories come back.
+        saveArticle("Hakone onsen " + UUID.randomUUID(), CategoryEnum.TRAVEL);
         this.mockMvc.perform(get("/categories/travel"))
                 .andExpect(content().string(containsString("stamp-travel")))
                 .andExpect(content().string(containsString("旅")));
