@@ -199,7 +199,7 @@ The **Uptime** workflow on GitHub does the same every 10 minutes when GitHub sta
 
 The **Busy day** workflow on GitHub (Actions → Busy day → Run workflow) starts a separate copy of the site with 30 made-up stories, on two processors like the server's, and sends it more and more visitors until pages get slow. It never touches the live site. The table in its summary shows how long pages took.
 
-On 17 December 2026 it ran three times. 200 visitors at once (about 1,750 pages a minute) were never a problem: 19 of 20 pages came within 0.4 seconds. Pages got slow at 300, 400 and 800, because GitHub's computers are not equally fast and the app had used up the processors. Nothing failed or restarted. The test only reads pages, and it can't measure the server's own internet connection.
+On 17 December 2026 it ran seven times. 200 visitors at once (about 1,750 pages a minute) were fine every time: 19 of 20 pages came within 0.8 seconds in the slowest run, and within 0.4 seconds in the other six. Pages got slow (more than 1 in 20 took over 2 seconds) at 300 visitors in two runs, at 400 in three and at 800 in two, because GitHub's computers are not equally fast. No page failed and the app never restarted. The test only reads pages, and it can't measure the server's own internet connection.
 
 ## Backups
 
