@@ -216,7 +216,9 @@ public class BusyDay {
         private CompletableFuture<byte[]> get(HttpClient browser, String path, Queue<Long> times) {
             final long start = System.nanoTime();
             final HttpRequest request = HttpRequest.newBuilder(URI.create(this.site + path))
-                    .timeout(Duration.ofSeconds(30)).header("Accept", "text/html,image/webp,*/*").build();
+                    .timeout(Duration.ofSeconds(30)).header("Accept", "text/html,image/webp,*/*")
+                    // Like a browser, so the site counts these visits as it counts readers'.
+                    .header("Accept-Language", "en").header("User-Agent", "Mozilla/5.0 (busy day)").build();
             return browser.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).handle((answer, error) -> {
                 times.add((System.nanoTime() - start) / 1_000_000);
                 if (error != null) {

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title='Visits', noindex=true)}"></head>
+
+<body>
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1" th:with="address=${storyId == null ? '/admin/visits' : '/admin/visits/' + storyId}">
+
+        <div class="page-title"><h1>Visits</h1></div>
+
+        <p th:if="${storyId != null}">For the story <a th:href="@{/articles/single-article/{id}(id=${storyId})}" th:text="${storyTitle}"></a>.
+            <a th:href="@{/admin/visits(days=${period})}">Back to all stories</a></p>
+
+        <nav class="visit-periods" aria-label="How many days back">
+            <a class="btn btn-soft" th:each="choice : ${periods}" th:href="@{${address}(days=${choice})}"
+               th:classappend="${choice == period} ? 'is-on'" th:aria-current="${choice == period} ? 'true'" th:text="|${choice} days|"></a>
+        </nav>
+
+        <div class="visit-tables">
+
+            <section class="admin-table" th:if="${storyId == null}" aria-labelledby="by-story">
+                <h2 id="by-story">By story</h2>
+                <p th:if="${#lists.isEmpty(stories)}">No story has been opened in these days yet.</p>
+                <table class="table" aria-labelledby="by-story" th:unless="${#lists.isEmpty(stories)}">
+                    <thead>
+                    <tr>
+                        <th scope="col">Story</th>
+                        <th scope="col" class="visit-number">Visitors</th>
+                        <th scope="col" class="visit-number">Opened</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="story : ${stories}">
+                        <th scope="row"><a th:href="@{/admin/visits/{id}(id=${story.id},days=${period})}" th:text="${story.title}"></a></th>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(story.visitors, 1, 'COMMA')}"></td>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(story.opened, 1, 'COMMA')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="admin-table" aria-labelledby="by-day">
+                <h2 id="by-day">By day</h2>
+                <table class="table" aria-labelledby="by-day">
+                    <thead>
+                    <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col" class="visit-number">Visitors</th>
+                        <td class="visit-bar"></td>
+                        <th scope="col" class="visit-number">Opened</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="day : ${days}">
+                        <th scope="row" th:text="${dayStat.first} ? 'Today' : ${#temporals.format(day.date(), 'EEE d MMM', new java.util.Locale('en'))}"></th>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(day.visitors(), 1, 'COMMA')}"></td>
+                        <td class="visit-bar"><svg aria-hidden="true"><rect height="100%" rx="3" th:width="|${day.visitors() * 100 / most}%|"></rect></svg></td>
+                        <td class="visit-number" th:text="${#numbers.formatInteger(day.opened(), 1, 'COMMA')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <p class="editor-hint">A visitor is one browser on one day, so somebody who comes back the next day, or also reads on their
+            phone, counts again. Opened counts every time a story's page is loaded. Your own visits as an admin and search
+            engines are left out.</p>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+</body>
+</html>

@@ -48,6 +48,7 @@
                             th:if="${reported > 0}"> <span class="badge text-bg-danger" th:text="${reported}"></span><span class="visually-hidden"> reported</span></th:block></button>
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" th:href="@{/admin/reports}" th:text="${reported > 0} ? |Reports (${reported})| : 'Reports'"></a></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/visits}">Visits</a></li>
                         <li><a class="dropdown-item" th:href="@{/admin/users/all}">All users</a></li>
                     </ul>
                 </li>
