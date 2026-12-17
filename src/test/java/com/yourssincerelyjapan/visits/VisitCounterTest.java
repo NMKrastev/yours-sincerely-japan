@@ -12,6 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -191,6 +194,47 @@ class VisitCounterTest {
         this.counter.save();
 
         assertStory(this.first, tuple(DAY, 2_000, 50));
+    }
+
+    @Test
+    void stoppingSavesAtOnceAndAgainAtTheEnd() {
+
+        final List<Integer> saved = new ArrayList<>();
+        final GenericApplicationContext site = new AnnotationConfigApplicationContext();
+        site.registerBean(VisitCounter.class, () -> this.counter);
+        // A page or job that is still busy: it stops after the first save, and another visit comes in meanwhile.
+        site.registerBean("busy", SmartLifecycle.class, () -> new SmartLifecycle() {
+
+            private boolean running;
+
+            @Override
+            public void start() {
+                this.running = true;
+            }
+
+            @Override
+            public void stop() {
+                saved.add(opened());
+                counter.countStory(first.getId(), from("2.2.2.2"));
+                this.running = false;
+            }
+
+            @Override
+            public boolean isRunning() {
+                return this.running;
+            }
+        });
+        site.refresh();
+        this.counter.countStory(this.first.getId(), from("1.1.1.1"));
+        site.close();
+
+        assertThat(saved).containsExactly(1);
+        assertStory(this.first, tuple(DAY, 2, 2));
+    }
+
+    private int opened() {
+        return this.storyVisits.findByArticle_IdAndDateGreaterThanEqual(this.first.getId(), DAY).stream()
+                .mapToInt(StoryVisits::getOpened).sum();
     }
 
     private static class TestClock extends Clock {
