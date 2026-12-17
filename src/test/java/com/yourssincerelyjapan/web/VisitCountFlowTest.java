@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -66,6 +67,10 @@ class VisitCountFlowTest {
     }
 
     private void open(String url, ResultMatcher expected, RequestPostProcessor... who) throws Exception {
+        open(URI.create(url), expected, who);
+    }
+
+    private void open(URI url, ResultMatcher expected, RequestPostProcessor... who) throws Exception {
         var request = get(url).header("User-Agent", "Mozilla/5.0 Firefox/145.0").header("Accept-Language", "en");
         for (final RequestPostProcessor one : who) {
             request = request.with(one);
@@ -100,6 +105,17 @@ class VisitCountFlowTest {
 
         assertThat(words("/admin/visits")).contains(this.story.getTitle() + " 2 3 ");
         assertThat(words("/admin/visits/" + this.story.getId() + "?days=7")).contains(this.story.getTitle(), "Today 2 3 ");
+    }
+
+    @Test
+    void aStoryLinkCopiedWithASpaceOpensAndCounts() throws Exception {
+
+        final String story = "/articles/single-article/";
+        open(URI.create(story + this.story.getId() + "%20"), status().isOk(), from("8.8.8.8"));
+        open(URI.create(story + "%20" + this.story.getId()), status().isOk(), from("8.8.8.8"));
+        open(URI.create(story + "0x" + Long.toHexString(this.story.getId())), status().isOk(), from("9.9.9.9"));
+
+        assertThat(words("/admin/visits")).contains(this.story.getTitle() + " 2 3 ");
     }
 
     @Test
