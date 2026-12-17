@@ -84,3 +84,68 @@
 .house-rules li {
     margin-bottom: 0.6rem;
 }
+
+/* How many people visit the site. */
+.visit-periods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Like the pressed buttons elsewhere. */
+.visit-periods .is-on {
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.visit-tables {
+    display: grid;
+    gap: 1.75rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+}
+
+.visit-tables h2 {
+    font-size: 1.5rem;
+}
+
+.visit-tables tbody th {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.visit-tables .visit-number {
+    width: 1%;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.visit-tables .visit-day {
+    white-space: nowrap;
+}
+
+.visit-bar {
+    width: 40%;
+}
+
+.visit-bar svg {
+    display: block;
+    width: 100%;
+    height: 0.75rem;
+}
+
+.visit-bar rect {
+    fill: var(--red);
+}
+
+@media (max-width: 575px) {
+    .visit-site .visit-bar {
+        display: none;
+    }
+}
+
+@media (min-width: 992px) {
+    .visit-tables:has(> :nth-child(2)) {
+        grid-template-columns: 1fr 1fr;
+    }
+}

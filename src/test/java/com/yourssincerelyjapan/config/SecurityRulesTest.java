@@ -91,7 +91,7 @@ class SecurityRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/users/profile", "/users/articles", "/articles/new", "/admin/users/all", "/admin/reports"})
+    @ValueSource(strings = {"/users/profile", "/users/articles", "/articles/new", "/admin/users/all", "/admin/reports", "/admin/visits"})
     void protectedPagesSendAnonymousVisitorsToSignIn(String url) throws Exception {
         this.mockMvc.perform(get(url))
                 .andExpect(status().is3xxRedirection())
@@ -115,9 +115,10 @@ class SecurityRulesTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Return to sender")));
     }
 
-    @Test
-    void adminPagesAreForbiddenToOrdinaryUsers() throws Exception {
-        this.mockMvc.perform(get("/admin/users/all").with(user(this.owner.getEmail()).roles("USER")))
+    @ParameterizedTest
+    @ValueSource(strings = {"/admin/users/all", "/admin/reports", "/admin/visits", "/admin/visits/1"})
+    void adminPagesAreForbiddenToOrdinaryUsers(String url) throws Exception {
+        this.mockMvc.perform(get(url).with(user(this.owner.getEmail()).roles("USER")))
                 .andExpect(status().isForbidden());
     }
 
