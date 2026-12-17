@@ -6,6 +6,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +45,39 @@ class AttemptLimiterTest {
 
         clock.advance(Duration.ofMinutes(6));
         assertThat(limiter.isBlocked("1.2.3.4")).isFalse();
+    }
+
+    @Test
+    void pruningForgetsOnlyKeysWithNoRecentAttempts() {
+        limiter.record("1.2.3.4");
+        limiter.record("5.6.7.8");
+        clock.advance(Duration.ofMinutes(10));
+        limiter.record("5.6.7.8");
+        limiter.record("5.6.7.8");
+        limiter.prune();
+        assertThat(limiter.size()).isEqualTo(2);
+        assertThat(limiter.isBlocked("5.6.7.8")).isTrue();
+
+        clock.advance(Duration.ofMinutes(6));
+        limiter.prune();
+        assertThat(limiter.size()).isEqualTo(1);
+
+        clock.advance(Duration.ofMinutes(10));
+        limiter.prune();
+        assertThat(limiter.size()).isZero();
+    }
+
+    @Test
+    void noAttemptIsLostWhilePruning() {
+        final AttemptLimiter many = new AttemptLimiter(20_000, Duration.ofMinutes(15), clock);
+        final CompletableFuture<Void> pruning = CompletableFuture.runAsync(() -> {
+            for (int i = 0; i < 20_000; i++) {
+                many.prune();
+            }
+        });
+        IntStream.range(0, 20_000).parallel().forEach(i -> many.record("1.2.3.4"));
+        pruning.join();
+        assertThat(many.isBlocked("1.2.3.4")).isTrue();
     }
 
     @Test

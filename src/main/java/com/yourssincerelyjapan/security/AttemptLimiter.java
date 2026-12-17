@@ -56,11 +56,14 @@ public class AttemptLimiter {
         if (this.attempts.size() > PRUNE_ABOVE) {
             this.prune();
         }
-        final Deque<Instant> times = this.attempts.computeIfAbsent(normalize(key), k -> new ArrayDeque<>());
-        synchronized (times) {
-            dropOld(times);
-            times.addLast(this.clock.instant());
-        }
+        this.attempts.compute(normalize(key), (k, known) -> {
+            final Deque<Instant> times = known == null ? new ArrayDeque<>() : known;
+            synchronized (times) {
+                dropOld(times);
+                times.addLast(this.clock.instant());
+            }
+            return times;
+        });
     }
 
     /** Forgets the key's attempts, e.g. after a successful sign-in. */
@@ -81,13 +84,19 @@ public class AttemptLimiter {
         }
     }
 
-    private void prune() {
-        this.attempts.entrySet().removeIf(entry -> {
-            synchronized (entry.getValue()) {
-                dropOld(entry.getValue());
-                return entry.getValue().isEmpty();
+    /** Forgets every key with no attempts in the current window. */
+    void prune() {
+        // Key by key, so an attempt recorded at the same moment isn't lost.
+        this.attempts.keySet().forEach(key -> this.attempts.computeIfPresent(key, (k, times) -> {
+            synchronized (times) {
+                dropOld(times);
+                return times.isEmpty() ? null : times;
             }
-        });
+        }));
+    }
+
+    int size() {
+        return this.attempts.size();
     }
 
     private static String normalize(String key) {
