@@ -44,7 +44,8 @@ import java.util.regex.Pattern;
  * {@code stories <folder> <count>} writes made-up stories with photos, ready for the story queue.
  * {@code visit <address> <its certificate>} sends more and more visitors at once. Each has a browser of its own: it opens a page,
  * loads that page's styles, scripts and photos (files it already has are not asked for again), reads for 3 to 10
- * seconds and opens the next one. Fails when {@link #MUST_HOLD} visitors at once are too many.
+ * seconds and opens the next one. Fails when {@link #MUST_HOLD} visitors at once are too many. (run.sh also fails when the
+ * stories aren't posted or the app restarts.)
  */
 public class BusyDay {
 
@@ -110,8 +111,8 @@ public class BusyDay {
                 System.out.print(line);
                 report.append(line);
                 if (!stage.good()) {
-                    report.append("\n%d visitors at once were too many. %s\n".formatted(visitors, stage.problems));
-                    System.out.println("Failed: " + stage.problems);
+                    report.append("\n%d visitors at once were too many. %s\n".formatted(visitors, stage.reason()));
+                    System.out.println("Too many: " + stage.reason());
                     held = visitors > MUST_HOLD;
                     break;
                 }
@@ -189,6 +190,9 @@ public class BusyDay {
                 final String home = open(browser, "/", cached);
                 final List<String> stories = new ArrayList<>(new LinkedHashSet<>(
                         STORIES.matcher(home).results().map(found -> found.group(1)).toList()));
+                if (stories.isEmpty() && !home.isEmpty()) {
+                    this.problems.merge("home page without stories", 1, Integer::sum);
+                }
                 Collections.shuffle(stories);
                 final List<String> next = new ArrayList<>(stories.subList(0, Math.min(2, stories.size())));
                 final String[] others = {"/categories/all", "/japan/phrases", "/dreams", "/search?q=station", "/places"};
@@ -240,6 +244,10 @@ public class BusyDay {
 
         private boolean good() {
             return failed() == 0 && !this.pages.isEmpty() && part(this.pages, 0.95) <= SLOW_MILLIS;
+        }
+
+        private String reason() {
+            return failed() > 0 ? "Failed: " + this.problems : "More than 1 page in 20 took over " + SLOW_MILLIS + " ms.";
         }
 
         private String line(int visitors) {
