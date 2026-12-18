@@ -134,6 +134,7 @@ public class EmailServiceImpl implements EmailService {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
 
+        // No copy: the copies of emails to the old address are deleted with the change (EmailChangeServiceImpl).
         this.send(oldEmail, new EmailMessage(
                 SUBJECT_EMAIL_CHANGED,
                 PREHEADER_EMAIL_CHANGED,
@@ -142,7 +143,7 @@ public class EmailServiceImpl implements EmailService {
                         TEXT_EMAIL_CHANGED_NOT_YOU),
                 BUTTON_CONTACT_US,
                 EmailUtils.siteUrl(baseUrl) + "/contacts",
-                String.format(FOOTER_EMAIL_CHANGED, EmailUtils.siteHost(baseUrl))));
+                String.format(FOOTER_EMAIL_CHANGED, EmailUtils.siteHost(baseUrl))), false);
     }
 
     @Override
@@ -185,6 +186,7 @@ public class EmailServiceImpl implements EmailService {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
 
+        // No copy: the account and everything about it is already gone.
         this.send(email, new EmailMessage(
                 SUBJECT_ACCOUNT_DELETED,
                 PREHEADER_ACCOUNT_DELETED,
@@ -193,7 +195,7 @@ public class EmailServiceImpl implements EmailService {
                         TEXT_ACCOUNT_DELETED_COME_BACK),
                 null,
                 null,
-                String.format(FOOTER_ACCOUNT_DELETED, EmailUtils.siteHost(baseUrl))));
+                String.format(FOOTER_ACCOUNT_DELETED, EmailUtils.siteHost(baseUrl))), false);
     }
 
     @Override
@@ -284,6 +286,14 @@ public class EmailServiceImpl implements EmailService {
      */
     void send(String emailTo, EmailMessage message) {
 
+        this.send(emailTo, message, true);
+    }
+
+    /**
+     * Sends a templated email as HTML with a plain-text alternative, and records it if {@code keepCopy}.
+     */
+    void send(String emailTo, EmailMessage message, boolean keepCopy) {
+
         final String baseUrl = this.siteConfiguration.getBaseUrl();
         final String siteName = this.mailSenderConfiguration.getFromName();
         final String plainText = message.toPlainText(siteName, EmailUtils.siteUrl(baseUrl));
@@ -308,6 +318,9 @@ public class EmailServiceImpl implements EmailService {
 
             this.javaMailSender.send(mimeMessage);
 
+            if (!keepCopy) {
+                return;
+            }
             this.emailRepository.save(Email
                     .builder()
                     .emailFrom(this.mailSenderConfiguration.getFrom())

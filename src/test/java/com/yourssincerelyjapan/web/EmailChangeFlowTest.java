@@ -57,6 +57,8 @@ class EmailChangeFlowTest {
     @Autowired private PasswordResetService passwordResetService;
     @Autowired private MemberBlockService memberBlockService;
     @Autowired private AdminService adminService;
+    @Autowired private com.yourssincerelyjapan.repository.EmailRepository emailRepository;
+    @Autowired private com.yourssincerelyjapan.service.AccountDeletionService accountDeletionService;
 
     @MockitoBean private EmailService emailService;
 
@@ -142,6 +144,12 @@ class EmailChangeFlowTest {
         this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(PASSWORD))
                 .andExpect(redirectedUrl("/"));
 
+        // Copies of emails to and from the old address; deleting the account later couldn't find them.
+        this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailTo(this.owner.getEmail()).emailSubject("Welcome").sent(true).createdOn(LocalDateTime.now()).build());
+        this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailFrom(this.owner.getEmail()).emailSubject("Hello").received(true).receivedOn(LocalDateTime.now()).build());
+
         // The link works without being signed in, e.g. on a phone.
         this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()))
                 .andExpect(redirectedUrl("/users/login?emailChange=confirmed"));
@@ -151,6 +159,8 @@ class EmailChangeFlowTest {
         assertThat(changed.getPendingEmail()).isNull();
         assertThat(changed.getPendingEmailToken()).isNull();
         verify(this.emailService).sendEmailChangedNotice("Change User", this.owner.getEmail(), this.newEmail);
+        assertThat(this.emailRepository.findAll()).noneMatch(email -> this.owner.getEmail().equals(email.getEmailTo())
+                || this.owner.getEmail().equals(email.getEmailFrom()));
 
         this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.newEmail).password(PASSWORD))
                 .andExpect(redirectedUrl("/"));
@@ -346,5 +356,20 @@ class EmailChangeFlowTest {
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         assertThat(reload().getEmail()).isEqualTo(this.owner.getEmail());
         verify(this.emailService, never()).sendEmailChangedNotice(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void deletingTheAccountAlsoDeletesTheEmailToANewAddressStillWaiting() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailTo(this.newEmail).emailSubject("Confirm").sent(true).createdOn(LocalDateTime.now()).build());
+        // Not confirmed as theirs: what was received from it stays.
+        this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailFrom(this.newEmail).emailSubject("Question").received(true).receivedOn(LocalDateTime.now()).build());
+
+        this.accountDeletionService.deleteAccount(this.owner.getId());
+
+        assertThat(this.emailRepository.findAll()).noneMatch(email -> this.newEmail.equals(email.getEmailTo()));
+        assertThat(this.emailRepository.findAll()).anyMatch(email -> this.newEmail.equals(email.getEmailFrom()));
     }
 }

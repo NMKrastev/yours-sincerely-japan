@@ -78,7 +78,8 @@ class AccountEmailsTest {
     void forgotPasswordEmailsUnderOtherSpellingsAllCountForTheAccount() {
         final EmailService email = mock(EmailService.class);
         final PasswordResetServiceImpl resets = new PasswordResetServiceImpl(this.users, mock(PasswordEncoder.class),
-                email, mock(UserSignOut.class), this.limits);
+                email, mock(UserSignOut.class), this.limits,
+                mock(com.yourssincerelyjapan.repository.ConfirmationRepository.class));
 
         int ip = 1;
         for (String spelling : SPELLINGS) {

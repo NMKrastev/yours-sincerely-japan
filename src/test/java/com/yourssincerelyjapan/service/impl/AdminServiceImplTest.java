@@ -38,6 +38,12 @@ class AdminServiceImplTest {
     @Mock
     private AccountDeletionService accountDeletionService;
 
+    @Mock
+    private com.yourssincerelyjapan.repository.ConfirmationRepository confirmationRepository;
+
+    @Mock
+    private com.yourssincerelyjapan.repository.EmailRepository emailRepository;
+
     @InjectMocks
     private AdminServiceImpl adminService;
 
