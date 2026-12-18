@@ -268,7 +268,7 @@ Then delete `~/restore`: it holds everyone's data unencrypted.
 
 ### Going back after a bad update
 
-Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest two are kept). If a new version damaged the database, put that copy back and start the version before it. This **replaces** the current database, so anything posted after the update is lost:
+Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest five are kept). If a new version damaged the database, put that copy back and start the version before it. Pick the copy made by the bad version's deploy: the version in its name is the bad one. This **replaces** the current database, so anything posted after the update is lost:
 
 ```bash
 cd ~/yours-sincerely-japan

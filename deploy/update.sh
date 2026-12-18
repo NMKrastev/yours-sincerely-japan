@@ -14,7 +14,8 @@ MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
 BACKUPS="${BACKUPS:-$HOME/backups}"
 FAILED_LOG="${FAILED_LOG:-$BACKUPS/failed-update.log}"
 # Copies of the database made just before an update; the newest ones are kept.
-KEEP_BEFORE_UPDATE=2
+# Five, because going back with ./update.sh <older version> makes one too, and must not push out the one needed.
+KEEP_BEFORE_UPDATE=5
 
 new="${1:?Which version? ./update.sh <commit SHA>}"
 
@@ -30,10 +31,13 @@ save_database() {
   local file
   file="$BACKUPS/before-update-$(date +%Y-%m-%d-%H%M%S)-${new:0:7}.sql.gz"
   mkdir -p "$BACKUPS"
-  if ! (umask 077
-        docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
-          < /dev/null | gzip > "$file.part") \
-     || [ "$(stat -c %s "$file.part")" -lt 1000 ]; then
+  dump() {
+    (umask 077
+     docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
+       < /dev/null | gzip > "$file.part") && [ "$(stat -c %s "$file.part")" -ge 1000 ]
+  }
+  # Right after MySQL starts it doesn't answer for a few seconds: try once more.
+  if ! dump && ! { sleep 15; dump; }; then
     rm -f "$file.part"
     echo "The database couldn't be saved, so the update stopped. The site keeps running." >&2
     return 1
@@ -60,6 +64,8 @@ fi
 # Not on the very first start, when there is no database yet.
 if [ -n "$(docker compose ps -q --status running db)" ]; then
   save_database
+else
+  echo "The database isn't running, so no copy of it was made."
 fi
 
 if ! start "$new"; then
