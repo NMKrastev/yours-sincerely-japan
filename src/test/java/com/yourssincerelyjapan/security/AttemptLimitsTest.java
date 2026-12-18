@@ -12,7 +12,7 @@ class AttemptLimitsTest {
     @Test
     void everyLimitForgetsOldAttempts() {
 
-        final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30, 10, 20, 5, 5, 10);
+        final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30, 10, 20, 5, 5, 10, 20);
         final long limiters = Arrays.stream(AttemptLimits.class.getDeclaredFields())
                 .filter(field -> field.getType() == AttemptLimiter.class).count();
 

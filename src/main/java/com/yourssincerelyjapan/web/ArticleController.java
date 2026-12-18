@@ -41,6 +41,8 @@ public class ArticleController {
     static final int MAX_PHOTOS = 20;
     static final String TOO_LONG = "Please keep your story under 50,000 characters.";
     static final String TOO_MANY_PHOTOS = "A story can have up to 20 photos.";
+    static final String TOO_MANY_PHOTO_CHANGES = "You have added photos many times today, so these were not saved. "
+            + "Please try again tomorrow.";
 
     private final ArticleService articleService;
     private final CommentService commentService;
@@ -159,7 +161,8 @@ public class ArticleController {
             return new ModelAndView(EDITOR_VIEW);
         }
 
-        if (!SecurityUtils.isAdmin(principal) && this.attemptLimits.isStoryBlocked(principal.getUsername())) {
+        // Counted before saving, in one step, so stories sent at the same moment can't all get past the limit.
+        if (!SecurityUtils.isAdmin(principal) && !this.attemptLimits.tryStory(principal.getUsername())) {
             return new ModelAndView(EDITOR_VIEW, HttpStatus.TOO_MANY_REQUESTS).addObject("tooMany", true);
         }
 
@@ -170,7 +173,6 @@ public class ArticleController {
             bindingResult.rejectValue("uploadImages", "unreadable", e.getMessage());
             return new ModelAndView(EDITOR_VIEW);
         }
-        this.attemptLimits.recordStory(principal.getUsername());
 
         redirectAttributes.addFlashAttribute("storyPosted", true);
 
@@ -217,6 +219,11 @@ public class ArticleController {
         final List<Long> removed = story.getRemovePictures() == null ? List.of() : story.getRemovePictures();
         checkSize(story, pictures.stream().filter(picture -> !removed.contains(picture.getId())).count(), bindingResult);
 
+        if (!bindingResult.hasErrors() && hasNewPhotos(story) && !SecurityUtils.isAdmin(principal)
+                && !this.attemptLimits.tryPhotoChange(principal.getUsername())) {
+            bindingResult.rejectValue("uploadImages", "tooMany", TOO_MANY_PHOTO_CHANGES);
+        }
+
         if (!bindingResult.hasErrors()) {
             try {
                 this.articleService.saveEditedArticle(id, story, principal);
@@ -229,6 +236,10 @@ public class ArticleController {
         return new ModelAndView(EDITOR_VIEW)
                 .addObject("storyId", id)
                 .addObject("pictures", pictures);
+    }
+
+    private static boolean hasNewPhotos(ArticleDTO story) {
+        return story.getUploadImages() != null && story.getUploadImages().stream().anyMatch(photo -> !photo.isEmpty());
     }
 
     /** @param kept how many of the photos it already has stay */

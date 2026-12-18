@@ -29,6 +29,48 @@ class ImageResizerTest {
     }
 
     @Test
+    void aBigPictureIsReadOnlyAtTheSizeTheLargestVersionNeeds() {
+        final byte[] big = TestImages.jpeg(4800, 3200);
+
+        // Every third pixel is enough for a 1600 px version: a ninth of the memory.
+        final BufferedImage read = ImageResizer.decode(big, 1600).orElseThrow();
+        assertThat(read.getWidth()).isEqualTo(1600);
+        assertThat(read.getHeight()).isEqualTo(1067);
+
+        // And the versions still come out at exactly their sizes.
+        final Map<ImageSize, EncodedImage> versions = resizer.resize(big, PictureKind.ARTICLE);
+        assertThat(TestImages.read(versions.get(ImageSize.LARGE).bytes()).getWidth()).isEqualTo(1600);
+        assertThat(TestImages.read(versions.get(ImageSize.MEDIUM).bytes()).getWidth()).isEqualTo(1000);
+    }
+
+    @Test
+    void picturesAreNeverReadSmallerThanNeeded() {
+        assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(4);   // read at 1750
+        assertThat(ImageResizer.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would give 1600-
+        assertThat(ImageResizer.steps(3200, 1600)).isEqualTo(2);
+        assertThat(ImageResizer.steps(1000, 1600)).isEqualTo(1);
+        assertThat(ImageResizer.steps(7000, 0)).isEqualTo(1);
+    }
+
+    @Test
+    void manyPicturesAtOnceAllComeOut() throws Exception {
+        final byte[] big = TestImages.jpeg(4000, 3000);
+        final var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            final var results = new java.util.ArrayList<java.util.concurrent.Future<Map<ImageSize, EncodedImage>>>();
+            for (int i = 0; i < 8; i++) {
+                results.add(pool.submit(() -> resizer.resize(big, PictureKind.ARTICLE)));
+            }
+            for (var result : results) {
+                assertThat(result.get(60, java.util.concurrent.TimeUnit.SECONDS))
+                        .containsOnlyKeys(ImageSize.LARGE, ImageSize.MEDIUM, ImageSize.THUMB);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void profilePicturesGetALargeAndASmallVersion() {
         final Map<ImageSize, EncodedImage> versions = resizer.resize(TestImages.jpeg(1000, 1000), PictureKind.PROFILE);
 

@@ -77,7 +77,7 @@ public class DreamController {
             return new ModelAndView("dream-form");
         }
 
-        if (!SecurityUtils.isAdmin(principal) && this.attemptLimits.isDreamBlocked(principal.getUsername())) {
+        if (!SecurityUtils.isAdmin(principal) && !this.attemptLimits.tryDream(principal.getUsername())) {
             return new ModelAndView("dream-form", HttpStatus.TOO_MANY_REQUESTS).addObject("tooMany", true);
         }
 
@@ -88,7 +88,6 @@ public class DreamController {
             bindingResult.rejectValue("photo", "unreadable", e.getMessage());
             return new ModelAndView("dream-form");
         }
-        this.attemptLimits.recordDream(principal.getUsername());
         redirectAttributes.addFlashAttribute("done", "Your dream is posted. We hope it comes true!");
 
         return toDream(id);

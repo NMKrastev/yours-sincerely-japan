@@ -18,6 +18,8 @@ import java.util.concurrent.TimeUnit;
  *     and the mail service's daily limit is needed for password resets too;</li>
  *     <li>comments and replies: 30 by one member per hour;</li>
  *     <li>new stories: 10 by one member per day, and new dreams: 20. Their photos take up the server's disk;</li>
+ *     <li>new photos in an edited story, and new profile pictures: 20 times for one member per day. Each one is
+ *     work for the server and room on its disk;</li>
  *     <li>links to a new email address: 5 for one member per day;</li>
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email.</li>
@@ -38,6 +40,7 @@ public class AttemptLimits {
     private final AttemptLimiter commentByMember;
     private final AttemptLimiter storyByMember;
     private final AttemptLimiter dreamByMember;
+    private final AttemptLimiter photoChangeByMember;
     private final AttemptLimiter emailChangeByMember;
     private final AttemptLimiter ownPasswordByMember;
     private final AttemptLimiter signUpByIp;
@@ -54,7 +57,8 @@ public class AttemptLimits {
                          @Value("${yours.sincerely.japan.limits.dream-per-member:20}") int dreamPerMember,
                          @Value("${yours.sincerely.japan.limits.email-change-per-member:5}") int emailChangePerMember,
                          @Value("${yours.sincerely.japan.limits.own-password-per-member:5}") int ownPasswordPerMember,
-                         @Value("${yours.sincerely.japan.limits.sign-up-per-ip:10}") int signUpPerIp) {
+                         @Value("${yours.sincerely.japan.limits.sign-up-per-ip:10}") int signUpPerIp,
+                         @Value("${yours.sincerely.japan.limits.photo-change-per-member:20}") int photoChangePerMember) {
 
         this.signInByEmail = new AttemptLimiter(signInPerEmail, Duration.ofMinutes(15));
         this.signInByIp = new AttemptLimiter(signInPerIp, Duration.ofMinutes(15));
@@ -69,6 +73,7 @@ public class AttemptLimits {
         this.emailChangeByMember = new AttemptLimiter(emailChangePerMember, Duration.ofDays(1));
         this.ownPasswordByMember = new AttemptLimiter(ownPasswordPerMember, Duration.ofMinutes(15));
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
+        this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
     }
 
     /** IP addresses and emails are kept no longer than the limits need them, as the privacy policy says. */
@@ -80,7 +85,7 @@ public class AttemptLimits {
     List<AttemptLimiter> all() {
         return List.of(this.signInByEmail, this.signInByIp, this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
-                this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp);
+                this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember);
     }
 
     public boolean isSignInBlocked(String email, String ip) {
@@ -130,22 +135,19 @@ public class AttemptLimits {
         return tryOnce(this.commentByMember, email);
     }
 
-    /** True when this member has posted as many stories as one may in a day. */
-    public boolean isStoryBlocked(String email) {
-        return this.storyByMember.isBlocked(email);
+    /** Records a new story and says whether it may be posted. */
+    public boolean tryStory(String email) {
+        return tryOnce(this.storyByMember, email);
     }
 
-    public void recordStory(String email) {
-        this.storyByMember.record(email);
+    /** Records a new dream and says whether it may be posted. */
+    public boolean tryDream(String email) {
+        return tryOnce(this.dreamByMember, email);
     }
 
-    /** True when this member has posted as many dreams as one may in a day. */
-    public boolean isDreamBlocked(String email) {
-        return this.dreamByMember.isBlocked(email);
-    }
-
-    public void recordDream(String email) {
-        this.dreamByMember.record(email);
+    /** Records new photos in an edited story, or a new profile picture, and says whether they may be saved. */
+    public boolean tryPhotoChange(String email) {
+        return tryOnce(this.photoChangeByMember, email);
     }
 
     /** Records a request for a link to a new email address and says whether it may be sent. */
@@ -171,11 +173,7 @@ public class AttemptLimits {
     }
 
     private static boolean tryOnce(AttemptLimiter limiter, String key) {
-        if (limiter.isBlocked(key)) {
-            return false;
-        }
-        limiter.record(key);
-        return true;
+        return limiter.tryRecord(key);
     }
 
     public boolean isResetBlockedForIp(String ip) {
