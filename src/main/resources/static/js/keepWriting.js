@@ -30,8 +30,8 @@
         (document.getElementById('main') || document.body).prepend(note);
     };
 
+    // Counts as asked only when the server answered: right after a device wakes, the network may not be back yet.
     const ask = async () => {
-        lastAsked = Date.now();
         try {
             const answer = await fetch('/session/keep', {credentials: 'same-origin', cache: 'no-store'});
             if (!answer.ok) {
@@ -39,6 +39,7 @@
             }
             const {token, signedIn} = await answer.json();
             codes().forEach(code => code.value = token);
+            lastAsked = Date.now();
             if (wasSignedIn && !signedIn && typed()) {
                 signedOutWarning();
             }
@@ -53,6 +54,20 @@
             ask();
         }
     });
+    // Last chance: a form sent after a long break first gets a fresh code, then goes on as it would have.
+    // This runs before the page's other scripts see the form (capture), and they see it again when it is sent.
+    document.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (Date.now() - lastAsked <= 20 * MINUTE || !form.querySelector('input[name="_csrf"]') || form.dataset.freshCode) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        form.dataset.freshCode = 'asked';
+        await ask();
+        form.requestSubmit(event.submitter);
+        delete form.dataset.freshCode;
+    }, true);
     document.addEventListener('input', () => {
         if (Date.now() - lastAsked > 20 * MINUTE) {
             ask();
