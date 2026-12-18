@@ -3,8 +3,8 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -25,7 +25,10 @@ public class UserArticleController {
     @GetMapping("/articles")
     public ModelAndView getUserArticles(ModelAndView modelAndView,
                                         @AuthenticationPrincipal UserDetails principal,
-                                        @PageableDefault(size = 6) Pageable pageable) {
+                                        @RequestParam(value = "page", defaultValue = "0") int page) {
+
+        // Only a page number from the address: a "sort" or "size" from a visitor could cause an error page.
+        final Pageable pageable = PageRequest.of(Math.max(page, 0), 6);
 
         final Page<GetArticleDTO> userArticles =
                 this.articleService.findUserArticles(pageable, principal);
