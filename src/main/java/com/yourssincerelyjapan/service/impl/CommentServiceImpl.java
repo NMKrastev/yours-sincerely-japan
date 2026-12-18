@@ -69,6 +69,7 @@ public class CommentServiceImpl implements CommentService {
 
         comment.setUser(user);
         comment.setArticle(article);
+        comment.setCreatedOn(LocalDateTime.now());
 
         this.commentRepository.save(comment);
         this.notificationService.commented(comment, List.of());

@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
@@ -45,5 +44,4 @@ public class ArticleDTO {
     @FewTags(message = ARTICLE_TAGS)
     private String tags;
 
-    private LocalDateTime createdOn;
 }

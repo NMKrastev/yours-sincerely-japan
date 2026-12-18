@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.COMMENT_LENGTH;
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.FIELD_MUST_NOT_BE_EMPTY;
@@ -24,7 +23,6 @@ public class CommentDTO {
     @Size(min = 1, message = COMMENT_LENGTH)
     private String commentContent;
 
-    private LocalDateTime createdOn;
 
     //private UserDTO user;
 
