@@ -64,6 +64,8 @@ class WholePagesTest {
                         .header("Accept", "text/html").build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(404);
+        // A session did start, so the links had the chance to carry it.
+        assertThat(response.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.startsWith("JSESSIONID="));
         assertThat(response.body()).contains("Return to sender", "/css/base").doesNotContain("jsessionid");
     }
 
