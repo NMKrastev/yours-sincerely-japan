@@ -54,13 +54,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         final String address = email == null ? "" : email.trim();
-        if (address.isEmpty() || !this.attemptLimits.tryResetRequest(address, ip)) {
-            // Too many for this email: the page still says "check your inbox", so nobody learns who has an account.
+        if (address.isEmpty()) {
             return true;
         }
 
+        // Counted by the account the email finds, so another spelling of the same email gets no fresh tries.
         final Optional<User> found = this.userRepository.findByEmail(address);
-        if (found.isEmpty()) {
+        final String limitKey = found.map(User::getEmail).orElse(address);
+        if (!this.attemptLimits.tryResetRequest(limitKey, ip) || found.isEmpty()) {
+            // Too many for this email, or no such account: the page still says "check your inbox",
+            // so nobody learns who has an account.
             return true;
         }
 
