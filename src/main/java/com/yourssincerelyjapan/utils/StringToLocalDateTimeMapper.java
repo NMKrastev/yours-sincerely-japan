@@ -22,12 +22,17 @@ public class StringToLocalDateTimeMapper {
     @StringToLocalDateTimeMapping
     public LocalDateTime convertToLocalDateTime(String value) {
 
+        return convert(value, ZoneId.systemDefault());
+    }
+
+    static LocalDateTime convert(String value, ZoneId zone) {
+
         if (value == null || value.isBlank()) {
             return null;
         }
         try {
             final LocalDateTime utc = LocalDateTime.parse(value.strip().replaceFirst("\\s+", "T"));
-            return utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+            return utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(zone).toLocalDateTime();
         } catch (DateTimeParseException e) {
             return null;
         }

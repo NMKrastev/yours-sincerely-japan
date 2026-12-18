@@ -21,6 +21,15 @@ class StringToLocalDateTimeMapperTest {
     }
 
     @Test
+    void inSofiaANewsTimeIsTwoHoursLaterInWinterAndThreeInSummer() {
+        final ZoneId sofia = ZoneId.of("Europe/Sofia");
+        assertThat(StringToLocalDateTimeMapper.convert("2026-12-18 08:00:00", sofia))
+                .isEqualTo(LocalDateTime.of(2026, 12, 18, 10, 0));
+        assertThat(StringToLocalDateTimeMapper.convert("2026-07-01 08:00:00", sofia))
+                .isEqualTo(LocalDateTime.of(2026, 7, 1, 11, 0));
+    }
+
+    @Test
     void aMissingOrOddDateGivesNothingInsteadOfAnError() {
         assertThat(this.mapper.convertToLocalDateTime(null)).isNull();
         assertThat(this.mapper.convertToLocalDateTime("  ")).isNull();
