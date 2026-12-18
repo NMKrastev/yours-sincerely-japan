@@ -54,9 +54,11 @@ class ImageResizerTest {
     }
 
     @Test
-    void picturesAreNeverReadSmallerThanTwiceWhatIsNeeded() {
+    void picturesAreReadAtAboutTwiceWhatIsNeededButNeverLess() {
         assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(2);   // read at 3500
-        assertThat(ImageResizer.steps(6399, 1600)).isEqualTo(1);   // read whole: every second pixel would give under 3200
+        assertThat(ImageResizer.steps(6399, 1600)).isEqualTo(2);   // read at 3200, never whole
+        assertThat(ImageResizer.steps(3200, 1600)).isEqualTo(2);   // read at 1600, never smaller
+        assertThat(ImageResizer.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would be too few
         assertThat(ImageResizer.steps(6400, 1600)).isEqualTo(2);
         assertThat(ImageResizer.steps(9600, 1600)).isEqualTo(3);
         assertThat(ImageResizer.steps(1000, 1600)).isEqualTo(1);

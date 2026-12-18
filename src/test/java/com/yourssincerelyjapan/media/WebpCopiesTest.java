@@ -18,6 +18,7 @@ class WebpCopiesTest {
     /** Makes tiny fake copies, and can be told to fail. */
     private static class FakeEncoder extends WebpEncoder {
         private boolean broken;
+        private boolean busy;
         private int runs;
         private Runnable meanwhile = () -> { };
 
@@ -25,6 +26,9 @@ class WebpCopiesTest {
         public synchronized List<byte[]> encode(List<BufferedImage> images) throws IOException {
             this.runs++;
             this.meanwhile.run();
+            if (this.busy) {
+                throw new com.yourssincerelyjapan.exception.PicturesBusyException();
+            }
             if (this.broken) {
                 throw new IOException("crashed");
             }
@@ -110,5 +114,21 @@ class WebpCopiesTest {
         this.encoder.meanwhile = () -> this.storage.delete(PictureKind.ARTICLE, 1);
         assertThat(this.copies.addAll()).isZero();
         assertThat(this.dir.resolve("articles/1")).doesNotExist();
+    }
+
+    @Test
+    void aBusySiteIsNotAFailureAndThePhotosAreTriedAgainLater() {
+        for (long id = 1; id <= 4; id++) {
+            upload(id);
+        }
+        this.encoder.busy = true;
+        for (int round = 0; round < WebpCopies.MOST_FAILURES + 2; round++) {
+            assertThat(this.copies.addAll()).isZero();
+        }
+
+        this.encoder.busy = false;
+        assertThat(this.copies.addAll()).isEqualTo(4);
+        assertThat(webp(1)).exists();
+        assertThat(webp(4)).exists();
     }
 }

@@ -53,7 +53,7 @@ public class ImageResizer {
      * How long a picture waits for its turn. Uploads wait inside a database transaction, holding a connection, so
      * the wait is short: after it the writer is asked to send the photo again.
      */
-    static final long WAIT_SECONDS = 30;
+    static final long WAIT_SECONDS = 15;
     private static final AtomicInteger WORKING = new AtomicInteger();
     private static final AtomicInteger MOST_AT_ONCE = new AtomicInteger();
     private static final Logger LOGGER = LoggerFactory.getLogger(ImageResizer.class);
@@ -161,11 +161,15 @@ public class ImageResizer {
     }
 
     /**
-     * Every how many pixels to read so the longest side is still at least twice {@code largest}: skipping pixels
-     * doesn't smooth them, and the halving afterwards keeps fine patterns (fabric, brick, writing) sharp.
+     * Every how many pixels to read. Aim for twice {@code largest}, so the halving afterwards keeps fine patterns
+     * (fabric, brick, writing) sharp; but a picture at least twice {@code largest} is never read whole, and none is
+     * read smaller than {@code largest}.
      */
     static int steps(int longest, int largest) {
-        return largest <= 0 ? 1 : Math.max(1, longest / (2 * largest));
+        if (largest <= 0) {
+            return 1;
+        }
+        return Math.max(1, Math.max(longest / (2 * largest), Math.min(2, longest / largest)));
     }
 
     /** The EXIF orientation (1 = upright), or 1 when the file has none. */
