@@ -204,8 +204,8 @@ public class SecurityConfiguration {
     }
 
     /**
-     * Checks the password before saying that a member is blocked (Spring's default says so first), so nobody can
-     * find out whose account is blocked by trying email addresses.
+     * Checks the password before saying that an email address isn't confirmed or that a member is blocked
+     * (Spring's default says so first), so nobody can find out which addresses have such accounts by trying them.
      */
     @Bean
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
@@ -213,12 +213,11 @@ public class SecurityConfiguration {
 
         final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
-        provider.setPreAuthenticationChecks(user -> {
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(user -> {
             if (!user.isEnabled()) {
                 throw new DisabledException("The email address is not confirmed");
             }
-        });
-        provider.setPostAuthenticationChecks(user -> {
             if (!user.isAccountNonLocked()) {
                 throw new LockedException("The member is blocked");
             }
