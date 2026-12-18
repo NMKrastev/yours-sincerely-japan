@@ -75,4 +75,27 @@ class BrowserRulesTest {
 
         assertThat(found).isEmpty();
     }
+
+    /** Every font comes from this site, so visitors' browsers don't contact Google Fonts. */
+    @Test
+    void everyFontComesFromThisSite() throws IOException {
+        assertThat(BrowserRules.CONTENT_SECURITY_POLICY).contains("font-src 'self';");
+        final Pattern fontUrl = Pattern.compile("url\\(([^)]+\\.woff2)\\)");
+        final List<String> missing = new ArrayList<>();
+        int fonts = 0;
+        for (final Resource css : new PathMatchingResourcePatternResolver().getResources("classpath:/static/css/*.css")) {
+            final String text = css.getContentAsString(StandardCharsets.UTF_8);
+            assertThat(text).as(css.getFilename()).doesNotContain("fonts.gstatic.com", "fonts.googleapis.com");
+            for (final MatchResult url : fontUrl.matcher(text).results().toList()) {
+                fonts++;
+                final String path = url.group(1).replace("../", "static/");
+                if (!new org.springframework.core.io.ClassPathResource(path).exists()) {
+                    missing.add(css.getFilename() + ": " + url.group(1));
+                }
+            }
+        }
+
+        assertThat(fonts).isPositive();
+        assertThat(missing).isEmpty();
+    }
 }
