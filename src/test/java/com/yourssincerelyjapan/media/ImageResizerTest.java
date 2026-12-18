@@ -29,13 +29,13 @@ class ImageResizerTest {
     }
 
     @Test
-    void aBigPictureIsReadOnlyAtTheSizeTheLargestVersionNeeds() {
-        final byte[] big = TestImages.jpeg(4800, 3200);
+    void aBigPictureIsReadOnlyAtTwiceTheSizeTheLargestVersionNeeds() {
+        final byte[] big = TestImages.jpeg(6400, 4266);
 
-        // Every third pixel is enough for a 1600 px version: a ninth of the memory.
+        // Every second pixel still gives twice the 1600 px the largest version needs: a quarter of the memory.
         final BufferedImage read = ImageResizer.decode(big, 1600).orElseThrow();
-        assertThat(read.getWidth()).isEqualTo(1600);
-        assertThat(read.getHeight()).isEqualTo(1067);
+        assertThat(read.getWidth()).isEqualTo(3200);
+        assertThat(read.getHeight()).isEqualTo(2133);
 
         // And the versions still come out at exactly their sizes.
         final Map<ImageSize, EncodedImage> versions = resizer.resize(big, PictureKind.ARTICLE);
@@ -44,16 +44,27 @@ class ImageResizerTest {
     }
 
     @Test
-    void picturesAreNeverReadSmallerThanNeeded() {
-        assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(4);   // read at 1750
-        assertThat(ImageResizer.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would give 1600-
-        assertThat(ImageResizer.steps(3200, 1600)).isEqualTo(2);
+    void aBigPhonePhotoReadInPartsIsStillTurnedUpright() {
+        final Map<ImageSize, EncodedImage> versions =
+                resizer.resize(TestImages.jpegWithOrientation(6400, 4800, 6), PictureKind.ARTICLE);
+
+        final BufferedImage large = TestImages.read(versions.get(ImageSize.LARGE).bytes());
+        assertThat(large.getWidth()).isEqualTo(1200);
+        assertThat(large.getHeight()).isEqualTo(1600);
+    }
+
+    @Test
+    void picturesAreNeverReadSmallerThanTwiceWhatIsNeeded() {
+        assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(2);   // read at 3500
+        assertThat(ImageResizer.steps(6399, 1600)).isEqualTo(1);   // read whole: every second pixel would give under 3200
+        assertThat(ImageResizer.steps(6400, 1600)).isEqualTo(2);
+        assertThat(ImageResizer.steps(9600, 1600)).isEqualTo(3);
         assertThat(ImageResizer.steps(1000, 1600)).isEqualTo(1);
         assertThat(ImageResizer.steps(7000, 0)).isEqualTo(1);
     }
 
     @Test
-    void manyPicturesAtOnceAllComeOut() throws Exception {
+    void manyPicturesAtOnceAllComeOutTwoAtATime() throws Exception {
         final byte[] big = TestImages.jpeg(4000, 3000);
         final var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
         try {
@@ -68,6 +79,7 @@ class ImageResizerTest {
         } finally {
             pool.shutdownNow();
         }
+        assertThat(ImageResizer.mostAtOnce()).isBetween(1, ImageResizer.AT_A_TIME);
     }
 
     @Test
