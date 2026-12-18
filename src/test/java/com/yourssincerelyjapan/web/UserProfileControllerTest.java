@@ -1,67 +1,119 @@
 package com.yourssincerelyjapan.web;
 
-import com.yourssincerelyjapan.model.dto.UserDTO;
-import com.yourssincerelyjapan.model.dto.UserRoleDTO;
-import com.yourssincerelyjapan.service.UserService;
+import com.yourssincerelyjapan.media.TestImages;
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.service.EmailService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.springframework.web.servlet.ModelAndView;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.hamcrest.Matchers.containsString;
 
+/** A member's own profile page, through the real web layer, security and database. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@ExtendWith(MockitoExtension.class)
 class UserProfileControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
 
-    @InjectMocks
-    private UserProfileController userProfileController;
+    @MockitoBean private EmailService emailService;
 
-    @Mock
-    private UserService userService;
+    private User member;
 
-    @Test
-    void getUserProfile() throws Exception {
+    @BeforeEach
+    void setUp() {
+        this.member = this.userRepository.save(User.builder()
+                .email("profile-" + UUID.randomUUID() + "@test.bg")
+                .fullName("Hana")
+                .password("x")
+                .enabled(true)
+                .createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER)))
+                .build());
+    }
 
-        this.mockMvc.perform(
-                MockMvcRequestBuilders
-                        .get("/users/profile")
-        ).andExpect(status().is3xxRedirection());
+    private RequestPostProcessor asMember() {
+        return user(this.member.getEmail()).roles("USER");
+    }
 
+    private User reload() {
+        return this.userRepository.findById(this.member.getId()).orElseThrow();
     }
 
     @Test
-    void testUserProfile() {
-
+    void visitorsAreSentToSignIn() throws Exception {
+        this.mockMvc.perform(get("/users/profile")).andExpect(redirectedUrl("/users/login"));
     }
 
     @Test
-    void updateFullName() {
+    void aMemberSeesTheirOwnProfile() throws Exception {
+        this.mockMvc.perform(get("/users/profile").with(asMember()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hana")))
+                .andExpect(content().string(containsString(this.member.getEmail())));
     }
 
     @Test
-    void updateProfilePicture() {
+    void aNewNameIsSaved() throws Exception {
+        this.mockMvc.perform(patch("/users/profile/fullName").param("fullName", "Hana Sato").with(asMember()).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(request().sessionAttributeDoesNotExist("badNameData"));
+
+        assertThat(reload().getFullName()).isEqualTo("Hana Sato");
     }
 
     @Test
-    void deleteProfilePicture() {
+    void aBlankOrTooLongNameIsRefusedAndTheOldOneKept() throws Exception {
+        for (String bad : new String[]{"   ", "x".repeat(31)}) {
+            this.mockMvc.perform(patch("/users/profile/fullName").param("fullName", bad).with(asMember()).with(csrf()))
+                    .andExpect(redirectedUrl("/users/profile"))
+                    .andExpect(request().sessionAttribute("badNameData", true));
+        }
+
+        assertThat(reload().getFullName()).isEqualTo("Hana");
+    }
+
+    @Test
+    void aProfilePictureCanBeAddedAndRemoved() throws Exception {
+        this.mockMvc.perform(multipart("/users/profile/profilePicture")
+                        .file(new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(300, 300)))
+                        .with(request -> {
+                            request.setMethod("PATCH");
+                            return request;
+                        })
+                        .with(asMember()).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"));
+        assertThat(reload().getProfilePicture()).isNotNull();
+
+        this.mockMvc.perform(delete("/users/profile/deleteProfilePicture").with(asMember()).with(csrf()))
+                .andExpect(redirectedUrl("/users/profile"))
+                .andExpect(request().sessionAttributeDoesNotExist("badProfilePictureDelete"));
+        assertThat(reload().getProfilePicture()).isNull();
     }
 }

@@ -1,0 +1,98 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Signing up, through the real web layer, security and database; only reCAPTCHA and email are stand-ins. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserRegistrationControllerTest {
+
+    private static final String PASSWORD = "Qwerty1@";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UserRepository userRepository;
+
+    @MockitoBean private ReCaptchaService reCaptchaService;
+    @MockitoBean private EmailService emailService;
+
+    private ResultActions signUp(String name, String email, boolean human) throws Exception {
+        when(this.reCaptchaService.isHuman("token", ReCaptchaService.REGISTER_ACTION)).thenReturn(human);
+        // Like a browser: the form is sent as multipart, with an empty photo field when no photo was chosen.
+        return this.mockMvc.perform(multipart("/users/registration")
+                .file(new MockMultipartFile("profilePicture", "", "application/octet-stream", new byte[0]))
+                .param("fullName", name)
+                .param("email", email)
+                .param("password", PASSWORD)
+                .param("confirmPassword", PASSWORD)
+                .param("g-recaptcha-response", "token")
+                .with(request -> {
+                    // Each test signs up from its own address, so the sign-up limit of one doesn't affect another.
+                    request.setRemoteAddr("10.88.0." + (email.hashCode() & 0xff));
+                    return request;
+                })
+                .with(csrf()));
+    }
+
+    private static String newEmail() {
+        return "sign-up-" + UUID.randomUUID() + "@test.bg";
+    }
+
+    @Test
+    void theSignUpPageOpens() throws Exception {
+        this.mockMvc.perform(get("/users/registration")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aPersonWhoSignsUpGetsAnUnconfirmedAccountAndTheConfirmationEmail() throws Exception {
+        final String email = newEmail();
+
+        signUp("Yuki", email, true).andExpect(redirectedUrl("/users/login?isRegistered=true"));
+
+        final User user = this.userRepository.findByEmail(email).orElseThrow();
+        assertThat(user.getFullName()).isEqualTo("Yuki");
+        assertThat(user.isEnabled()).isFalse();
+        assertThat(user.getPassword()).isNotEqualTo(PASSWORD);
+        verify(this.emailService).sendHtmlVerificationEmail(eq("Yuki"), eq(email), anyString());
+    }
+
+    @Test
+    void aBotIsSentAwayAndNothingIsSaved() throws Exception {
+        final String email = newEmail();
+
+        signUp("Bot", email, false).andExpect(redirectedUrl("/"));
+
+        assertThat(this.userRepository.findByEmail(email)).isEmpty();
+        verify(this.emailService, never()).sendHtmlVerificationEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void aMadeUpConfirmationLinkIsRefused() throws Exception {
+        this.mockMvc.perform(get("/users/account-verification").param("token", UUID.randomUUID().toString()))
+                .andExpect(redirectedUrl("/users/login?isInvalidToken=true"));
+    }
+}
