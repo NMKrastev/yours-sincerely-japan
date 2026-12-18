@@ -112,6 +112,13 @@ class PageRenderingTest {
     }
 
     @Test
+    void signUpFormGivesTheMinimumAgeAndLinksThePrivacyPolicy() throws Exception {
+        mockMvc.perform(get("/users/registration"))
+                .andExpect(content().string(containsString("at least 16")))
+                .andExpect(content().string(containsString("href=\"/privacy-policy\"")));
+    }
+
+    @Test
     void footerShowsTheCurrentYear() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString(
