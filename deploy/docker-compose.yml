@@ -30,8 +30,26 @@ services:
     image: ghcr.io/nmkrastev/yours-sincerely-japan:${APP_TAG:-latest}
     logging: *logging
     restart: unless-stopped
-    env_file: .env
+    # Only the settings the app uses, never the whole .env: the app doesn't get the database's root password.
+    # A new setting in .env reaches the app only once it is added here too.
     environment:
+      DB_DEFAULT_ADMIN: ${DB_DEFAULT_ADMIN}
+      DB_DEFAULT_ADMIN_PASS: ${DB_DEFAULT_ADMIN_PASS}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY}
+      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY}
+      RECAPTCHA_MIN_SCORE: ${RECAPTCHA_MIN_SCORE:-0.5}
+      APIKEY: ${APIKEY}
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USERNAME: ${EMAIL_USERNAME}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM:-${EMAIL_USERNAME}}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Yours sincerely, Japan}
+      MAIL_CONTACT_INBOX: ${MAIL_CONTACT_INBOX:-${EMAIL_USERNAME}}
+      STORY_QUEUE_AUTHOR: ${STORY_QUEUE_AUTHOR:-}
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/yours_sincerely_japan?useSSL=false&allowPublicKeyRetrieval=true
       APP_BASE_URL: https://${SITE_DOMAIN}
       # Caddy terminates HTTPS: trust its X-Forwarded-* headers so links and redirects use https.
