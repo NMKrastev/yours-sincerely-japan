@@ -20,6 +20,10 @@ services:
       MYSQL_PASSWORD: ${DB_DEFAULT_ADMIN_PASS}
     volumes:
       - db-data:/var/lib/mysql
+    # Each service has a ceiling, so one of them can't take the memory the others need. The server has 3.8 GB, the
+    # nightly off-server copy takes up to 768 MB, and 2 GB of swap is the safety net (see swap.sh). Today the database
+    # uses about 550 MB, the app about 480 MB, Caddy about 30 MB.
+    mem_limit: 1g
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
@@ -61,6 +65,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # The app's Java heap may take 75% of this (Dockerfile); the rest is for Java itself and the WebP helper (about 200 MB).
     mem_limit: 2g
     # "healthy" once the app answers and reaches the database; shown by docker compose ps.
     healthcheck:
@@ -86,6 +91,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    # The Busy day test saw 173 MB at 400 visitors at once (30 MB on a normal day).
+    mem_limit: 512m
     depends_on:
       - app
 
