@@ -174,6 +174,8 @@ class EmailServiceImplTest {
 
         emailService.sendEmailChangedNotice("Ana", "old@example.com", "new@example.com");
 
+        // Copies for the old address go with the change, so none is made now.
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(message.getSubject()).isEqualTo("Your email address was changed");
         assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("old@example.com");
@@ -226,6 +228,8 @@ class EmailServiceImplTest {
 
         emailService.sendAccountDeletedNotice("Ana", "ana@example.com");
 
+        // The account is gone, so no copy is kept.
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(message.getSubject()).isEqualTo("Your account was deleted");
         assertThat(partOfType(message, "text/plain"))

@@ -26,18 +26,24 @@ public class AdminServiceImpl implements AdminService {
     private final UserRoleRepository userRoleRepository;
     private final AccountDeletionService accountDeletionService;
     private final UserSignOut userSignOut;
+    private final ConfirmationRepository confirmationRepository;
+    private final EmailRepository emailRepository;
 
     public AdminServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
-                            AccountDeletionService accountDeletionService, UserSignOut userSignOut) {
+                            AccountDeletionService accountDeletionService, UserSignOut userSignOut,
+                            ConfirmationRepository confirmationRepository, EmailRepository emailRepository) {
 
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
         this.accountDeletionService = accountDeletionService;
         this.userSignOut = userSignOut;
+        this.confirmationRepository = confirmationRepository;
+        this.emailRepository = emailRepository;
     }
 
 
     @Override
+    @Transactional
     public boolean saveEditedUser(UserDTO userDTO, List<Long> selectedRoles) {
 
         // Validate everything before changing anything, so a rejected edit
@@ -89,6 +95,16 @@ public class AdminServiceImpl implements AdminService {
 
         if (enabledChanged) {
             user.setEnabled(userDTO.isEnabled());
+            // Switched on by hand: the sign-up link isn't needed, and the nightly clean-up must not take this
+            // for an unconfirmed sign-up if it's switched off later.
+            if (user.isEnabled()) {
+                this.confirmationRepository.deleteByUserId(user.getId());
+            }
+        }
+
+        // Copies of emails to the old address: deleting the account later couldn't find them any more.
+        if (emailChanged) {
+            this.emailRepository.deleteAllFor(originalEmail);
         }
 
         // An admin's new email, or a switched-off account, must not be undone by an older link to another address.

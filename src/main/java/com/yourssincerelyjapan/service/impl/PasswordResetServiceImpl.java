@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.PasswordResetStatus;
+import com.yourssincerelyjapan.repository.ConfirmationRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.UserSignOut;
@@ -27,16 +28,18 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final EmailService emailService;
     private final UserSignOut userSignOut;
     private final AttemptLimits attemptLimits;
+    private final ConfirmationRepository confirmationRepository;
 
     public PasswordResetServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
                                     EmailService emailService, UserSignOut userSignOut,
-                                    AttemptLimits attemptLimits) {
+                                    AttemptLimits attemptLimits, ConfirmationRepository confirmationRepository) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.userSignOut = userSignOut;
         this.attemptLimits = attemptLimits;
+        this.confirmationRepository = confirmationRepository;
     }
 
     @Override
@@ -104,6 +107,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         user.setEnabled(true);
         user.setModifiedOn(LocalDateTime.now());
         this.userRepository.save(user);
+        // The sign-up link isn't needed any more, and the nightly clean-up must not take this for an unconfirmed sign-up.
+        this.confirmationRepository.deleteByUserId(user.getId());
 
         this.userSignOut.everywhere(user.getEmail());
         this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail());

@@ -15,6 +15,11 @@ public interface EmailRepository extends JpaRepository<Email, Long> {
     @Query("DELETE FROM Email e WHERE LOWER(e.emailTo) = LOWER(:address) OR LOWER(e.emailFrom) = LOWER(:address)")
     int deleteAllFor(@Param("address") String address);
 
+    /** Removes the saved copies of emails the site sent to this address, but not messages received from it. */
+    @Modifying
+    @Query("DELETE FROM Email e WHERE e.sent = true AND LOWER(e.emailTo) = LOWER(:address)")
+    int deleteSentTo(@Param("address") String address);
+
     /** Removes saved copies older than the given time (sent or received). */
     @Modifying
     @Query("DELETE FROM Email e WHERE COALESCE(e.createdOn, e.receivedOn) < :before")
