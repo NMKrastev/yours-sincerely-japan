@@ -182,6 +182,19 @@ class EmailServiceImplTest {
     }
 
     @Test
+    void emailChangeRequestNoticeGoesToTheCurrentAddress() throws Exception {
+
+        emailService.sendEmailChangeRequestedNotice("Ana", "current@example.com", "new@example.com");
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("Someone asked to change your email address");
+        assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("current@example.com");
+        assertThat(partOfType(message, "text/plain"))
+                .contains("new@example.com", "change your password now",
+                        "https://yourssincerelyjapan.com/users/password/forgot");
+    }
+
+    @Test
     void passwordChangedNoticeHasAContactLink() throws Exception {
 
         emailService.sendPasswordChangedNotice("Ana", "ana@example.com");

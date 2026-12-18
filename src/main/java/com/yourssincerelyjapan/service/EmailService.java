@@ -12,6 +12,9 @@ public interface EmailService {
 
     void sendEmailChangedNotice(String name, String oldEmail, String newEmail);
 
+    /** Tells the account's current address that someone asked to move the account to another one. */
+    void sendEmailChangeRequestedNotice(String name, String currentEmail, String newEmail);
+
     void sendPasswordChangedNotice(String name, String email);
 
     void sendPasswordResetLink(String name, String email, String token);

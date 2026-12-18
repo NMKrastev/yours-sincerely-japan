@@ -8,25 +8,19 @@ import com.yourssincerelyjapan.security.UserSignOut;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.PasswordResetService;
 import com.yourssincerelyjapan.utils.PasswordRules;
+import com.yourssincerelyjapan.utils.SecretTokens;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 
 @Service
 public class PasswordResetServiceImpl implements PasswordResetService {
 
     static final Duration LINK_VALIDITY = Duration.ofHours(1);
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -68,8 +62,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         final User user = found.get();
-        final String token = newToken();
-        user.setPasswordResetTokenHash(hash(token));
+        final String token = SecretTokens.newToken();
+        user.setPasswordResetTokenHash(SecretTokens.hash(token));
         user.setPasswordResetRequestedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
@@ -104,6 +98,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         user.setPassword(this.passwordEncoder.encode(newPassword));
         user.setPasswordResetTokenHash(null);
         user.setPasswordResetRequestedOn(null);
+        // Whoever asked to move the account to another address must not finish it with an old link.
+        user.cancelPendingEmailChange();
         // The link reached this inbox, which proves the address, just like the sign-up confirmation link.
         user.setEnabled(true);
         user.setModifiedOn(LocalDateTime.now());
@@ -121,25 +117,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return Optional.empty();
         }
 
-        return this.userRepository.findByPasswordResetTokenHash(hash(token))
+        return this.userRepository.findByPasswordResetTokenHash(SecretTokens.hash(token))
                 .filter(user -> user.getPasswordResetRequestedOn() != null
                         && user.getPasswordResetRequestedOn().plus(LINK_VALIDITY).isAfter(LocalDateTime.now()));
-    }
-
-    /** 32 random bytes, URL-safe: what goes in the emailed link. */
-    static String newToken() {
-        final byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    /** Only this hash is stored, so a copy of the database can't be used to reset anyone's password. */
-    static String hash(String token) {
-        try {
-            final byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is always available", e);
-        }
     }
 }

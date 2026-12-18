@@ -63,6 +63,8 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
         }
 
         user.setPassword(this.passwordEncoder.encode(newPassword));
+        // A waiting change of email address may have been asked for by someone who knew the old password.
+        user.cancelPendingEmailChange();
         user.setModifiedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
