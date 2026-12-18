@@ -175,6 +175,33 @@ class NewsDataServiceImplTest {
                 cutoff.isAfter(LocalDateTime.now().minusDays(31)) && cutoff.isBefore(LocalDateTime.now().minusDays(29))));
     }
 
+    @Test
+    void anArticleWithoutADateOrWithAVeryLongTitleIsSavedWithTheRest() {
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(article("no-date"))));
+        when(newsDataConfiguration.getKeepDays()).thenReturn(30);
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of());
+        final NewsData noDate = new NewsData();
+        noDate.setTitle("Japan ".repeat(100));
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(noDate);
+
+        newsDataService.fetchNews();
+
+        verify(newsDataRepository).saveAll(argThat(saved -> ((List<?>) saved).size() == 1));
+        assertNotNull(noDate.getCreatedOn());
+        assertEquals(255, noDate.getTitle().length());
+        assertTrue(noDate.getTitle().endsWith("…"));
+    }
+
+    @Test
+    void titlesAreCutByCharactersAsTheDatabaseCountsThem() {
+        final String emojis = "🗾".repeat(300);
+        final String cut = NewsDataServiceImpl.shortened(emojis);
+        assertEquals(255, cut.codePointCount(0, cut.length()));
+        assertEquals("Short", NewsDataServiceImpl.shortened("Short"));
+        assertNull(NewsDataServiceImpl.shortened(null));
+    }
+
     private static FetchNewsDataDTO article(String id) {
         final FetchNewsDataDTO dto = new FetchNewsDataDTO();
         dto.setArticle_id(id);

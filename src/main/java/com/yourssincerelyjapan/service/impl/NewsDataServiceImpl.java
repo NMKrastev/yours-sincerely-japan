@@ -29,6 +29,9 @@ public class NewsDataServiceImpl implements NewsDataService {
     private final RestClient restClient;
     private final NewsDataMapper newsDataMapper;
 
+    /** The title column's length (news_data.title is VARCHAR(255)). */
+    static final int TITLE_LENGTH = 255;
+
     public NewsDataServiceImpl(NewsDataRepository newsDataRepository, NewsDataConfiguration newsDataConfiguration,
                                RestClient restClient, NewsDataMapper newsDataMapper) {
 
@@ -88,6 +91,14 @@ public class NewsDataServiceImpl implements NewsDataService {
                 .toList();
     }
 
+    /** At most TITLE_LENGTH characters, counted as the database does (an emoji is one), ending in "…" if cut. */
+    static String shortened(String title) {
+        if (title == null || title.codePointCount(0, title.length()) <= TITLE_LENGTH) {
+            return title;
+        }
+        return title.substring(0, title.offsetByCodePoints(0, TITLE_LENGTH - 1)).strip() + "…";
+    }
+
     private void saveNewsData(List<FetchNewsDataDTO> newsDataDTOS) {
 
         final LocalDateTime cutoff = LocalDateTime.now().minusDays(this.newsDataConfiguration.getKeepDays());
@@ -103,10 +114,18 @@ public class NewsDataServiceImpl implements NewsDataService {
                     .filter(n -> n.getDescription() != null)
                     .forEach(n -> n.setDescription(n.getDescription().replace("…", "")));
 
+            final LocalDateTime now = LocalDateTime.now();
             final List<NewsData> newsData = noDuplicatesNewsDataDTOS
                     .stream()
                     .map(this.newsDataMapper::newsDataDtoToNewsData)
-                    .filter(n -> n.getCreatedOn() == null || !n.getCreatedOn().isBefore(cutoff))
+                    .peek(n -> {
+                        // One article without a date, or with a title longer than the column, must not stop the rest.
+                        if (n.getCreatedOn() == null) {
+                            n.setCreatedOn(now);
+                        }
+                        n.setTitle(shortened(n.getTitle()));
+                    })
+                    .filter(n -> !n.getCreatedOn().isBefore(cutoff))
                     .toList();
 
             if (!newsData.isEmpty()) {
