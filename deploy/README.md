@@ -19,7 +19,7 @@ If the new version isn't healthy within three minutes, `update.sh` goes back to 
 
 Flyway migrates the server's database when the new version starts. The deploy step is skipped until the repository variable `DEPLOY_ENABLED` is `true` (step 6).
 
-The app's secrets (passwords, API keys) live only in the `.env` file on the server. GitHub only holds the SSH key it uses to reach the server.
+The app's secrets (passwords, API keys) live only in the `.env` file on the server. GitHub only holds the SSH key it uses to reach the server. The app gets only the settings it uses, listed in `docker-compose.yml`, never the whole `.env`: it doesn't see the database's root password.
 
 ## One-time setup
 
