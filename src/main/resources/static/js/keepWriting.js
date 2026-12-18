@@ -33,7 +33,9 @@
     // Counts as asked only when the server answered: right after a device wakes, the network may not be back yet.
     const ask = async () => {
         try {
-            const answer = await fetch('/session/keep', {credentials: 'same-origin', cache: 'no-store'});
+            // A server that doesn't answer must not hold up a form being sent.
+            const answer = await fetch('/session/keep', {credentials: 'same-origin', cache: 'no-store',
+                signal: AbortSignal.timeout(8000)});
             if (!answer.ok) {
                 return;
             }
@@ -56,17 +58,30 @@
     });
     // Last chance: a form sent after a long break first gets a fresh code, then goes on as it would have.
     // This runs before the page's other scripts see the form (capture), and they see it again when it is sent.
+    // While it asks, more clicks on the form are ignored, so it can't be sent twice.
     document.addEventListener('submit', async (event) => {
         const form = event.target;
-        if (Date.now() - lastAsked <= 20 * MINUTE || !form.querySelector('input[name="_csrf"]') || form.dataset.freshCode) {
+        if (form.dataset.freshCode === 'go') {
+            return;
+        }
+        if (form.dataset.freshCode === 'asking') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        if (Date.now() - lastAsked <= 20 * MINUTE || !form.querySelector('input[name="_csrf"]')) {
             return;
         }
         event.preventDefault();
         event.stopImmediatePropagation();
-        form.dataset.freshCode = 'asked';
+        form.dataset.freshCode = 'asking';
         await ask();
-        form.requestSubmit(event.submitter);
-        delete form.dataset.freshCode;
+        form.dataset.freshCode = 'go';
+        try {
+            form.requestSubmit(event.submitter);
+        } finally {
+            delete form.dataset.freshCode;
+        }
     }, true);
     document.addEventListener('input', () => {
         if (Date.now() - lastAsked > 20 * MINUTE) {
