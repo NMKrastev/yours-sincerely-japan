@@ -3,14 +3,18 @@
 #
 #   ./update.sh <version>     a commit SHA of main, as in https://github.com/NMKrastev/yours-sincerely-japan/commits
 #
-# It can't undo what the new version already changed in the database.
+# It can't undo what the new version already changed in the database, so it saves the database first: see
+# "Going back after a bad update" in README.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 IMAGE="${IMAGE:-ghcr.io/nmkrastev/yours-sincerely-japan}"
 # Normally it takes about half a minute until the app answers and reaches the database.
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
-FAILED_LOG="${FAILED_LOG:-$HOME/backups/failed-update.log}"
+BACKUPS="${BACKUPS:-$HOME/backups}"
+FAILED_LOG="${FAILED_LOG:-$BACKUPS/failed-update.log}"
+# Copies of the database made just before an update; the newest ones are kept.
+KEEP_BEFORE_UPDATE=2
 
 new="${1:?Which version? ./update.sh <commit SHA>}"
 
@@ -18,6 +22,25 @@ new="${1:?Which version? ./update.sh <commit SHA>}"
 start() {
   sed -i "s/^APP_TAG=.*/APP_TAG=$1/" .env
   docker compose up -d --remove-orphans --wait --wait-timeout "$MAX_WAIT_SECONDS" < /dev/null
+}
+
+# A copy of the database as it is just before the new version starts, which may change it. Without it the only way
+# back would be the 03:00 backup, losing everything posted since. Fails, and so stops the update, if it can't be made.
+save_database() {
+  local file
+  file="$BACKUPS/before-update-$(date +%Y-%m-%d-%H%M%S)-${new:0:7}.sql.gz"
+  mkdir -p "$BACKUPS"
+  if ! (umask 077
+        docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
+          < /dev/null | gzip > "$file.part") \
+     || [ "$(stat -c %s "$file.part")" -lt 1000 ]; then
+    rm -f "$file.part"
+    echo "The database couldn't be saved, so the update stopped. The site keeps running." >&2
+    return 1
+  fi
+  mv "$file.part" "$file"
+  echo "Database saved in $file"
+  ls -t "$BACKUPS"/before-update-*.sql.gz | tail -n +$((KEEP_BEFORE_UPDATE + 1)) | xargs -r rm -f
 }
 
 # What runs now, whatever .env says.
@@ -33,6 +56,10 @@ APP_TAG="$new" docker compose pull app < /dev/null
 # Caddy reads its file only when told to, and keeps its settings if there is a mistake in it.
 if [ -n "$(docker compose ps -q --status running caddy)" ]; then
   docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
+fi
+# Not on the very first start, when there is no database yet.
+if [ -n "$(docker compose ps -q --status running db)" ]; then
+  save_database
 fi
 
 if ! start "$new"; then
