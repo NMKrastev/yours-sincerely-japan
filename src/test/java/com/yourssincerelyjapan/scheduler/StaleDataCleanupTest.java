@@ -33,6 +33,10 @@ class StaleDataCleanupTest {
     @Autowired private RememberMeTokenRepository rememberMeTokenRepository;
     @Autowired private EmailRepository emailRepository;
 
+    @Autowired private com.yourssincerelyjapan.service.PasswordResetService passwordResetService;
+    @Autowired private com.yourssincerelyjapan.service.AdminService adminService;
+    @Autowired private com.yourssincerelyjapan.repository.ArticleRepository articleRepository;
+
     @MockitoBean private EmailService emailService;
 
     private User saveUser(boolean enabled) {
@@ -123,5 +127,66 @@ class StaleDataCleanupTest {
         final User b = this.userRepository.findById(waiting.getId()).orElseThrow();
         assertThat(b.getPendingEmail()).isNotNull();
         assertThat(b.getPasswordResetTokenHash()).isNotNull();
+    }
+
+    /** Signed up, ignored the link, got in through "Forgot password", then an admin switched the account off. */
+    @Test
+    void aMemberWhoGotInThroughAPasswordResetIsNeverTakenForAnUnconfirmedSignUp() {
+        final User member = saveUser(false);
+        confirmationSent(member, 31);
+
+        this.passwordResetService.requestReset(member.getEmail(), "203.0.113.9");
+        final org.mockito.ArgumentCaptor<String> token = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(this.emailService).sendPasswordResetLink(
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq(member.getEmail()), token.capture());
+        this.passwordResetService.resetPassword(token.getValue(), "Reset123!x", "Reset123!x");
+        assertThat(this.confirmationRepository.findByUser(member)).isEmpty();
+
+        final com.yourssincerelyjapan.model.dto.UserDTO off = new com.yourssincerelyjapan.model.dto.UserDTO();
+        off.setId(member.getId());
+        off.setFullName("Clean User");
+        off.setEmail(member.getEmail());
+        off.setEnabled(false);
+        this.adminService.saveEditedUser(off, this.userRoleRepository.findByName(UserRoleEnum.USER).stream()
+                .map(role -> role.getId()).toList());
+
+        this.cleanup.run();
+
+        assertThat(this.userRepository.findById(member.getId())).isPresent();
+    }
+
+    @Test
+    void anAdminSwitchingAnAccountOnRemovesItsSignUpLink() {
+        final User member = saveUser(false);
+        confirmationSent(member, 2);
+        final com.yourssincerelyjapan.model.dto.UserDTO on = new com.yourssincerelyjapan.model.dto.UserDTO();
+        on.setId(member.getId());
+        on.setFullName("Clean User");
+        on.setEmail(member.getEmail());
+        on.setEnabled(true);
+
+        this.adminService.saveEditedUser(on, this.userRoleRepository.findByName(UserRoleEnum.USER).stream()
+                .map(role -> role.getId()).toList());
+
+        assertThat(this.confirmationRepository.findByUser(member)).isEmpty();
+    }
+
+    /** Second safety check, for accounts already in such a state: changed, posted or blocked means it stays. */
+    @Test
+    void aSwitchedOffAccountThatWasEverChangedPostedOrBlockedStays() {
+        final User changed = saveUser(false);
+        changed.setModifiedOn(LocalDateTime.now().minusDays(20));
+        this.userRepository.save(changed);
+        confirmationSent(changed, 31);
+        final User blocked = saveUser(false);
+        blocked.setBlockedOn(LocalDateTime.now().minusDays(20));
+        this.userRepository.save(blocked);
+        confirmationSent(blocked, 31);
+
+        this.cleanup.run();
+
+        assertThat(this.userRepository.findById(changed.getId())).isPresent();
+        assertThat(this.userRepository.findById(blocked.getId())).isPresent();
+        assertThat(this.confirmationRepository.findByUser(changed)).isEmpty();
     }
 }

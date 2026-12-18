@@ -75,15 +75,19 @@ public class StaleDataCleanup {
         int deleted = 0;
         for (Long userId : this.confirmationRepository.findUserIdsSentBefore(before)) {
             try {
-                // An admin may have switched the account on by hand: then only the old link goes.
-                final boolean enabled = Boolean.TRUE.equals(this.transaction.execute(status -> {
-                    final boolean on = this.userRepository.findById(userId).map(user -> user.isEnabled()).orElse(true);
-                    if (on) {
+                // Only a sign-up nobody ever touched: switched off, never changed (a password reset or an admin
+                // would have), nothing posted, not blocked. Anything else keeps the account; only the old link goes.
+                final boolean untouched = Boolean.TRUE.equals(this.transaction.execute(status -> {
+                    final boolean neverUsed = this.userRepository.findById(userId)
+                            .map(user -> !user.isEnabled() && user.getModifiedOn() == null && !user.isBlocked()
+                                    && !this.userRepository.hasPosted(userId))
+                            .orElse(false);
+                    if (!neverUsed) {
                         this.confirmationRepository.deleteByUserId(userId);
                     }
-                    return on;
+                    return neverUsed;
                 }));
-                if (!enabled) {
+                if (untouched) {
                     this.accountDeletionService.deleteAccount(userId);
                     deleted++;
                 }
