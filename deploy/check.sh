@@ -124,24 +124,25 @@ check_memory() {
   fi
 }
 
-# A program that ran out of memory or crashed is restarted by Docker, so the site works again and nothing else shows it.
-# The count starts again when a deploy or an update starts the program anew.
+# A program that crashed is restarted by Docker, so the site works again and nothing else shows it. Only restarts in
+# the last day are reported, so one crash isn't reported again every morning until the next deploy.
 check_restarts() {
-  local service container count killed started notes=()
+  local service container count killed started since notes=()
+  since=$(( $(date +%s) - 24 * 3600 ))
   for service in app db caddy; do
     container=$(docker compose ps -q "$service" 2>/dev/null)
     if [ -z "$container" ]; then notes+=("$service isn't running"); continue; fi
     read -r count killed started <<< "$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}} {{.State.StartedAt}}' "$container")"
-    if [ "$killed" = true ]; then
-      notes+=("$service ran out of memory and was restarted")
-    elif [ "$count" -gt 0 ]; then
-      notes+=("$service restarted $count time(s), last at ${started%%.*} UTC")
+    # Set while it runs when one of its programs (e.g. the app's WebP helper) was stopped for using too much memory.
+    if [ "$killed" = true ]; then notes+=("a program in $service ran out of memory"); fi
+    if [ "$count" -gt 0 ] && [ "$(date -d "$started" +%s 2>/dev/null || echo 0)" -ge "$since" ]; then
+      notes+=("$service restarted by itself (${count} time(s) since the last deploy), last at ${started%%.*} UTC")
     fi
   done
   if [ ${#notes[@]} -gt 0 ]; then
     problems+=("Restarts: $(IFS=';'; echo "${notes[*]}" | sed 's/;/; /g') (see: docker compose logs <name>)")
   else
-    fine+=("Restarts: none")
+    fine+=("Restarts: none in the last day")
   fi
 }
 
