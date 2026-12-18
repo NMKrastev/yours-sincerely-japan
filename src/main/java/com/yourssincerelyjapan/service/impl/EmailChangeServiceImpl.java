@@ -4,6 +4,7 @@ import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
+import com.yourssincerelyjapan.repository.EmailRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.EmailChangeService;
 import com.yourssincerelyjapan.service.EmailService;
@@ -37,16 +38,19 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     private final AttemptLimits attemptLimits;
     private final EmailService emailService;
     private final UserSignOut userSignOut;
+    private final EmailRepository emailRepository;
 
     public EmailChangeServiceImpl(UserRepository userRepository, OwnPasswordCheck ownPasswordCheck,
                                   AttemptLimits attemptLimits,
-                                  EmailService emailService, UserSignOut userSignOut) {
+                                  EmailService emailService, UserSignOut userSignOut,
+                                  EmailRepository emailRepository) {
 
         this.userRepository = userRepository;
         this.ownPasswordCheck = ownPasswordCheck;
         this.attemptLimits = attemptLimits;
         this.emailService = emailService;
         this.userSignOut = userSignOut;
+        this.emailRepository = emailRepository;
     }
 
     @Override
@@ -126,6 +130,8 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         this.userRepository.save(user);
 
         this.userSignOut.everywhere(oldEmail);
+        // Copies of emails to and from the old address: deleting the account later couldn't find them any more.
+        this.emailRepository.deleteAllFor(oldEmail);
         this.emailService.sendEmailChangedNotice(user.getFullName(), oldEmail, newEmail);
 
         LOGGER.info("User {} changed their email", user.getId());

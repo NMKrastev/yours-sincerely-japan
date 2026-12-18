@@ -14,5 +14,9 @@ public interface RememberMeTokenRepository extends JpaRepository<RememberMeToken
     @Query("DELETE FROM RememberMeToken t WHERE LOWER(t.username) = LOWER(:username)")
     int deleteByUsername(@Param("username") String username);
 
+    @Modifying
+    @Query("DELETE FROM RememberMeToken t WHERE t.lastUsed < :before")
+    int deleteUnusedSince(@Param("before") java.time.LocalDateTime before);
+
     long countByUsernameIgnoreCase(String username);
 }

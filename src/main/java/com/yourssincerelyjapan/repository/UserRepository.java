@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.repository;
 
 import com.yourssincerelyjapan.model.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -25,4 +26,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "or exists (select d.id from Dream d where d.user.id = :id) "
             + "or exists (select m.id from DreamMeToo m where m.user.id = :id) from User u where u.id = :id")
     boolean hasPosted(@Param("id") Long id);
+
+    @Modifying
+    @Query("UPDATE User u SET u.pendingEmail = NULL, u.pendingEmailToken = NULL, u.pendingEmailRequestedOn = NULL "
+            + "WHERE u.pendingEmailRequestedOn < :before")
+    int clearEmailChangesRequestedBefore(@Param("before") java.time.LocalDateTime before);
+
+    @Modifying
+    @Query("UPDATE User u SET u.passwordResetTokenHash = NULL, u.passwordResetRequestedOn = NULL "
+            + "WHERE u.passwordResetRequestedOn < :before")
+    int clearPasswordResetsRequestedBefore(@Param("before") java.time.LocalDateTime before);
 }

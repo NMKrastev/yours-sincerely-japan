@@ -98,6 +98,11 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         }
 
         this.emailRepository.deleteAllFor(user.getEmail());
+        // Also the email to the new address of a change still waiting. That address isn't confirmed as theirs, so
+        // messages received from it stay.
+        if (user.getPendingEmail() != null) {
+            this.emailRepository.deleteSentTo(user.getPendingEmail());
+        }
 
         // Ends their sessions and removes their "Keep me signed in" tokens.
         this.userSignOut.everywhere(user.getEmail());
