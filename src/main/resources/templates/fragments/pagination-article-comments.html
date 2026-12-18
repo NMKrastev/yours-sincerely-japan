@@ -19,11 +19,14 @@
                th:href="@{/articles/single-article/{id}(id=${article.id},page=${comments.getNumber() - 1})}+'#comments'"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
             <span th:unless="${comments.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
         </li>
-        <th:block th:each="pageNumber : ${#numbers.sequence(comments.getNumber() > 1 ? comments.getNumber() - 1 : 1, comments.getNumber() + 3 < comments.getTotalPages() ? comments.getNumber() + 3 : comments.getTotalPages())}">
-            <li class="page-item" th:classappend="${pageNumber == comments.getNumber() + 1} ? 'active' : ''">
-                <a class="page-link" th:href="@{/articles/single-article/{id}(id=${article.id},page=${pageNumber - 1})}+'#comments'"
-                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == comments.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
-            </li>
+        <!--/* A page number past the end (typed into the address) shows no numbers, only the arrows. */-->
+        <th:block th:if="${comments.getNumber() < comments.getTotalPages()}">
+            <th:block th:each="pageNumber : ${#numbers.sequence(comments.getNumber() > 1 ? comments.getNumber() - 1 : 1, comments.getNumber() + 3 < comments.getTotalPages() ? comments.getNumber() + 3 : comments.getTotalPages())}">
+                <li class="page-item" th:classappend="${pageNumber == comments.getNumber() + 1} ? 'active' : ''">
+                    <a class="page-link" th:href="@{/articles/single-article/{id}(id=${article.id},page=${pageNumber - 1})}+'#comments'"
+                       th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == comments.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
+                </li>
+            </th:block>
         </th:block>
         <li class="page-item" th:classappend="${comments.hasNext()} ? '' : 'disabled'">
             <a th:if="${comments.hasNext()}" class="page-link"

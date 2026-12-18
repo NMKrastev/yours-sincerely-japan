@@ -257,6 +257,11 @@ class ReplyAndNotificationFlowTest {
                 .andExpect(content().string(not(containsString("aria-label=\"Page 2\""))))
                 .andExpect(content().string(not(containsString("aria-label=\"Page 8\""))))
                 .andExpect(content().string(containsString("Last page")));
+
+        // A page number far past the end, typed into the address, shows no page numbers (it used to count down to them).
+        final String farPast = this.mockMvc.perform(get("/users/notifications").param("page", "1000000").with(as(this.writer)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(farPast).doesNotContain("aria-label=\"Page ").contains("First page");
     }
 
     @Test

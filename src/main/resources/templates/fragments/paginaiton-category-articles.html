@@ -19,11 +19,14 @@
                th:href="@{/categories/{category}(category=${categoryName}, page=${allArticlesFromCategory.getNumber() - 1})}"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
             <span th:unless="${allArticlesFromCategory.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
         </li>
-        <th:block th:each="pageNumber : ${#numbers.sequence(allArticlesFromCategory.getNumber() > 1 ? allArticlesFromCategory.getNumber() - 1 : 1, allArticlesFromCategory.getNumber() + 3 < allArticlesFromCategory.getTotalPages() ? allArticlesFromCategory.getNumber() + 3 : allArticlesFromCategory.getTotalPages())}">
-            <li class="page-item" th:classappend="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'active' : ''">
-                <a class="page-link" th:href="@{/categories/{category}(category=${categoryName}, page=${pageNumber - 1})}"
-                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
-            </li>
+        <!--/* A page number past the end (typed into the address) shows no numbers, only the arrows. */-->
+        <th:block th:if="${allArticlesFromCategory.getNumber() < allArticlesFromCategory.getTotalPages()}">
+            <th:block th:each="pageNumber : ${#numbers.sequence(allArticlesFromCategory.getNumber() > 1 ? allArticlesFromCategory.getNumber() - 1 : 1, allArticlesFromCategory.getNumber() + 3 < allArticlesFromCategory.getTotalPages() ? allArticlesFromCategory.getNumber() + 3 : allArticlesFromCategory.getTotalPages())}">
+                <li class="page-item" th:classappend="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'active' : ''">
+                    <a class="page-link" th:href="@{/categories/{category}(category=${categoryName}, page=${pageNumber - 1})}"
+                       th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == allArticlesFromCategory.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
+                </li>
+            </th:block>
         </th:block>
         <li class="page-item" th:classappend="${allArticlesFromCategory.hasNext()} ? '' : 'disabled'">
             <a th:if="${allArticlesFromCategory.hasNext()}" class="page-link"
