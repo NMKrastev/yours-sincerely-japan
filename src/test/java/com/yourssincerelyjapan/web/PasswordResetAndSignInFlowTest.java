@@ -20,8 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -343,5 +345,36 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
                         .with(csrf()).with(fromIp()))
                 .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+    }
+
+    /** The sign-in address written in ways that still reach Spring's sign-in. */
+    private static final List<String> CODED_SIGN_IN_ADDRESSES = List.of(
+            "/users/%6cogin", "/users/%6C%6F%67%69%6E", "/%75sers/login", "/users%2Dx/../login");
+
+    @Test
+    void aCodedSignInAddressStillSignsIn() throws Exception {
+        // Proves these addresses really reach the password check, so the next test means something.
+        this.mockMvc.perform(post(URI.create("/users/%6cogin")).param("email", this.owner.getEmail())
+                        .param("password", PASSWORD).with(csrf()).with(fromIp()))
+                .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void theSignInPauseCannotBeSkippedWithACodedAddress() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            signIn(this.owner.getEmail(), "Wrong123!", false);
+        }
+
+        for (String address : CODED_SIGN_IN_ADDRESSES) {
+            this.ip = "10.79.0." + NEXT_IP.getAndIncrement();
+            final MvcResult result = this.mockMvc.perform(post(URI.create(address))
+                            .param("email", this.owner.getEmail()).param("password", PASSWORD)
+                            .with(csrf()).with(fromIp()))
+                    .andReturn();
+            // Either refused by the pause, or turned away before sign-in (never signed in).
+            assertThat(result.getResponse().getRedirectedUrl()).as(address).isNotEqualTo("/");
+            assertThat(result.getRequest().getAttribute(SignInLimitFilter.TOO_MANY_ATTEMPTS) != null
+                    || result.getResponse().getStatus() >= 400).as(address).isTrue();
+        }
     }
 }
