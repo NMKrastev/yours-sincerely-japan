@@ -78,6 +78,14 @@ sudo apt update && sudo apt -y upgrade && sudo apt install -y unattended-upgrade
 
 MySQL isn't published outside Docker, so it can't be reached from the internet.
 
+Give the server 2 GB of swap, so a busy moment slows the site down instead of stopping a program. After the first deploy has copied the server files:
+
+```bash
+sudo ~/yours-sincerely-japan/swap.sh
+```
+
+Each service also has a memory ceiling in `docker-compose.yml`: the database 1 GB, the app 1.5 GB, Caddy 256 MB.
+
 ### 4. Get a hostname
 
 HTTPS needs a hostname, not a bare IP address.
