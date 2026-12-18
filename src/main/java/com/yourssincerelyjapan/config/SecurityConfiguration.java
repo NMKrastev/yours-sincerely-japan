@@ -6,6 +6,7 @@ import org.springframework.security.authentication.DisabledException;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
+import com.yourssincerelyjapan.security.AccountEmails;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.NotFoundOrSignIn;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
@@ -47,6 +48,7 @@ public class SecurityConfiguration {
                                            UserDetailsService userDetailsService,
                                            PersistentTokenRepository rememberMeTokens,
                                            AttemptLimits attemptLimits,
+                                           AccountEmails accountEmails,
                                            PathPatternRequestMatcher.Builder paths,
                                            @Qualifier("requestMappingHandlerMapping")
                                            ObjectProvider<RequestMappingHandlerMapping> pages,
@@ -55,7 +57,7 @@ public class SecurityConfiguration {
 
         return httpSecurity
                 // Too many wrong passwords: answer before the password is even checked.
-                .addFilterBefore(new SignInLimitFilter(attemptLimits, paths, "/users/login", "/users/login-error"),
+                .addFilterBefore(new SignInLimitFilter(attemptLimits, accountEmails, paths, "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
                 // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
                 .headers(headers -> headers

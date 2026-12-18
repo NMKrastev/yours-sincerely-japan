@@ -24,12 +24,14 @@ public class SignInLimitFilter extends OncePerRequestFilter {
     public static final String TOO_MANY_ATTEMPTS = "tooManyAttempts";
 
     private final AttemptLimits limits;
+    private final AccountEmails accountEmails;
     private final RequestMatcher signIn;
     private final String loginErrorUrl;
 
-    public SignInLimitFilter(AttemptLimits limits, PathPatternRequestMatcher.Builder paths, String loginUrl,
-                             String loginErrorUrl) {
+    public SignInLimitFilter(AttemptLimits limits, AccountEmails accountEmails, PathPatternRequestMatcher.Builder paths,
+                             String loginUrl, String loginErrorUrl) {
         this.limits = limits;
+        this.accountEmails = accountEmails;
         this.signIn = paths.matcher(HttpMethod.POST, loginUrl);
         this.loginErrorUrl = loginErrorUrl;
     }
@@ -39,7 +41,8 @@ public class SignInLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         if (this.signIn.matches(request)
-                && this.limits.isSignInBlocked(request.getParameter("email"), request.getRemoteAddr())) {
+                && this.limits.isSignInBlocked(this.accountEmails.limitKey(request.getParameter("email")),
+                        request.getRemoteAddr())) {
             request.setAttribute(TOO_MANY_ATTEMPTS, true);
             request.getRequestDispatcher(this.loginErrorUrl).forward(request, response);
             return;
