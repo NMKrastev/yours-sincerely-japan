@@ -10,6 +10,7 @@ import com.yourssincerelyjapan.service.EmailService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -383,5 +384,40 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(post(URI.create("/users%2Dx/../login")).param("email", this.owner.getEmail())
                         .param("password", PASSWORD).with(csrf()).with(fromIp()))
                 .andExpect(status().isBadRequest());
+    }
+
+    // ---------- Other spellings of the same email (only MySQL finds an account by them, as the live site does) ----------
+
+    /** The owner's email with its first "e" written five other ways, all of which MySQL matches to the owner. */
+    private List<String> otherSpellings() {
+        final String email = this.owner.getEmail();
+        return List.of("é", "è", "ê", "ë", "É").stream().map(letter -> email.replaceFirst("e", letter)).toList();
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SPRING_PROFILES_ACTIVE", matches = ".*mysql.*")
+    void otherSpellingsOfAnEmailShareItsSignInPause() throws Exception {
+        for (String spelling : otherSpellings()) {
+            this.ip = "10.80.0." + NEXT_IP.getAndIncrement();
+            signIn(spelling, "Wrong123!", false);
+        }
+
+        this.ip = "10.80.0." + NEXT_IP.getAndIncrement();
+        this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
+                        .with(csrf()).with(fromIp()))
+                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+        this.mockMvc.perform(post("/users/login").param("email", otherSpellings().get(0)).param("password", PASSWORD)
+                        .with(csrf()).with(fromIp()))
+                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "SPRING_PROFILES_ACTIVE", matches = ".*mysql.*")
+    void otherSpellingsOfAnEmailShareItsForgotPasswordLimit() throws Exception {
+        for (String spelling : otherSpellings()) {
+            this.ip = "10.81.0." + NEXT_IP.getAndIncrement();
+            askForLink(spelling, "/users/password/forgot?sent=true");
+        }
+        verify(this.emailService, times(3)).sendPasswordResetLink(anyString(), eq(this.owner.getEmail()), anyString());
     }
 }
