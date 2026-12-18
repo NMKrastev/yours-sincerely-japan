@@ -84,7 +84,7 @@ Give the server 2 GB of swap, so a busy moment slows the site down instead of st
 sudo ~/yours-sincerely-japan/swap.sh
 ```
 
-Each service also has a memory ceiling in `docker-compose.yml`: the database 1 GB, the app 2 GB, Caddy 256 MB.
+Each service also has a memory ceiling in `docker-compose.yml`: the database 1 GB, the app 2 GB, Caddy 512 MB.
 
 ### 4. Get a hostname
 
