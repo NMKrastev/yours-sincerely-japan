@@ -81,6 +81,7 @@ public class ArticleServiceImpl implements ArticleService {
                 .findUserByEmail(username)
                 .orElseThrow(() -> new IllegalArgumentException(String.format(USER_WITH_USERNAME_NOT_FOUND, username)));
         newArticle.setUser(articleOwner);
+        newArticle.setCreatedOn(LocalDateTime.now());
 
         final Article savedArticle = this.articleRepository.save(newArticle);
 
