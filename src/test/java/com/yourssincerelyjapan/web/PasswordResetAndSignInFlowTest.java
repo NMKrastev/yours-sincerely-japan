@@ -246,6 +246,41 @@ class PasswordResetAndSignInFlowTest {
         assertThat(reload().isEnabled()).isTrue();
     }
 
+    @Test
+    void anUnconfirmedMemberWithTheRightPasswordIsToldToConfirm() throws Exception {
+        final User user = reload();
+        user.setEnabled(false);
+        this.userRepository.save(user);
+
+        final MvcResult signIn = signIn(this.owner.getEmail(), PASSWORD, false);
+        assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
+
+        this.mockMvc.perform(forwardedAfter(signIn))
+                .andExpect(content().string(containsString("Please confirm your email address first")))
+                .andExpect(content().string(not(containsString("Incorrect email or password"))));
+    }
+
+    @Test
+    void anUnconfirmedMemberWithAWrongPasswordLearnsNothingAboutTheAccount() throws Exception {
+        final User user = reload();
+        user.setEnabled(false);
+        this.userRepository.save(user);
+
+        final MvcResult signIn = signIn(this.owner.getEmail(), "Wrong-password-1", false);
+        assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
+
+        this.mockMvc.perform(forwardedAfter(signIn))
+                .andExpect(content().string(containsString("Incorrect email or password")))
+                .andExpect(content().string(not(containsString("Please confirm your email address first"))));
+    }
+
+    /** MockMvc doesn't follow the forward to the error page, so this repeats it with the reason Spring Security left. */
+    private static org.springframework.test.web.servlet.RequestBuilder forwardedAfter(MvcResult signIn) {
+        final Object reason = signIn.getRequest().getAttribute(org.springframework.security.web.WebAttributes.AUTHENTICATION_EXCEPTION);
+        return post("/users/login-error")
+                .requestAttr(org.springframework.security.web.WebAttributes.AUTHENTICATION_EXCEPTION, reason).with(csrf());
+    }
+
     // ---------- Keep me signed in ----------
 
     @Test

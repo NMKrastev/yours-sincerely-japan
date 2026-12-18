@@ -65,6 +65,12 @@
                     </div>
                 </th:block>
 
+                <div class="alert alert-danger mt-3" role="alert" th:if="${notConfirmed}">
+                    Please confirm your email address first, with the link we sent you when you signed up.
+                    If you can't find it or it has expired,
+                    <a th:href="@{/users/password/forgot}">reset your password</a>: that confirms the address too.
+                </div>
+
                 <div class="alert alert-danger mt-3" role="alert" th:if="${blocked}">
                     This account is blocked, because something posted from it went against our
                     <a th:href="@{/house-rules}">house rules</a>. If you think this is a mistake,
