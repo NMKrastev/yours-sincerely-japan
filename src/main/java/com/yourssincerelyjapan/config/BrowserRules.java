@@ -15,8 +15,8 @@ final class BrowserRules {
             "script-src 'self' https://www.google.com/recaptcha/"
                     + " https://www.gstatic.com/recaptcha/",
             "style-src 'self'",
-            // Only the two Cyrillic fonts in tokens.css
-            "font-src 'self' https://fonts.gstatic.com",
+            // Every font comes from this site.
+            "font-src 'self'",
             // News photos come from many news sites; data: is for our icons and Bootstrap's, blob: for photos being added
             "img-src 'self' https: data: blob:",
             "connect-src 'self' https://www.google.com/recaptcha/",
