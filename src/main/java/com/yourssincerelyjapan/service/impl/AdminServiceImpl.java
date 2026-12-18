@@ -91,6 +91,11 @@ public class AdminServiceImpl implements AdminService {
             user.setEnabled(userDTO.isEnabled());
         }
 
+        // An admin's new email, or a switched-off account, must not be undone by an older link to another address.
+        if (emailChanged || (enabledChanged && !user.isEnabled())) {
+            user.cancelPendingEmailChange();
+        }
+
         if (emailChanged || rolesChanged || enabledChanged) {
             this.userSignOut.everywhere(originalEmail);
         }

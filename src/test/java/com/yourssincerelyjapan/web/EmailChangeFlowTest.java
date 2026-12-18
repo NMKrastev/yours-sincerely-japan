@@ -5,6 +5,8 @@ import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.model.enums.ReportReason;
+import com.yourssincerelyjapan.model.dto.UserDTO;
+import com.yourssincerelyjapan.service.AdminService;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.MemberBlockService;
 import com.yourssincerelyjapan.service.PasswordResetService;
@@ -20,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +56,7 @@ class EmailChangeFlowTest {
 
     @Autowired private PasswordResetService passwordResetService;
     @Autowired private MemberBlockService memberBlockService;
+    @Autowired private AdminService adminService;
 
     @MockitoBean private EmailService emailService;
 
@@ -302,6 +306,39 @@ class EmailChangeFlowTest {
 
         assertThat(reload().getPendingEmail()).isNull();
         assertLinkNoLongerWorks(token);
+    }
+
+    @Test
+    void anAdminChangingTheEmailOrSwitchingTheAccountOffCancelsAWaitingChange() throws Exception {
+        final List<Long> userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).stream()
+                .map(role -> role.getId()).toList();
+
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String first = sentToken();
+        assertThat(this.adminService.saveEditedUser(adminEdit(this.owner.getEmail(), false), userRole)).isTrue();
+        assertThat(reload().getPendingEmail()).isNull();
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", first))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+
+        // Back on, then a new request, then the admin corrects the email.
+        assertThat(this.adminService.saveEditedUser(adminEdit(this.owner.getEmail(), true), userRole)).isTrue();
+        final String corrected = "fixed-" + UUID.randomUUID() + "@test.bg";
+        org.mockito.Mockito.clearInvocations(this.emailService);
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        final String second = sentToken();
+        assertThat(this.adminService.saveEditedUser(adminEdit(corrected, true), userRole)).isTrue();
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", second))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        assertThat(reload().getEmail()).isEqualTo(corrected);
+    }
+
+    private UserDTO adminEdit(String email, boolean enabled) {
+        final UserDTO edit = new UserDTO();
+        edit.setId(this.owner.getId());
+        edit.setFullName("Change User");
+        edit.setEmail(email);
+        edit.setEnabled(enabled);
+        return edit;
     }
 
     private void assertLinkNoLongerWorks(String token) throws Exception {
