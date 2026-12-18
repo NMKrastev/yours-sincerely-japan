@@ -1,25 +1,30 @@
 package com.yourssincerelyjapan.utils;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
 class StringToLocalDateTimeMapperTest {
 
-    @Autowired
-    private StringToLocalDateTimeMapper stringToLocalDateTimeMapper;
+    private final StringToLocalDateTimeMapper mapper = new StringToLocalDateTimeMapper();
 
     @Test
-    void convertToLocalDateTime() {
-        String dateTimeString = "2023-01-01 12:34:56";
-        LocalDateTime convertedDateTime = stringToLocalDateTimeMapper.convertToLocalDateTime(dateTimeString);
+    void newsTimesInUtcAreMovedToTheServersTimeZone() {
+        final LocalDateTime expected = LocalDateTime.of(2023, 1, 1, 12, 34, 56)
+                .atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
 
-        assertNotNull(convertedDateTime);
-        assertEquals(dateTimeString, convertedDateTime.toString().replace("T", " "));
+        assertThat(this.mapper.convertToLocalDateTime("2023-01-01 12:34:56")).isEqualTo(expected);
+    }
+
+    @Test
+    void aMissingOrOddDateGivesNothingInsteadOfAnError() {
+        assertThat(this.mapper.convertToLocalDateTime(null)).isNull();
+        assertThat(this.mapper.convertToLocalDateTime("  ")).isNull();
+        assertThat(this.mapper.convertToLocalDateTime("2023-01-01")).isNull();
+        assertThat(this.mapper.convertToLocalDateTime("yesterday")).isNull();
     }
 }
