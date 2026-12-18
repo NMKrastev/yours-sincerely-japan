@@ -18,8 +18,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -75,7 +75,10 @@ public class ArticleController {
                                        @SessionAttribute(value = "commentId", required = false) Long commentId,
                                        HttpServletRequest request,
                                        @AuthenticationPrincipal UserDetails principal,
-                                       @PageableDefault(size = CommentService.COMMENTS_PER_PAGE) Pageable pageable) {
+                                       @RequestParam(value = "page", defaultValue = "0") int page) {
+
+        // Only a page number from the address: a "sort" or "size" from a visitor could cause an error page.
+        final Pageable pageable = PageRequest.of(Math.max(page, 0), CommentService.COMMENTS_PER_PAGE);
 
         // Only an existing session: asking Spring for an HttpSession parameter would create one for every visitor.
         // The flags below can only be true when a session exists.
