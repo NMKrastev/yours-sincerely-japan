@@ -15,8 +15,9 @@ import java.io.IOException;
  * Stops a sign-in before the password is checked when the email or the IP address has had too many wrong
  * passwords recently, and shows the sign-in page with a "try again later" message instead.
  * <p>
- * It recognises the sign-in address with the same kind of matcher Spring's own sign-in uses, so an address
- * written another way (such as {@code /users/%6cogin}) can't reach the password check without passing here.
+ * It recognises the sign-in address with the same matcher builder Spring's own sign-in uses, so an address
+ * written another way (such as {@code /users/%6cogin}) can't reach the password check without passing here,
+ * and a later change to how addresses are matched changes both together.
  */
 public class SignInLimitFilter extends OncePerRequestFilter {
 
@@ -26,9 +27,10 @@ public class SignInLimitFilter extends OncePerRequestFilter {
     private final RequestMatcher signIn;
     private final String loginErrorUrl;
 
-    public SignInLimitFilter(AttemptLimits limits, String loginUrl, String loginErrorUrl) {
+    public SignInLimitFilter(AttemptLimits limits, PathPatternRequestMatcher.Builder paths, String loginUrl,
+                             String loginErrorUrl) {
         this.limits = limits;
-        this.signIn = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, loginUrl);
+        this.signIn = paths.matcher(HttpMethod.POST, loginUrl);
         this.loginErrorUrl = loginErrorUrl;
     }
 

@@ -28,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
@@ -46,6 +47,7 @@ public class SecurityConfiguration {
                                            UserDetailsService userDetailsService,
                                            PersistentTokenRepository rememberMeTokens,
                                            AttemptLimits attemptLimits,
+                                           PathPatternRequestMatcher.Builder paths,
                                            @Qualifier("requestMappingHandlerMapping")
                                            ObjectProvider<RequestMappingHandlerMapping> pages,
                                            @Value("${yours.sincerely.japan.remember-me.key:#{T(java.util.UUID).randomUUID().toString()}}")
@@ -53,7 +55,7 @@ public class SecurityConfiguration {
 
         return httpSecurity
                 // Too many wrong passwords: answer before the password is even checked.
-                .addFilterBefore(new SignInLimitFilter(attemptLimits, "/users/login", "/users/login-error"),
+                .addFilterBefore(new SignInLimitFilter(attemptLimits, paths, "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
                 // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
                 .headers(headers -> headers

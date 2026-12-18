@@ -349,14 +349,16 @@ class PasswordResetAndSignInFlowTest {
 
     /** The sign-in address written in ways that still reach Spring's sign-in. */
     private static final List<String> CODED_SIGN_IN_ADDRESSES = List.of(
-            "/users/%6cogin", "/users/%6C%6F%67%69%6E", "/%75sers/login", "/users%2Dx/../login");
+            "/users/%6cogin", "/users/%6C%6F%67%69%6E", "/%75sers/login");
 
     @Test
-    void aCodedSignInAddressStillSignsIn() throws Exception {
+    void codedSignInAddressesStillSignIn() throws Exception {
         // Proves these addresses really reach the password check, so the next test means something.
-        this.mockMvc.perform(post(URI.create("/users/%6cogin")).param("email", this.owner.getEmail())
-                        .param("password", PASSWORD).with(csrf()).with(fromIp()))
-                .andExpect(redirectedUrl("/"));
+        for (String address : CODED_SIGN_IN_ADDRESSES) {
+            this.mockMvc.perform(post(URI.create(address)).param("email", this.owner.getEmail())
+                            .param("password", PASSWORD).with(csrf()).with(fromIp()))
+                    .andExpect(redirectedUrl("/"));
+        }
     }
 
     @Test
@@ -366,15 +368,20 @@ class PasswordResetAndSignInFlowTest {
         }
 
         for (String address : CODED_SIGN_IN_ADDRESSES) {
+            // A new connection each time, so it is the limit on the email that holds.
             this.ip = "10.79.0." + NEXT_IP.getAndIncrement();
-            final MvcResult result = this.mockMvc.perform(post(URI.create(address))
+            this.mockMvc.perform(post(URI.create(address))
                             .param("email", this.owner.getEmail()).param("password", PASSWORD)
                             .with(csrf()).with(fromIp()))
-                    .andReturn();
-            // Either refused by the pause, or turned away before sign-in (never signed in).
-            assertThat(result.getResponse().getRedirectedUrl()).as(address).isNotEqualTo("/");
-            assertThat(result.getRequest().getAttribute(SignInLimitFilter.TOO_MANY_ATTEMPTS) != null
-                    || result.getResponse().getStatus() >= 400).as(address).isTrue();
+                    .andExpect(forwardedUrl("/users/login-error"))
+                    .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
         }
+    }
+
+    @Test
+    void anAddressWithDotsIsTurnedAwayBeforeSignIn() throws Exception {
+        this.mockMvc.perform(post(URI.create("/users%2Dx/../login")).param("email", this.owner.getEmail())
+                        .param("password", PASSWORD).with(csrf()).with(fromIp()))
+                .andExpect(status().isBadRequest());
     }
 }
