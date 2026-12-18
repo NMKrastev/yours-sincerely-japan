@@ -29,6 +29,8 @@
     <link rel="alternate" type="application/rss+xml" title="Yours sincerely, Japan: new stories" th:href="@{/feed.xml}"/>
     <th:block th:replace="~{fragments/styles.html :: styles}"></th:block>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+    <!--/* While somebody writes, keeps the sign-in and the forms' security code from running out. */-->
+    <script defer th:src="@{/js/keepWriting.js}"></script>
     <!--/* Made from favicon/logo.svg. The addresses carry a fingerprint of each file, so a new logo reaches browsers at once. */-->
     <link rel="apple-touch-icon" sizes="180x180" th:href="@{/favicon/apple-touch-icon.png}">
     <!--/* The large one is for search engines: Google asks for more than 48 pixels. */-->

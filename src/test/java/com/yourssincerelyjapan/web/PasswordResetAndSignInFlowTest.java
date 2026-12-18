@@ -298,6 +298,45 @@ class PasswordResetAndSignInFlowTest {
                 .andExpect(status().isOk());
     }
 
+    // ---------- Writing for a long time ----------
+
+    @Test
+    void aVisitorWithoutASessionGetsAFreshSecurityCodeThatIsNotKept() throws Exception {
+        this.mockMvc.perform(get("/session/keep"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Cache-Control", containsString("no-store")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.signedIn").value(false))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void afterTheSessionRanOutTheFreshCodeLetsARememberedMemberSendTheForm() throws Exception {
+        final Cookie cookie = signIn(this.owner.getEmail(), PASSWORD, true).getResponse().getCookie("remember-me");
+
+        // The old session is gone (30 minutes passed); the page asks for a fresh code with only the cookie.
+        final MvcResult fresh = this.mockMvc.perform(get("/session/keep").cookie(cookie))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.signedIn").value(true))
+                .andReturn();
+        final String token = com.jayway.jsonpath.JsonPath.read(fresh.getResponse().getContentAsString(), "$.token");
+        final org.springframework.mock.web.MockHttpSession session =
+                (org.springframework.mock.web.MockHttpSession) fresh.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+
+        // A form sent with an out-of-date code is refused, as before...
+        this.mockMvc.perform(post("/users/logout").session(session).param("_csrf", "out-of-date"))
+                .andExpect(status().isForbidden());
+        // ...and with the fresh one it goes through.
+        this.mockMvc.perform(post("/users/logout").session(session).param("_csrf", token))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void everyPageLoadsTheScriptThatKeepsLongWritingSafe() throws Exception {
+        this.mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("/js/keepWriting")));
+    }
+
     @Test
     void withoutTheBoxTickedNothingIsRemembered() throws Exception {
         final MvcResult result = signIn(this.owner.getEmail(), PASSWORD, false);
