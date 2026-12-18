@@ -266,4 +266,19 @@ tar cf - -C ~/restore/media . | docker compose exec -T app tar xf - -C /data/med
 
 Then delete `~/restore`: it holds everyone's data unencrypted.
 
+### Going back after a bad update
+
+Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest five are kept). If a new version damaged the database, put that copy back and start the version before it. Pick the copy made by the bad version's deploy: the version in its name is the bad one. This **replaces** the current database, so anything posted after the update is lost:
+
+```bash
+cd ~/yours-sincerely-japan
+ls -t ~/backups/before-update-*.sql.gz
+docker compose stop app
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE yours_sincerely_japan; CREATE DATABASE yours_sincerely_japan"'
+gunzip -c ~/backups/before-update-<date>-<version>.sql.gz | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan'
+./update.sh <the version before, the full commit SHA>
+```
+
+The database is emptied first, so tables the bad version added don't stay behind. The app's database account keeps its rights.
+
 The copies don't include `.env`. Keep its values in your password manager too.
