@@ -46,6 +46,25 @@ class WholePagesTest {
                 .loadProperties(new FileSystemResource("src/main/resources/application.properties"))
                 .getProperty(SETTING, "true");
         registry.add(SETTING, () -> value);
+        final String tracking = PropertiesLoaderUtils
+                .loadProperties(new FileSystemResource("src/main/resources/application.properties"))
+                .getProperty(TRACKING, "");
+        if (!tracking.isBlank()) {
+            registry.add(TRACKING, () -> tracking);
+        }
+    }
+
+    private static final String TRACKING = "server.servlet.session.tracking-modes";
+
+    /** A first-time visitor on a missing page gets its styles: no link may carry the session in its address. */
+    @Test
+    void errorPagesKeepTheSessionOutOfTheirLinks() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/no-such-page"))
+                        .header("Accept", "text/html").build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).contains("Return to sender", "/css/base").doesNotContain("jsessionid");
     }
 
     @Test
