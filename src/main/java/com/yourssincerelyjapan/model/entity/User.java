@@ -62,6 +62,7 @@ public class User extends BaseEntity {
     @Column(name = "pending_email")
     private String pendingEmail;
 
+    /** SHA-256 hash of the secret in the link sent to the new address; the secret itself is only in the email. */
     @Column(name = "pending_email_token", length = 64, unique = true)
     private String pendingEmailToken;
 
@@ -96,4 +97,13 @@ public class User extends BaseEntity {
         return this.blockedOn != null;
     }
 
+    /**
+     * Forgets a waiting change of email address, so its link stops working. Called when the password changes or is
+     * reset and when the member is blocked: someone who knew the old password must not take the account that way.
+     */
+    public void cancelPendingEmailChange() {
+        this.pendingEmail = null;
+        this.pendingEmailToken = null;
+        this.pendingEmailRequestedOn = null;
+    }
 }

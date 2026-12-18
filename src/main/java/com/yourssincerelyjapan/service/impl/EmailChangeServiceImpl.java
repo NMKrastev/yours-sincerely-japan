@@ -17,8 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.regex.Pattern;
+
+import com.yourssincerelyjapan.utils.SecretTokens;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.EMAIL_REGEX;
 
@@ -79,14 +80,17 @@ public class EmailChangeServiceImpl implements EmailChangeService {
             return EmailChangeStatus.TOO_MANY_LINKS;
         }
 
-        final String token = UUID.randomUUID().toString();
+        final String token = SecretTokens.newToken();
 
         user.setPendingEmail(email);
-        user.setPendingEmailToken(token);
+        // Only the hash: a copy of the database can't be used to open the link.
+        user.setPendingEmailToken(SecretTokens.hash(token));
         user.setPendingEmailRequestedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
         this.emailService.sendEmailChangeConfirmation(user.getFullName(), email, token);
+        // The account's own inbox hears of it too, so the owner can stop it by changing the password.
+        this.emailService.sendEmailChangeRequestedNotice(user.getFullName(), user.getEmail(), email);
 
         return EmailChangeStatus.SENT;
     }
@@ -95,9 +99,9 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     @Transactional
     public EmailChangeStatus confirmChange(String token) {
 
-        final Optional<User> found = token == null || token.isBlank()
+        final Optional<User> found = token == null || token.isBlank() || token.length() > 100
                 ? Optional.empty()
-                : this.userRepository.findByPendingEmailToken(token);
+                : this.userRepository.findByPendingEmailToken(SecretTokens.hash(token));
 
         if (found.isEmpty()) {
             return EmailChangeStatus.LINK_INVALID;
@@ -110,9 +114,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
                 || user.getPendingEmailRequestedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now());
         final boolean taken = !expired && this.userRepository.findByEmailIgnoreCase(newEmail).isPresent();
 
-        user.setPendingEmail(null);
-        user.setPendingEmailToken(null);
-        user.setPendingEmailRequestedOn(null);
+        user.cancelPendingEmailChange();
 
         if (expired || taken) {
             this.userRepository.save(user);

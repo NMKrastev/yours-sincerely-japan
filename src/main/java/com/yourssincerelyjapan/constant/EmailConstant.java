@@ -29,6 +29,14 @@ public enum EmailConstant {
     public static final String FOOTER_EMAIL_CHANGE = "You received this email because someone asked to use this address "
             + "for an account at %s. If that wasn't you, ignore it and nothing will change.";
 
+    public static final String SUBJECT_EMAIL_CHANGE_REQUESTED = "Someone asked to change your email address";
+    public static final String PREHEADER_EMAIL_CHANGE_REQUESTED = "If it wasn't you, change your password now.";
+    public static final String TEXT_EMAIL_CHANGE_REQUESTED = "Someone signed in to your %s account asked to change "
+            + "its email address to %s. The change happens only once the link sent there is opened.";
+    public static final String TEXT_EMAIL_CHANGE_REQUESTED_NOT_YOU = "If it was you, there is nothing to do here. "
+            + "If it wasn't, change your password now: that cancels the change and signs everyone else out.";
+    public static final String BUTTON_CHANGE_PASSWORD = "Change my password";
+
     public static final String SUBJECT_EMAIL_CHANGED = "Your email address was changed";
     public static final String PREHEADER_EMAIL_CHANGED = "Your account now uses a different email address.";
     public static final String TEXT_EMAIL_CHANGED = "The email address of your %s account was changed to %s. "
