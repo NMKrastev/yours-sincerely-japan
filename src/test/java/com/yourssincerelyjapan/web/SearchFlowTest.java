@@ -54,7 +54,7 @@ class SearchFlowTest {
         return this.articleRepository.save(story);
     }
 
-    /** The test database may start without categories. */
+    /** data.sql loads the categories (see TestDataTest); this only covers a test database without them. */
     private Category category(CategoryEnum name) {
         return this.categoryRepository.findAll().stream().filter(category -> category.getName() == name).findFirst()
                 .orElseGet(() -> {

@@ -51,7 +51,7 @@ class UserRegistrationControllerTest {
                 .param("confirmPassword", PASSWORD)
                 .param("g-recaptcha-response", "token")
                 .with(request -> {
-                    // Each test signs up from its own address, so the sign-up limit of one doesn't affect another.
+                    // Each test signs up from its own address, so one test's sign-ups don't count toward another's limit.
                     request.setRemoteAddr("10.88.0." + (email.hashCode() & 0xff));
                     return request;
                 })

@@ -797,7 +797,7 @@ class PageRenderingTest {
         return article;
     }
 
-    /** The test database's data.sql doesn't load on HSQLDB, so create the category when it's missing. */
+    /** data.sql loads the categories (see TestDataTest); this only covers a test database without them. */
     private Category category(CategoryEnum name) {
         final Category existing = this.categoryRepository.findByName(name);
         if (existing != null) {
