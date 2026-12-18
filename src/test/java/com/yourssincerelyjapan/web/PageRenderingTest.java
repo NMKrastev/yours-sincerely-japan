@@ -101,6 +101,17 @@ class PageRenderingTest {
     }
 
     @Test
+    void privacyPolicySaysWhatEuLawAsksFor() throws Exception {
+        mockMvc.perform(get("/privacy-policy"))
+                .andExpect(content().string(containsString("Who runs this site")))
+                .andExpect(content().string(containsString("Why we may use it")))
+                .andExpect(content().string(containsString("How long we keep it")))
+                .andExpect(content().string(containsString("at least 16")))
+                .andExpect(content().string(containsString("https://www.cpdp.bg")))
+                .andExpect(content().string(containsString("Gmail")));
+    }
+
+    @Test
     void footerShowsTheCurrentYear() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString(
