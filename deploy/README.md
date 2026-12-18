@@ -180,7 +180,7 @@ Posted stories move to `story-queue/posted`, without their photos: the site keep
 
 Two checks, because the server can't tell you that it is down itself.
 
-**1. The server checks itself** every morning at 06:30 (the server's clock is UTC) with `check.sh`, which the deploy installs: backups, off-server copies, disk space, HTTPS certificate, that the site and its database answer, prepared stories (when 8 or fewer are left, or one couldn't be posted), and errors in the app's log over the last day. It emails the site's contact inbox if something is wrong, and on Mondays also when all is well. **No email on a Monday means the check itself needs a look.**
+**1. The server checks itself** every morning at 06:30 (the server's clock is UTC) with `check.sh`, which the deploy installs: backups, off-server copies, disk space, memory and swap, the HTTPS certificates of both addresses, that the site and its database answer, whether a program ran out of memory or was restarted, whether security updates wait for a server restart, prepared stories (when 8 or fewer are left, or one couldn't be posted), and errors in the app's log over the last day. It emails the site's contact inbox if something is wrong, and on Mondays also when all is well. **No email on a Monday means the check itself needs a look.**
 
 ```bash
 cd ~/yours-sincerely-japan && ./check.sh email

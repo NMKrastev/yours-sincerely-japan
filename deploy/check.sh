@@ -1,6 +1,6 @@
 #!/bin/bash
-# Looks after the server: backups, off-server copies, disk space, HTTPS certificate, the site's health,
-# the prepared stories and errors in the app's log.
+# Looks after the server: backups, off-server copies, disk space, memory, HTTPS certificates, the site's health,
+# restarts of the site's programs, a waiting server restart, the prepared stories and errors in the app's log.
 #
 #   ./check.sh          email the site's inbox if something is wrong (cron runs this every morning);
 #                       on Mondays also when all is well, so silence never hides a broken check
@@ -16,6 +16,9 @@ BACKUPS="${BACKUPS:-$HOME/backups}"
 ENV_FILE="${ENV_FILE:-.env}"
 MAX_AGE_HOURS=26
 MAX_DISK_PERCENT=85
+# Memory still free for programs, and how much of the swap is in use.
+MIN_FREE_MEMORY_PERCENT=15
+MAX_SWAP_PERCENT=50
 MIN_CERTIFICATE_DAYS=14
 # Two are posted a day, so this is four days to write more.
 MIN_STORIES=8
@@ -47,7 +50,7 @@ check_age() {
 newest() { ls -t "$BACKUPS"/$1 2>/dev/null | head -1; }
 
 check_everything() {
-  local database used domain end days health
+  local database used domain health
 
   database=$(newest 'yours-sincerely-japan-*.sql.gz')
   check_age "Database backup" "$database"
@@ -63,26 +66,94 @@ check_everything() {
   used=$(df --output=pcent / | tail -1 | tr -dc '0-9')
   if [ "$used" -gt "$MAX_DISK_PERCENT" ]; then problems+=("Disk: $used% full"); else fine+=("Disk: $used% full"); fi
 
+  check_memory
+
   domain=$(setting SITE_DOMAIN)
-  end=$(echo | timeout 20 openssl s_client -servername "$domain" -connect "$domain:443" 2>/dev/null \
-    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
-  if [ -z "$end" ]; then
-    problems+=("HTTPS certificate: couldn't be read from $domain")
-  else
-    days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
-    if [ "$days" -lt "$MIN_CERTIFICATE_DAYS" ]; then
-      problems+=("HTTPS certificate: $days days left; Caddy should have renewed it")
-    else
-      fine+=("HTTPS certificate: $days days left")
-    fi
-  fi
+  # www.<domain> has a certificate of its own, renewed separately.
+  check_certificate "$domain"
+  check_certificate "www.$domain"
 
   health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
   if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
 
+  check_restarts
+  check_reboot
   check_services
   check_stories
   check_errors
+}
+
+# check_certificate <host>
+check_certificate() {
+  local end days
+  end=$(echo | timeout 20 openssl s_client -servername "$1" -connect "$1:443" 2>/dev/null \
+    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+  if [ -z "$end" ]; then
+    problems+=("HTTPS certificate of $1: couldn't be read")
+    return
+  fi
+  days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+  if [ "$days" -lt "$MIN_CERTIFICATE_DAYS" ]; then
+    problems+=("HTTPS certificate of $1: $days days left; Caddy should have renewed it")
+  else
+    fine+=("HTTPS certificate of $1: $days days left")
+  fi
+}
+
+# Memory free for programs right now, and the swap. Much swap in use means the server is short of memory.
+check_memory() {
+  local total available swap_total swap_free free_percent swap_percent
+  read -r total available swap_total swap_free <<< "$(awk '
+    /^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} /^SwapTotal:/ {st=$2} /^SwapFree:/ {sf=$2}
+    END {print t, a, st, sf}' /proc/meminfo)"
+  free_percent=$(( available * 100 / total ))
+  if [ "$free_percent" -lt "$MIN_FREE_MEMORY_PERCENT" ]; then
+    problems+=("Memory: only $free_percent% free")
+  else
+    fine+=("Memory: $free_percent% free")
+  fi
+  if [ "$swap_total" -eq 0 ]; then
+    problems+=("Swap: none (sudo ./swap.sh adds it)")
+    return
+  fi
+  swap_percent=$(( (swap_total - swap_free) * 100 / swap_total ))
+  if [ "$swap_percent" -gt "$MAX_SWAP_PERCENT" ]; then
+    problems+=("Swap: $swap_percent% in use, the server is short of memory")
+  else
+    fine+=("Swap: $swap_percent% in use")
+  fi
+}
+
+# A program that ran out of memory or crashed is restarted by Docker, so the site works again and nothing else shows it.
+# The count starts again when a deploy or an update starts the program anew.
+check_restarts() {
+  local service container count killed started notes=()
+  for service in app db caddy; do
+    container=$(docker compose ps -q "$service" 2>/dev/null)
+    if [ -z "$container" ]; then notes+=("$service isn't running"); continue; fi
+    read -r count killed started <<< "$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}} {{.State.StartedAt}}' "$container")"
+    if [ "$killed" = true ]; then
+      notes+=("$service ran out of memory and was restarted")
+    elif [ "$count" -gt 0 ]; then
+      notes+=("$service restarted $count time(s), last at ${started%%.*} UTC")
+    fi
+  done
+  if [ ${#notes[@]} -gt 0 ]; then
+    problems+=("Restarts: $(IFS=';'; echo "${notes[*]}" | sed 's/;/; /g') (see: docker compose logs <name>)")
+  else
+    fine+=("Restarts: none")
+  fi
+}
+
+# Security updates install by themselves, but some (e.g. a new Linux kernel) only work after the server restarts.
+check_reboot() {
+  local packages
+  if [ -f /var/run/reboot-required ]; then
+    packages=$(sort -u /var/run/reboot-required.pkgs 2>/dev/null | head -5 | paste -sd, - | sed 's/,/, /g')
+    problems+=("Server restart: needed to finish security updates${packages:+ ($packages)}. Restart it outside the story times: sudo reboot")
+  else
+    fine+=("Server restart: not needed")
+  fi
 }
 
 # The monthly update of MySQL and Caddy. Before the first one there is nothing to report.
