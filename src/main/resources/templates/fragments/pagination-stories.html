@@ -8,7 +8,8 @@
 
 <!--/* Pass: stories (a Page), path (the list's address). */-->
 <nav class="mt-5" aria-label="Pages" th:fragment="pagination-stories(stories, path)">
-    <ul class="pagination justify-content-center">
+    <!--/* At most five page numbers, around this one, so they fit a phone; the arrows reach the first and last pages. */-->
+    <ul class="pagination justify-content-center flex-wrap">
         <li class="page-item" th:classappend="${stories.isFirst()} ? 'disabled' : ''">
             <a th:unless="${stories.isFirst()}" class="page-link"
                th:href="@{${path}(page=0)}"><i class="fa-solid fa-angles-left" aria-hidden="true"></i><span class="visually-hidden">First page</span></a>
@@ -19,11 +20,14 @@
                th:href="@{${path}(page=${stories.getNumber() - 1})}"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></a>
             <span th:unless="${stories.hasPrevious()}" class="page-link" aria-disabled="true"><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span class="visually-hidden">Previous page</span></span>
         </li>
-        <th:block th:each="pageNumber : ${#numbers.sequence(1, stories.getTotalPages())}">
-            <li class="page-item" th:classappend="${pageNumber == stories.getNumber() + 1} ? 'active' : ''">
-                <a class="page-link" th:href="@{${path}(page=${pageNumber - 1})}"
-                   th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == stories.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
-            </li>
+        <!--/* A page number past the end (typed into the address) shows no numbers, only the arrows. */-->
+        <th:block th:if="${stories.getNumber() < stories.getTotalPages()}">
+            <th:block th:each="pageNumber : ${#numbers.sequence(stories.getNumber() > 1 ? stories.getNumber() - 1 : 1, stories.getNumber() + 3 < stories.getTotalPages() ? stories.getNumber() + 3 : stories.getTotalPages())}">
+                <li class="page-item" th:classappend="${pageNumber == stories.getNumber() + 1} ? 'active' : ''">
+                    <a class="page-link" th:href="@{${path}(page=${pageNumber - 1})}"
+                       th:aria-label="|Page ${pageNumber}|" th:aria-current="${pageNumber == stories.getNumber() + 1} ? 'page'" th:text="${pageNumber}"></a>
+                </li>
+            </th:block>
         </th:block>
         <li class="page-item" th:classappend="${stories.hasNext()} ? '' : 'disabled'">
             <a th:if="${stories.hasNext()}" class="page-link"

@@ -182,6 +182,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean updateFullName(UserDetails principal, String fullName) {
 
+        fullName = fullName == null ? null : fullName.strip();
         if (fullName == null || fullName.isBlank() || fullName.length() > 30) {
             return false;
         }

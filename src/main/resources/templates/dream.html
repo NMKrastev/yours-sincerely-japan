@@ -21,7 +21,7 @@
             <img class="dream-photo" th:if="${dream.pictureId() != null}" th:alt="|Photo with ${dream.writer()}'s dream|"
                  th:src="@{/media/articles/{id}(id=${dream.pictureId()})}"/>
             <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
-            <div th:replace="~{fragments/dream.html :: me-too(${dream}, true)}"></div>
+            <div th:replace="~{fragments/dream.html :: me-too(${dream}, ${allNames})}"></div>
             <p><a th:href="@{/members/{id}(id=${dream.writerId()})}" th:text="|More from ${dream.writer()}|"></a></p>
             <p sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> or
                 <a th:href="@{/users/registration}">join</a> to say &ldquo;Me too&rdquo;.</p>

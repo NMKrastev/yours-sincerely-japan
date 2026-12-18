@@ -47,12 +47,16 @@ public class DreamController {
     }
 
     @GetMapping("/{id}")
-    public ModelAndView dream(@PathVariable("id") Long id, @AuthenticationPrincipal UserDetails principal) {
+    public ModelAndView dream(@PathVariable("id") Long id,
+                              @RequestParam(value = "names", required = false) String names,
+                              @AuthenticationPrincipal UserDetails principal) {
 
         final DreamDTO dream = this.dreamService.findDream(id, principal);
 
         return new ModelAndView("dream", "dream", dream)
-                .addObject("ownStories", dream.mine() ? this.dreamService.findOwnStories(principal) : List.of());
+                .addObject("ownStories", dream.mine() ? this.dreamService.findOwnStories(principal) : List.of())
+                // "few" after "Me too" on a list: the card there names only a few members.
+                .addObject("allNames", !"few".equals(names));
     }
 
     @GetMapping("/new")
@@ -95,6 +99,7 @@ public class DreamController {
 
     @PostMapping("/{id}/me-too")
     public ModelAndView meToo(@PathVariable("id") Long id, @RequestParam("on") boolean on,
+                              @RequestParam(value = "names", required = false) String names,
                               @AuthenticationPrincipal UserDetails principal) {
 
         try {
@@ -103,7 +108,8 @@ public class DreamController {
             // A double click: the other request has just added it.
         }
 
-        return toDream(id);
+        // From a list, the dream's page answers with the card's short list of names, which the list swaps in.
+        return "few".equals(names) ? new ModelAndView(String.format("redirect:/dreams/%d?names=few", id)) : toDream(id);
     }
 
     @PostMapping("/{id}/came-true")
