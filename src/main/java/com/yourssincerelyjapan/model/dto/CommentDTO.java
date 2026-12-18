@@ -17,8 +17,6 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.FIELD_MUST_N
 @AllArgsConstructor
 public class CommentDTO {
 
-    private Long id;
-
     @NotBlank(message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = COMMENT_LENGTH)
     private String commentContent;
