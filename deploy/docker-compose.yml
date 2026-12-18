@@ -65,8 +65,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # The app's Java takes 75% of this (Dockerfile); the WebP helper takes up to 128 MB more.
-    mem_limit: 1536m
+    # The app's Java heap may take 75% of this (Dockerfile); the rest is for Java itself and the WebP helper (about 200 MB).
+    mem_limit: 2g
     # "healthy" once the app answers and reaches the database; shown by docker compose ps.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health"]

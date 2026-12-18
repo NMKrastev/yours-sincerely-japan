@@ -16,14 +16,15 @@ if ! swapon --show=NAME --noheadings | grep -qx "$FILE"; then
   if [ ! -f "$FILE" ]; then
     # fallocate is quick; dd works on every file system.
     fallocate -l "${SIZE_MB}M" "$FILE" 2>/dev/null || dd if=/dev/zero of="$FILE" bs=1M count="$SIZE_MB" status=none
-    chmod 600 "$FILE"
-    mkswap "$FILE" > /dev/null
   fi
+  chmod 600 "$FILE"
+  # Also when an earlier run stopped halfway: the file isn't in use, so it can be prepared again.
+  mkswap "$FILE" > /dev/null
   swapon "$FILE"
 fi
 
 # Still there after a restart of the server.
-grep -q "^$FILE " /etc/fstab || echo "$FILE none swap sw 0 0" >> /etc/fstab
+grep -qE "^$FILE[[:space:]]" /etc/fstab || echo "$FILE none swap sw 0 0" >> /etc/fstab
 
 echo 'vm.swappiness = 10' > /etc/sysctl.d/99-yours-sincerely-japan-swap.conf
 sysctl -q -p /etc/sysctl.d/99-yours-sincerely-japan-swap.conf
