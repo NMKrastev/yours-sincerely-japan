@@ -12,7 +12,7 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 public class NotificationController {
 
-    private static final int NOTIFICATIONS_PER_PAGE = 20;
+    static final int NOTIFICATIONS_PER_PAGE = 20;
 
     private final NotificationService notificationService;
 

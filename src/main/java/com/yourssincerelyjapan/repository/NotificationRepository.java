@@ -28,8 +28,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     long countUnread(@Param("email") String email);
 
     @Modifying
-    @Query("update Notification n set n.readOn = :now where n.readOn is null and n.user.id = :userId")
-    void markAllRead(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+    @Query("update Notification n set n.readOn = :now where n.readOn is null and n.user.id = :userId and n.id in :ids")
+    void markRead(@Param("userId") Long userId, @Param("ids") List<Long> ids, @Param("now") LocalDateTime now);
 
     List<Notification> findByUser_IdOrderByCreatedOnDesc(Long userId);
 

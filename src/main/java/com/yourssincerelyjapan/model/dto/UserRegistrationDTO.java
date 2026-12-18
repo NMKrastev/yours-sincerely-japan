@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.validation.FieldMatch;
 import com.yourssincerelyjapan.validation.UniqueUserEmail;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -21,9 +22,14 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 @FieldMatch(first = "password", second = "confirmPassword", message = PASSWORD_DOES_NOT_MATCH)
 public class UserRegistrationDTO {
 
-    @NotEmpty(message = MANDATORY_FIELD)
+    @NotBlank(message = MANDATORY_FIELD)
     @Size(min = 1, max = 30, message = FULL_NAME_LENGTH)
     private String fullName;
+
+    /** Spaces around the name are dropped, so a name of only spaces counts as empty. */
+    public void setFullName(String fullName) {
+        this.fullName = fullName == null ? null : fullName.strip();
+    }
 
     @NotEmpty(message = MANDATORY_FIELD)
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)

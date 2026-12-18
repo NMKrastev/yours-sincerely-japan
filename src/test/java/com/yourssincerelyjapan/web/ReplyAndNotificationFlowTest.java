@@ -232,6 +232,55 @@ class ReplyAndNotificationFlowTest {
     }
 
     @Test
+    void openingNotificationsMarksOnlyThoseOnThePageAsRead() throws Exception {
+        final int perPage = NotificationController.NOTIFICATIONS_PER_PAGE;
+        for (int i = 0; i < perPage + 3; i++) {
+            notification(0);
+        }
+
+        this.mockMvc.perform(get("/users/notifications").with(as(this.writer))).andExpect(status().isOk());
+
+        this.mockMvc.perform(get("/about").with(as(this.writer))).andExpect(content().string(containsString("Notifications (3)")));
+        this.mockMvc.perform(get("/users/notifications").param("page", "1").with(as(this.writer))).andExpect(status().isOk());
+        this.mockMvc.perform(get("/about").with(as(this.writer))).andExpect(content().string(not(containsString("Notifications ("))));
+    }
+
+    @Test
+    void aLongListShowsAtMostFivePageNumbersAroundThisOne() throws Exception {
+        for (int i = 0; i < 9 * NotificationController.NOTIFICATIONS_PER_PAGE; i++) {
+            notification(0);
+        }
+
+        this.mockMvc.perform(get("/users/notifications").param("page", "4").with(as(this.writer)))
+                .andExpect(content().string(containsString("aria-label=\"Page 3\"")))
+                .andExpect(content().string(containsString("aria-label=\"Page 7\"")))
+                .andExpect(content().string(not(containsString("aria-label=\"Page 2\""))))
+                .andExpect(content().string(not(containsString("aria-label=\"Page 8\""))))
+                .andExpect(content().string(containsString("Last page")));
+    }
+
+    @Test
+    void meTooOnAListKeepsTheCardsShortListOfNames() throws Exception {
+        final Dream dream = this.dreamRepository.save(Dream.builder().user(this.writer).words("Snow monkeys")
+                .createdOn(LocalDateTime.now()).build());
+
+        this.mockMvc.perform(post("/dreams/" + dream.getId() + "/me-too").param("on", "true").param("names", "few")
+                        .with(as(this.first)).with(csrf()))
+                .andExpect(redirectedUrl("/dreams/" + dream.getId() + "?names=few"));
+        this.mockMvc.perform(post("/dreams/" + dream.getId() + "/me-too").param("on", "true")
+                        .with(as(this.second)).with(csrf()))
+                .andExpect(redirectedUrl("/dreams/" + dream.getId()));
+        press("/dreams/" + dream.getId() + "/me-too", newUser("Third"), true);
+        press("/dreams/" + dream.getId() + "/me-too", newUser("Fourth"), true);
+
+        // What the list swaps in names three and counts the rest; the dream's own page names everybody.
+        this.mockMvc.perform(get("/dreams/" + dream.getId()).param("names", "few"))
+                .andExpect(content().string(containsString("1 other")));
+        this.mockMvc.perform(get("/dreams/" + dream.getId()))
+                .andExpect(content().string(not(containsString("1 other"))));
+    }
+
+    @Test
     void notificationsAreDeletedAfterNinetyDays() {
         final Notification old = notification(91);
         final Notification recent = notification(89);

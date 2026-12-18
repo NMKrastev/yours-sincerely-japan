@@ -31,6 +31,8 @@
     <th:block sec:authorize="hasRole('USER')">
         <form method="post" th:unless="${dream.mine() or dream.hidden()}" th:action="@{/dreams/{id}/me-too(id=${dream.id()})}">
             <input type="hidden" name="on" th:value="${!dream.meToo()}"/>
+            <!--/* On a list the card names only a few members, and must still do so after the button swaps it in place. */-->
+            <input type="hidden" name="names" value="few" th:unless="${all}"/>
             <button type="submit" class="btn btn-sm btn-soft" th:classappend="${dream.meToo()} ? 'is-on'">
                 <i th:class="${dream.meToo()} ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i>
                 Me too<span class="visually-hidden" th:text="${dream.meToo()} ? ', you share this dream, press to stop' : |, I share ${dream.writer()}'s dream|"></span>

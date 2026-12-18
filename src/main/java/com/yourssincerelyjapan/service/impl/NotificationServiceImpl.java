@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -79,11 +80,14 @@ public class NotificationServiceImpl implements NotificationService {
     public Page<NotificationDTO> readNotifications(Pageable pageable, UserDetails principal) {
 
         final User user = this.userRepository.findByEmail(principal.getUsername()).orElseThrow();
-        final Page<NotificationDTO> notifications = this.notificationRepository
-                .findVisible(principal.getUsername(), pageable)
-                .map(NotificationServiceImpl::toDto);
+        final Page<Notification> shown = this.notificationRepository.findVisible(principal.getUsername(), pageable);
+        final Page<NotificationDTO> notifications = shown.map(NotificationServiceImpl::toDto);
 
-        this.notificationRepository.markAllRead(user.getId(), LocalDateTime.now());
+        // Only what this page shows counts as read: the unread ones on later pages keep the count in the menu.
+        final List<Long> ids = shown.map(Notification::getId).getContent();
+        if (!ids.isEmpty()) {
+            this.notificationRepository.markRead(user.getId(), ids, LocalDateTime.now());
+        }
 
         return notifications;
     }
