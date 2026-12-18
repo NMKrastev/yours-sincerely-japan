@@ -20,8 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -343,5 +345,43 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
                         .with(csrf()).with(fromIp()))
                 .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+    }
+
+    /** The sign-in address written in ways that still reach Spring's sign-in. */
+    private static final List<String> CODED_SIGN_IN_ADDRESSES = List.of(
+            "/users/%6cogin", "/users/%6C%6F%67%69%6E", "/%75sers/login");
+
+    @Test
+    void codedSignInAddressesStillSignIn() throws Exception {
+        // Proves these addresses really reach the password check, so the next test means something.
+        for (String address : CODED_SIGN_IN_ADDRESSES) {
+            this.mockMvc.perform(post(URI.create(address)).param("email", this.owner.getEmail())
+                            .param("password", PASSWORD).with(csrf()).with(fromIp()))
+                    .andExpect(redirectedUrl("/"));
+        }
+    }
+
+    @Test
+    void theSignInPauseCannotBeSkippedWithACodedAddress() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            signIn(this.owner.getEmail(), "Wrong123!", false);
+        }
+
+        for (String address : CODED_SIGN_IN_ADDRESSES) {
+            // A new connection each time, so it is the limit on the email that holds.
+            this.ip = "10.79.0." + NEXT_IP.getAndIncrement();
+            this.mockMvc.perform(post(URI.create(address))
+                            .param("email", this.owner.getEmail()).param("password", PASSWORD)
+                            .with(csrf()).with(fromIp()))
+                    .andExpect(forwardedUrl("/users/login-error"))
+                    .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+        }
+    }
+
+    @Test
+    void anAddressWithDotsIsTurnedAwayBeforeSignIn() throws Exception {
+        this.mockMvc.perform(post(URI.create("/users%2Dx/../login")).param("email", this.owner.getEmail())
+                        .param("password", PASSWORD).with(csrf()).with(fromIp()))
+                .andExpect(status().isBadRequest());
     }
 }
