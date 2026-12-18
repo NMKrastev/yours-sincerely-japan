@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head.html :: head(title='Bad address', noindex=true)}"></head>
+<body>
+
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+        <div class="sheet sheet-narrow error-page">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h1>Return to sender</h1>
+            <p>Sorry, this address is wrong or incomplete, so the page can&rsquo;t be opened.</p>
+            <a th:href="@{/}" class="btn btn-primary">Back to the home page</a>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>

@@ -116,6 +116,21 @@ class SecurityRulesTest {
     }
 
     @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"400, wrong or incomplete", "403, Forbidden", "404, does not exist",
+            "405, wrong or incomplete", "500, Internal server error"})
+    void errorPagesFitPhonesAndHaveAWorkingMenu(int status, String text) throws Exception {
+        this.mockMvc.perform(get("/error").accept(org.springframework.http.MediaType.TEXT_HTML)
+                        .requestAttr("jakarta.servlet.error.status_code", status)
+                        .requestAttr("jakarta.servlet.error.request_uri", "/some-page"))
+                .andExpect(status().is(status))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(text)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"viewport\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("bootstrap.bundle.min")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("noindex")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Whitelabel"))));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"/admin/users/all", "/admin/reports", "/admin/visits", "/admin/visits/1"})
     void adminPagesAreForbiddenToOrdinaryUsers(String url) throws Exception {
         this.mockMvc.perform(get(url).with(user(this.owner.getEmail()).roles("USER")))
