@@ -5,49 +5,33 @@ import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.UserAccountConfirmationService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.ArgumentCaptor;
 
-import java.io.UnsupportedEncodingException;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class RegistrationListenerTest {
 
-    @Mock
-    private UserAccountConfirmationService confirmationService;
-
-    @Mock
-    private EmailService emailService;
-
-    @Mock
-    private RegistrationListener registrationListener;
-
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-        registrationListener = new RegistrationListener(confirmationService, emailService);
-    }
+    private final UserAccountConfirmationService confirmationService = mock(UserAccountConfirmationService.class);
+    private final EmailService emailService = mock(EmailService.class);
+    private final RegistrationListener registrationListener = new RegistrationListener(this.confirmationService, this.emailService);
 
     @Test
-    void onApplicationEvent() throws UnsupportedEncodingException {
+    void aNewMemberGetsASavedLinkAndAnEmailWithThatSameLink() {
 
-        User user = new User();
+        final User user = new User();
         user.setFullName("John Doe");
         user.setEmail("john.doe@example.com");
 
-        UserAccountConfirmation confirmation = new UserAccountConfirmation(user);
-        confirmation.setToken("verificationToken");
+        this.registrationListener.onApplicationEvent(new OnRegistrationCompleteEvent(user));
 
-        OnRegistrationCompleteEvent event = new OnRegistrationCompleteEvent(user);
-
-        doNothing().when(emailService).sendHtmlVerificationEmail(user.getFullName(), user.getEmail(), confirmation.getToken());
-
-        registrationListener.onApplicationEvent(event);
-
+        final ArgumentCaptor<UserAccountConfirmation> saved = ArgumentCaptor.forClass(UserAccountConfirmation.class);
+        verify(this.confirmationService).saveVerificationToken(saved.capture());
+        assertThat(saved.getValue().getUser()).isSameAs(user);
+        assertThat(saved.getValue().getToken()).isNotBlank();
+        verify(this.emailService).sendHtmlVerificationEmail(eq("John Doe"), eq("john.doe@example.com"), eq(saved.getValue().getToken()));
     }
 }

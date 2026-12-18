@@ -61,7 +61,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityGapsTest {
 
     private static final String PASSWORD = "Rules123!";
-    private static final String HARMFUL = "<script>alert(1)</script>\"'><img src=x onerror=alert(1)>[[${7*191}]]";
+    /** If a page ever ran the template code in here, it would show EVALUATED, which no page shows otherwise (a number
+     *  like 1337 could turn up by chance in a random email or code). */
+    private static final String EVALUATED = "ysjRAN";
+    private static final String HARMFUL = "<script>alert(1)</script>\"'><img src=x onerror=alert(1)>[[${'ysj'+'RAN'}]]";
     private static final String HIDDEN_PLACE = "SECRET-42.6977N-23.3219E";
 
     @Autowired private MockMvc mockMvc;
@@ -218,7 +221,7 @@ class SecurityGapsTest {
 
     @Test
     void harmfulTextStaysText() throws Exception {
-        this.owner.setFullName("<img src=x>${7*191}");
+        this.owner.setFullName("<img src=x>${'ysj'+'RAN'}");
         this.owner.setAbout(HARMFUL);
         this.userRepository.save(this.owner);
         final Article story = this.articleRepository.save(Article.builder().title("</script><img src=x>").content(HARMFUL)
@@ -235,7 +238,7 @@ class SecurityGapsTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("<script>alert"))))
                     .andExpect(content().string(not(containsString("<img src=x"))))
-                    .andExpect(content().string(not(containsString("1337"))));
+                    .andExpect(content().string(not(containsString(EVALUATED))));
         }
     }
 
