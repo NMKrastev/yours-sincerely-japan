@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.media;
 
+import com.yourssincerelyjapan.exception.PicturesBusyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -72,6 +73,10 @@ public class WebpCopies implements ApplicationRunner, DisposableBean {
                     added++;
                 }
                 this.failures = 0;
+            } catch (PicturesBusyException e) {
+                // Not a failure: uploads come first. This photo and the rest wait for the next round.
+                this.seen.remove(id);
+                break;
             } catch (IOException | RuntimeException e) {
                 this.failures++;
                 LOGGER.warn("No WebP copy of photo {}, its JPEG is served: {}", id, e.getMessage());

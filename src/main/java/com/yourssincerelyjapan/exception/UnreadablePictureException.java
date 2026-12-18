@@ -14,4 +14,8 @@ public class UnreadablePictureException extends RuntimeException {
         super(String.format("We can't read %s. Please use a JPEG, PNG or WebP photo of up to 50 megapixels.",
                 fileName == null || fileName.isBlank() ? "this photo" : fileName));
     }
+
+    protected UnreadablePictureException(String message, boolean ownMessage) {
+        super(message);
+    }
 }

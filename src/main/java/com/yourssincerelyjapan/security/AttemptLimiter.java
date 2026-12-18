@@ -66,6 +66,32 @@ public class AttemptLimiter {
         });
     }
 
+    /**
+     * Records an attempt only if the key has some left, in one step: requests sent at the same moment can't all
+     * slip through between a check and a record. True when it was recorded.
+     */
+    public boolean tryRecord(String key) {
+        if (key == null || key.isBlank()) {
+            return true;
+        }
+        if (this.attempts.size() > PRUNE_ABOVE) {
+            this.prune();
+        }
+        final boolean[] recorded = {false};
+        this.attempts.compute(normalize(key), (k, known) -> {
+            final Deque<Instant> times = known == null ? new ArrayDeque<>() : known;
+            synchronized (times) {
+                dropOld(times);
+                if (times.size() < this.maxAttempts) {
+                    times.addLast(this.clock.instant());
+                    recorded[0] = true;
+                }
+            }
+            return times;
+        });
+        return recorded[0];
+    }
+
     /** Forgets the key's attempts, e.g. after a successful sign-in. */
     public void reset(String key) {
         if (key != null) {

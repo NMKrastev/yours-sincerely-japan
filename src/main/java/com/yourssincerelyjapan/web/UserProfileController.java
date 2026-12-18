@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.http.MediaType;
 import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
@@ -26,13 +28,15 @@ public class UserProfileController {
     private final UserService userService;
     private final EmailChangeService emailChangeService;
     private final PasswordChangeService passwordChangeService;
+    private final AttemptLimits attemptLimits;
 
     public UserProfileController(UserService userService, EmailChangeService emailChangeService,
-                                 PasswordChangeService passwordChangeService) {
+                                 PasswordChangeService passwordChangeService, AttemptLimits attemptLimits) {
 
         this.userService = userService;
         this.emailChangeService = emailChangeService;
         this.passwordChangeService = passwordChangeService;
+        this.attemptLimits = attemptLimits;
     }
 
     @GetMapping("/profile")
@@ -135,6 +139,15 @@ public class UserProfileController {
                                              @RequestParam("profilePicture") MultipartFile profilePicture,
                                              HttpSession session,
                                              RedirectAttributes redirectAttributes) {
+
+        // Each new picture is work for the server and room on its disk.
+        if (profilePicture != null && !profilePicture.isEmpty() && !SecurityUtils.isAdmin(principal)
+                && !this.attemptLimits.tryPhotoChange(principal.getUsername())) {
+            redirectAttributes.addFlashAttribute("profilePictureProblem",
+                    "You have changed pictures many times today, so this one was not saved. Please try again tomorrow.");
+            modelAndView.setViewName("redirect:/users/profile");
+            return modelAndView;
+        }
 
         final boolean isProfilePictureUpdated;
         try {

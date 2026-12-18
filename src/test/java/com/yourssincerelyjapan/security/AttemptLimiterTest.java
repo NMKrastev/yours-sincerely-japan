@@ -96,4 +96,33 @@ class AttemptLimiterTest {
         assertThat(limiter.isBlocked(null)).isFalse();
         assertThat(limiter.isBlocked("")).isFalse();
     }
+
+    @Test
+    void requestsSentAtTheSameMomentGetExactlyTheAttemptsLeft() throws Exception {
+        final AttemptLimiter limiter = new AttemptLimiter(10, java.time.Duration.ofDays(1));
+        final var pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+        final var start = new java.util.concurrent.CountDownLatch(1);
+        final var allowed = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            final var done = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 64; i++) {
+                done.add(pool.submit(() -> {
+                    start.await();
+                    if (limiter.tryRecord("writer@test.bg")) {
+                        allowed.incrementAndGet();
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var task : done) {
+                task.get();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        org.assertj.core.api.Assertions.assertThat(allowed.get()).isEqualTo(10);
+        org.assertj.core.api.Assertions.assertThat(limiter.isBlocked("writer@test.bg")).isTrue();
+    }
 }

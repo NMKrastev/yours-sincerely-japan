@@ -35,7 +35,7 @@ class AccountEmailsTest {
             Set.of(OWNER, "ówner@test.bg", "òwner@test.bg", "öwner@test.bg", "ôwner@test.bg", "õwner@test.bg");
 
     private final UserRepository users = mock(UserRepository.class);
-    private final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30, 10, 20, 5, 5, 10);
+    private final AttemptLimits limits = new AttemptLimits(5, 20, 3, 10, 10, 5, 50, 30, 10, 20, 5, 5, 10, 20);
     private final AccountEmails accountEmails = new AccountEmails(this.users);
     private User owner;
 

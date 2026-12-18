@@ -29,6 +29,62 @@ class ImageResizerTest {
     }
 
     @Test
+    void aBigPictureIsReadOnlyAtTwiceTheSizeTheLargestVersionNeeds() {
+        final byte[] big = TestImages.jpeg(6400, 4266);
+
+        // Every second pixel still gives twice the 1600 px the largest version needs: a quarter of the memory.
+        final BufferedImage read = ImageResizer.decode(big, 1600).orElseThrow();
+        assertThat(read.getWidth()).isEqualTo(3200);
+        assertThat(read.getHeight()).isEqualTo(2133);
+
+        // And the versions still come out at exactly their sizes.
+        final Map<ImageSize, EncodedImage> versions = resizer.resize(big, PictureKind.ARTICLE);
+        assertThat(TestImages.read(versions.get(ImageSize.LARGE).bytes()).getWidth()).isEqualTo(1600);
+        assertThat(TestImages.read(versions.get(ImageSize.MEDIUM).bytes()).getWidth()).isEqualTo(1000);
+    }
+
+    @Test
+    void aBigPhonePhotoReadInPartsIsStillTurnedUpright() {
+        final Map<ImageSize, EncodedImage> versions =
+                resizer.resize(TestImages.jpegWithOrientation(6400, 4800, 6), PictureKind.ARTICLE);
+
+        final BufferedImage large = TestImages.read(versions.get(ImageSize.LARGE).bytes());
+        assertThat(large.getWidth()).isEqualTo(1200);
+        assertThat(large.getHeight()).isEqualTo(1600);
+    }
+
+    @Test
+    void picturesAreReadAtAboutTwiceWhatIsNeededButNeverLess() {
+        assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(2);   // read at 3500
+        assertThat(ImageResizer.steps(6399, 1600)).isEqualTo(2);   // read at 3200, never whole
+        assertThat(ImageResizer.steps(3200, 1600)).isEqualTo(2);   // read at 1600, never smaller
+        assertThat(ImageResizer.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would be too few
+        assertThat(ImageResizer.steps(6400, 1600)).isEqualTo(2);
+        assertThat(ImageResizer.steps(9600, 1600)).isEqualTo(3);
+        assertThat(ImageResizer.steps(1000, 1600)).isEqualTo(1);
+        assertThat(ImageResizer.steps(7000, 0)).isEqualTo(1);
+    }
+
+    @Test
+    void manyPicturesAtOnceAllComeOutTwoAtATime() throws Exception {
+        final byte[] big = TestImages.jpeg(4000, 3000);
+        final var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            final var results = new java.util.ArrayList<java.util.concurrent.Future<Map<ImageSize, EncodedImage>>>();
+            for (int i = 0; i < 8; i++) {
+                results.add(pool.submit(() -> resizer.resize(big, PictureKind.ARTICLE)));
+            }
+            for (var result : results) {
+                assertThat(result.get(60, java.util.concurrent.TimeUnit.SECONDS))
+                        .containsOnlyKeys(ImageSize.LARGE, ImageSize.MEDIUM, ImageSize.THUMB);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(ImageResizer.mostAtOnce()).isBetween(1, ImageResizer.AT_A_TIME);
+    }
+
+    @Test
     void profilePicturesGetALargeAndASmallVersion() {
         final Map<ImageSize, EncodedImage> versions = resizer.resize(TestImages.jpeg(1000, 1000), PictureKind.PROFILE);
 

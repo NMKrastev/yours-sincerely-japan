@@ -5,10 +5,12 @@ import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.yourssincerelyjapan.exception.PicturesBusyException;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
@@ -25,11 +27,18 @@ import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Makes the served versions of an uploaded picture: turned the right way up (phones store photos sideways and
  * note the rotation separately), scaled down, and re-encoded, which also drops hidden data such as the GPS
  * position of the photo. Pictures with transparency stay PNG; everything else becomes JPEG.
+ * <p>
+ * A small file can hold a huge picture (a 200 KB file can open as 7000 × 7000 pixels, about 200 MB in memory).
+ * So a picture is read only at about twice the size the largest version needs, and at most two are worked on at
+ * a time.
  */
 @Component
 public class ImageResizer {
@@ -37,6 +46,16 @@ public class ImageResizer {
     /** Pictures larger than this are refused, so a small file can't expand into gigabytes of memory. */
     static final long MAX_PIXELS = 50_000_000L;
     private static final float JPEG_QUALITY = 0.85f;
+    /** Pictures worked on at the same time; others wait their turn, so many uploads at once can't use up memory. */
+    static final int AT_A_TIME = 2;
+    private static final Semaphore TURNS = new Semaphore(AT_A_TIME, true);
+    /**
+     * How long a picture waits for its turn. Uploads wait inside a database transaction, holding a connection, so
+     * the wait is short: after it the writer is asked to send the photo again.
+     */
+    static final long WAIT_SECONDS = 15;
+    private static final AtomicInteger WORKING = new AtomicInteger();
+    private static final AtomicInteger MOST_AT_ONCE = new AtomicInteger();
     private static final Logger LOGGER = LoggerFactory.getLogger(ImageResizer.class);
 
     /**
@@ -67,7 +86,32 @@ public class ImageResizer {
     /** The picture upright and scaled down to these sizes, not encoded yet. Empty when the file isn't a picture. */
     Map<ImageSize, BufferedImage> scale(byte[] data, Map<ImageSize, Integer> sizes) {
 
-        final Optional<BufferedImage> decoded = decode(data);
+        try {
+            if (!TURNS.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                throw new PicturesBusyException();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new PicturesBusyException();
+        }
+        try {
+            MOST_AT_ONCE.accumulateAndGet(WORKING.incrementAndGet(), Math::max);
+            return scaleNow(data, sizes);
+        } finally {
+            WORKING.decrementAndGet();
+            TURNS.release();
+        }
+    }
+
+    /** The most pictures ever worked on at the same moment, for the tests. */
+    static int mostAtOnce() {
+        return MOST_AT_ONCE.get();
+    }
+
+    private Map<ImageSize, BufferedImage> scaleNow(byte[] data, Map<ImageSize, Integer> sizes) {
+
+        final int largest = sizes.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        final Optional<BufferedImage> decoded = decode(data, largest);
         if (decoded.isEmpty()) {
             return Map.of();
         }
@@ -78,6 +122,14 @@ public class ImageResizer {
     }
 
     static Optional<BufferedImage> decode(byte[] data) {
+        return decode(data, 0);
+    }
+
+    /**
+     * @param largest the longest side the largest version needs; the picture is read at about that size
+     *                (never smaller), skipping the pixels in between. 0 reads it whole.
+     */
+    static Optional<BufferedImage> decode(byte[] data, int largest) {
 
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             if (input == null) {
@@ -94,13 +146,30 @@ public class ImageResizer {
                 if (pixels <= 0 || pixels > MAX_PIXELS) {
                     return Optional.empty();
                 }
-                return Optional.ofNullable(reader.read(0));
+                final ImageReadParam param = reader.getDefaultReadParam();
+                final int step = steps(Math.max(reader.getWidth(0), reader.getHeight(0)), largest);
+                if (step > 1) {
+                    param.setSourceSubsampling(step, step, 0, 0);
+                }
+                return Optional.ofNullable(reader.read(0, param));
             } finally {
                 reader.dispose();
             }
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * Every how many pixels to read. Aim for twice {@code largest}, so the halving afterwards keeps fine patterns
+     * (fabric, brick, writing) sharp; but a picture at least twice {@code largest} is never read whole, and none is
+     * read smaller than {@code largest}.
+     */
+    static int steps(int longest, int largest) {
+        if (largest <= 0) {
+            return 1;
+        }
+        return Math.max(1, Math.max(longest / (2 * largest), Math.min(2, longest / largest)));
     }
 
     /** The EXIF orientation (1 = upright), or 1 when the file has none. */
