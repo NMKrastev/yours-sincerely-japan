@@ -20,8 +20,8 @@ services:
       MYSQL_PASSWORD: ${DB_DEFAULT_ADMIN_PASS}
     volumes:
       - db-data:/var/lib/mysql
-    # Each service has a ceiling, so one of them can't take the memory the others need (3.8 GB in all; the nightly
-    # off-server copy takes up to 768 MB more, on a 3.8 GB server, and 2 GB of swap is the safety net, see swap.sh). Today the database
+    # Each service has a ceiling, so one of them can't take the memory the others need. The server has 3.8 GB, the
+    # nightly off-server copy takes up to 768 MB, and 2 GB of swap is the safety net (see swap.sh). Today the database
     # uses about 550 MB, the app about 480 MB, Caddy about 30 MB.
     mem_limit: 1g
     healthcheck:
