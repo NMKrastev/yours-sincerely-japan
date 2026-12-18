@@ -106,6 +106,8 @@ public class SecurityConfiguration {
                                         "/users/profile/about").hasRole(UserRoleEnum.USER.name())
                                 // Error pages (404, 500...) must render for everyone, not redirect to the login page
                                 .requestMatchers("/error").permitAll()
+                                // Keeps the session and the forms' security code fresh while somebody writes a long text.
+                                .requestMatchers(HttpMethod.GET, com.yourssincerelyjapan.web.SessionKeepAliveController.PATH).permitAll()
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN
                                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                                 // Allow anyone to see the home page, the registration page and the login form
