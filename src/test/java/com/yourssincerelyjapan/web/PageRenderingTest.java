@@ -104,6 +104,7 @@ class PageRenderingTest {
     void privacyPolicySaysWhatEuLawAsksFor() throws Exception {
         mockMvc.perform(get("/privacy-policy"))
                 .andExpect(content().string(containsString("Who runs this site")))
+                .andExpect(content().string(containsString("run by Nikola Krastev")))
                 .andExpect(content().string(containsString("Why we may use it")))
                 .andExpect(content().string(containsString("How long we keep it")))
                 .andExpect(content().string(containsString("at least 16")))
