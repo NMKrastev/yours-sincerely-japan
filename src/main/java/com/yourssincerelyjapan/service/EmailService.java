@@ -15,6 +15,9 @@ public interface EmailService {
     /** Tells the account's current address that someone asked to move the account to another one. */
     void sendEmailChangeRequestedNotice(String name, String currentEmail, String newEmail);
 
+    /** To a member whose address someone entered to sign up, or to move another account to. The site itself doesn't say. */
+    void sendAccountExistsNotice(String name, String email);
+
     void sendPasswordChangedNotice(String name, String email);
 
     void sendPasswordResetLink(String name, String email, String token);

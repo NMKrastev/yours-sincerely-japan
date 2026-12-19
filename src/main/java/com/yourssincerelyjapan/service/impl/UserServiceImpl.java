@@ -12,6 +12,8 @@ import com.yourssincerelyjapan.model.mapper.UserMapper;
 import com.yourssincerelyjapan.event.OnRegistrationCompleteEvent;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.service.UserService;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,11 +41,14 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final AdminConfiguration adminConfiguration;
     private final PasswordEncoder passwordEncoder;
+    private final AttemptLimits attemptLimits;
+    private final EmailService emailService;
 
     public UserServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
                            ProfilePictureService pictureService, UserMapper userMapper,
                            AdminConfiguration adminConfiguration, PasswordEncoder passwordEncoder,
-                           ApplicationEventPublisher eventPublisher) {
+                           ApplicationEventPublisher eventPublisher, AttemptLimits attemptLimits,
+                           EmailService emailService) {
 
         this.userRepository = userRepository;
         this.pictureService = pictureService;
@@ -52,6 +57,8 @@ public class UserServiceImpl implements UserService {
         this.adminConfiguration = adminConfiguration;
         this.passwordEncoder = passwordEncoder;
         this.eventPublisher = eventPublisher;
+        this.attemptLimits = attemptLimits;
+        this.emailService = emailService;
     }
 
     @Override
@@ -115,9 +122,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean registerUser(UserRegistrationDTO userDTO) {
 
-        if (this.userRepository.findByEmailIgnoreCase(userDTO.getEmail()).isPresent()
-                || !userDTO.getPassword().equals(userDTO.getConfirmPassword())) {
+        if (!userDTO.getPassword().equals(userDTO.getConfirmPassword())) {
             return false;
+        }
+
+        final Optional<User> member = this.userRepository.findByEmailIgnoreCase(userDTO.getEmail());
+        if (member.isPresent()) {
+            this.answerLikeANewAccount(userDTO, member.get());
+            return true;
         }
 
         UserProfilePicture profilePicture = null;
@@ -136,6 +148,24 @@ public class UserServiceImpl implements UserService {
         this.eventPublisher.publishEvent(new OnRegistrationCompleteEvent(savedUser));
 
         return true;
+    }
+
+    /**
+     * The sign-up page must not tell who has an account, so this looks the same to the visitor as a new one: the same
+     * checks of the photo, the same work, the same answer. Only the member hears of it, by email.
+     */
+    private void answerLikeANewAccount(UserRegistrationDTO userDTO, User member) {
+
+        if (!userDTO.getProfilePicture().isEmpty()) {
+            // Throws, like for a new account, if it isn't a picture.
+            this.pictureService.deleteProfilePicture(this.pictureService.saveProfilePicture(userDTO.getProfilePicture()));
+        }
+        // Takes as long as for a new account.
+        this.passwordEncoder.encode(userDTO.getPassword());
+
+        if (this.attemptLimits.tryAccountExistsNotice(member.getEmail())) {
+            this.emailService.sendAccountExistsNotice(member.getFullName(), member.getEmail());
+        }
     }
 
     @Override

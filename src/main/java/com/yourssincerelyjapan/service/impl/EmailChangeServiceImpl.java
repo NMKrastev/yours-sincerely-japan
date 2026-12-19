@@ -75,10 +75,6 @@ public class EmailChangeServiceImpl implements EmailChangeService {
             return EmailChangeStatus.SAME_EMAIL;
         }
 
-        if (this.userRepository.findByEmailIgnoreCase(email).isPresent()) {
-            return EmailChangeStatus.EMAIL_TAKEN;
-        }
-
         // Each link is an email to an address nobody has confirmed, maybe a stranger's.
         if (!this.attemptLimits.tryEmailChange(user.getId())) {
             return EmailChangeStatus.TOO_MANY_LINKS;
@@ -92,7 +88,15 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         user.setPendingEmailRequestedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
-        this.emailService.sendEmailChangeConfirmation(user.getFullName(), email, token);
+        // The page says "sent" either way, so nobody learns which addresses have an account. An address that has one
+        // gets an email saying so, without the link.
+        this.userRepository.findByEmailIgnoreCase(email).ifPresentOrElse(
+                member -> {
+                    if (this.attemptLimits.tryAccountExistsNotice(member.getEmail())) {
+                        this.emailService.sendAccountExistsNotice(member.getFullName(), member.getEmail());
+                    }
+                },
+                () -> this.emailService.sendEmailChangeConfirmation(user.getFullName(), email, token));
         // The account's own inbox hears of it too, so the owner can stop it by changing the password.
         this.emailService.sendEmailChangeRequestedNotice(user.getFullName(), user.getEmail(), email);
 

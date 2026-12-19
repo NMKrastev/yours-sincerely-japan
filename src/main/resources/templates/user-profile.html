@@ -45,14 +45,14 @@
                         <div class="alert alert-info" th:if="${userDTO.pendingEmail != null and emailChangeStatus == null}">
                             <small>
                                 Waiting for you to confirm <strong th:text="*{pendingEmail}">new address</strong>:
-                                open the link we sent there. Until then, keep signing in with your current email.
+                                open the link in the email we sent there. Until then, keep signing in with your current email.
                             </small>
                         </div>
                         <th:block th:switch="${emailChangeStatus}">
                             <div class="alert alert-success" role="status" th:case="'SENT'">
                                 <small>
-                                    We sent a confirmation link to <strong th:text="*{pendingEmail}">new address</strong>.
-                                    Your email changes once you open it (within 24 hours). Check the spam folder if it doesn't arrive.
+                                    We sent an email to <strong th:text="*{pendingEmail}">new address</strong>.
+                                    Your email address changes once you open the link in it (within 24 hours). Check the spam folder if it doesn't arrive.
                                 </small>
                             </div>
                             <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
@@ -69,9 +69,6 @@
                             </div>
                             <div class="alert alert-danger" role="alert" th:case="'SAME_EMAIL'">
                                 <small>That is already your email address.</small>
-                            </div>
-                            <div class="alert alert-danger" role="alert" th:case="'EMAIL_TAKEN'">
-                                <small>That email address is already used by another account. Please use a different one.</small>
                             </div>
                         </th:block>
                     </section>

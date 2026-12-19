@@ -197,6 +197,17 @@ class EmailServiceImplTest {
     }
 
     @Test
+    void accountExistsNoticeOffersANewPasswordAndHoldsNoSecret() throws Exception {
+        emailService.sendAccountExistsNotice("Ana", "ana@example.com");
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emailRepository).save(saved.capture());
+        assertThat(saved.getValue().getEmailTo()).isEqualTo("ana@example.com");
+        assertThat(saved.getValue().getEmailSubject()).isEqualTo("You already have an account");
+        assertThat(saved.getValue().getEmailContent()).contains("nothing was changed", "Choose a new password");
+    }
+
+    @Test
     void passwordChangedNoticeHasAContactLink() throws Exception {
 
         emailService.sendPasswordChangedNotice("Ana", "ana@example.com");
