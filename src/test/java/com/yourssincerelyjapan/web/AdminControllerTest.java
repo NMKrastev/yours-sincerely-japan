@@ -7,25 +7,17 @@ import com.yourssincerelyjapan.service.UserRoleService;
 import com.yourssincerelyjapan.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.mockito.verification.VerificationMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.ui.Model;
-import org.springframework.web.servlet.ModelAndView;
 
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -68,64 +60,14 @@ class AdminControllerTest {
 
         UserDTO userDTO = createUserDTO();
 
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute("userDTOWithErrors", userDTO);
-
         when(userService.findUser(1L)).thenReturn(userDTO);
-        when(userRoleService.rolesListToRolesMap(userDTO.getRoles())).thenReturn(Collections.emptyMap());
+        when(userRoleService.rolesListToRolesMap(userDTO.getRoles())).thenReturn(Map.of(1L, "USER"));
 
-        MvcResult result = mockMvc.perform(
-                MockMvcRequestBuilders.get("/admin/users/edit/1")
-                        .session(session))
+        mockMvc.perform(MockMvcRequestBuilders.get("/admin/users/edit/1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("edit-user"))
-                .andExpect(model().attributeExists("userDTO"))
-                .andReturn();
-
-        ModelAndView modelAndView = result.getModelAndView();
-        assert modelAndView != null;
-        assertEquals("edit-user", modelAndView.getViewName());
-    }
-
-/*    @Test
-    void testEditUser_SuccessfulEdit() throws Exception {
-
-        UserDTO userDTO = createUserDTO();
-
-        MockHttpSession session = new MockHttpSession();
-
-        MockHttpServletRequestBuilder requestBuilder = MockMvcRequestBuilders.patch("/admin/users/edit/1")
-                .session(session)
-                .param("selectedRoles", "1");
-
-        when(adminService.saveEditedUser(userDTO, List.of(1L))).thenReturn(true);
-
-        mockMvc.perform(requestBuilder)
-                .andExpect(status().is3xxRedirection())
-                .andExpect(view().name("redirect:/admin/users/all"))
-                .andExpect(redirectedUrl("/admin/users/all"))
-                .andReturn();
-
-    }*/
-
-    @Test
-    void editUserPATCH_WithErrors() throws Exception {
-
-        UserDTO userDTO = createUserDTO();
-
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute("userDTOWithErrors", userDTO);
-
-        // Perform
-        MvcResult result = mockMvc.perform(
-                MockMvcRequestBuilders.patch("/admin/users/edit/1")
-                        .session(session))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(view().name("redirect:/admin/users/edit/1"))
-                .andExpect(redirectedUrl("/admin/users/edit/1"))
-                .andReturn();
-
-
+                .andExpect(model().attribute("userDTO", userDTO))
+                .andExpect(model().attribute("userRoles", Map.of(1L, "USER")));
     }
 
     @Test

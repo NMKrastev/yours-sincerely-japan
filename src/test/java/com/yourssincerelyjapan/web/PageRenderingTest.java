@@ -570,6 +570,73 @@ class PageRenderingTest {
                 .andExpect(content().string(not(containsString("data-id=\"" + this.author.getId() + "\""))));
     }
 
+    private org.springframework.test.web.servlet.ResultActions editAuthor(String name, String email, Long... roles) throws Exception {
+        final var request = post("/admin/users/edit/" + this.author.getId()).param("_method", "PATCH")
+                .param("fullName", name).param("email", email).param("enabled", "true");
+        for (final Long role : roles) {
+            request.param("selectedRoles", role.toString());
+        }
+        return this.mockMvc.perform(request.with(user(ADMIN_EMAIL).roles("ADMIN", "USER")).with(csrf()));
+    }
+
+    @Test
+    void aRefusedEditOfAUserComesBackWithWhatWasTyped() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+        final String chosen = "value=\"" + userRole + "\" checked=\"checked\"";
+        final String typed = "value=\"New name\"";
+
+        editAuthor("New name", "no email", userRole).andExpect(status().isOk())
+                .andExpect(content().string(containsString(typed))).andExpect(content().string(containsString(chosen)))
+                .andExpect(content().string(containsString("is-invalid")));
+        editAuthor("New name", ADMIN_EMAIL, userRole).andExpect(status().isOk())
+                .andExpect(content().string(containsString(typed))).andExpect(content().string(containsString(chosen)))
+                .andExpect(content().string(containsString("Another account uses this email.")));
+        editAuthor("New name", this.author.getEmail()).andExpect(status().isOk())
+                .andExpect(content().string(containsString(typed)))
+                .andExpect(content().string(not(containsString("checked=\"checked\""))))
+                .andExpect(content().string(containsString("Choose a role!")));
+        assertFalse("New name".equals(this.userRepository.findById(this.author.getId()).orElseThrow().getFullName()));
+    }
+
+    @Test
+    void aRoleThatDoesNotExistIsRefusedAsARole() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+
+        editAuthor("New name", this.author.getEmail(), userRole, 999L).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Choose a role!")))
+                .andExpect(content().string(not(containsString("Another account uses this email."))));
+    }
+
+    @Test
+    void theAddressSaysWhichUserIsEdited() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+        final User other = this.userRepository.save(User.builder().email("other-" + UUID.randomUUID() + "@test.bg")
+                .fullName("Other").password("x").enabled(true).createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
+
+        this.mockMvc.perform(post("/admin/users/edit/" + this.author.getId()).param("_method", "PATCH")
+                        .param("id", other.getId().toString()).param("fullName", "New name")
+                        .param("email", this.author.getEmail()).param("enabled", "true")
+                        .param("selectedRoles", userRole.toString())
+                        .with(user(ADMIN_EMAIL).roles("ADMIN", "USER")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/users/all"));
+
+        assertEquals("Other", this.userRepository.findById(other.getId()).orElseThrow().getFullName());
+        assertEquals("New name", this.userRepository.findById(this.author.getId()).orElseThrow().getFullName());
+    }
+
+    @Test
+    void spacesAroundAnEditedEmailAreDropped() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+        final String email = "edited-" + UUID.randomUUID() + "@test.bg";
+
+        editAuthor(" New name ", " " + email + " ", userRole).andExpect(redirectedUrl("/admin/users/all"));
+
+        final User edited = this.userRepository.findById(this.author.getId()).orElseThrow();
+        assertEquals(email, edited.getEmail());
+        assertEquals("New name", edited.getFullName());
+    }
+
     @Test
     void articleUrlsShowTheirOwnArticleWithoutASession() throws Exception {
         final Article other = saveArticle("Osaka food " + UUID.randomUUID(), CategoryEnum.FOOD);
