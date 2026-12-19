@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.repository;
 
 import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
 
     Optional<User> findByEmail(String email);
+
+    boolean existsByRolesName(UserRoleEnum role);
 
     Optional<User> findByPendingEmailToken(String pendingEmailToken);
 

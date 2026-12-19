@@ -92,6 +92,40 @@ class UserServiceImplTest {
     }
 
     @Test
+    void administratorInit_SomeoneElseIsAdmin_TheConfiguredEmailGetsNothing() {
+
+        User member = createTestUser();
+        member.setRoles(new ArrayList<>(List.of(new UserRole(UserRoleEnum.USER))));
+
+        when(adminConfiguration.getEmail()).thenReturn("admin@example.com");
+        when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(member));
+        when(userRepository.existsByRolesName(UserRoleEnum.ADMIN)).thenReturn(true);
+        when(userRoleRepository.findAll())
+                .thenReturn(List.of(new UserRole(UserRoleEnum.ADMIN), new UserRole(UserRoleEnum.USER)));
+
+        userService.administratorInit();
+
+        assertEquals(1, member.getRoles().size());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void administratorInit_UnconfirmedAccount_GetsNothing() {
+
+        User member = createTestUser();
+        member.setEnabled(false);
+        member.setRoles(new ArrayList<>());
+
+        when(adminConfiguration.getEmail()).thenReturn("admin@example.com");
+        when(userRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(member));
+        when(userRoleRepository.findAll()).thenReturn(List.of(new UserRole(UserRoleEnum.ADMIN)));
+
+        userService.administratorInit();
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     void administratorInit_ExistingAdminWithoutRoles_GetsAllRoles() {
 
         User admin = createTestUser();
