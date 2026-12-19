@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* One of the site's own photos (static/images) as WebP, for the <picture> around its JPEG. Next to photo.jpg there are
+       photo.webp, as wide as the JPEG, and photo-1000.webp, 1000 pixels wide, for phones. */-->
+<source th:fragment="webp(jpeg, width, sizes)" type="image/webp"
+        th:with="path=${#strings.substringBefore(jpeg, '.jpg')}"
+        th:srcset="@{${path + '-1000.webp'}} + ' 1000w, ' + @{${path + '.webp'}} + ' ' + ${width} + 'w'"
+        th:sizes="${sizes}"/>
+
+</body>
+</html>

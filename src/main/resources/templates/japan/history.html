@@ -39,7 +39,10 @@
 </section>
 
 <figure class="guide-photo">
-    <img th:src="@{/images/guide-himeji.jpg}" width="1280" height="960" loading="lazy" alt="A tall white castle with many curved roofs on a stone base"/>
+    <picture th:with="sizes=${@storyPhotos.sizes()}">
+        <source th:replace="~{fragments/webp.html :: webp('/images/guide-himeji.jpg', 1280, ${sizes})}"/>
+        <img th:src="@{/images/guide-himeji.jpg}" width="1280" height="960" loading="lazy" alt="A tall white castle with many curved roofs on a stone base"/>
+    </picture>
     <figcaption>Himeji Castle has stood like this since 1609. <span class="guide-credit">Photo: lumoplank, Wikimedia Commons</span></figcaption>
 </figure>
 

@@ -18,7 +18,11 @@
             </div>
         </div>
         <div class="postcard">
-            <img class="postcard-photo" th:src="@{${season.photo}}" width="1300" height="867" th:alt="${season.photoText}"/>
+            <!--/* The photo covers its place (home.css), so its size is the place's width or 1.5 times its height, the larger one. */-->
+            <picture>
+                <source th:replace="~{fragments/webp.html :: webp(${season.photo}, 1300, '(max-width: 52rem) max(19.5rem, 51vw, 100vw - 6.2rem), min(51vw, 40rem)')}"/>
+                <img class="postcard-photo" th:src="@{${season.photo}}" width="1300" height="867" th:alt="${season.photoText}"/>
+            </picture>
             <div class="postcard-foot">
                 <span class="postcard-words" th:text="${season.words}"></span>
                 <span class="postcard-marks" aria-hidden="true">
