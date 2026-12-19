@@ -137,6 +137,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public boolean registerUser(UserRegistrationDTO userDTO) {
 
         if (!userDTO.getPassword().equals(userDTO.getConfirmPassword())) {

@@ -63,6 +63,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional
     public Long createArticle(ArticleDTO newArticleDTO, String username) {
 
         final Article newArticle = this.articleMapper.newArticleDtoToArticle(newArticleDTO);

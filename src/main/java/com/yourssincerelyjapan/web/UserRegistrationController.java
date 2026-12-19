@@ -9,6 +9,7 @@ import com.yourssincerelyjapan.service.ReCaptchaService;
 import com.yourssincerelyjapan.service.UserAccountConfirmationService;
 import com.yourssincerelyjapan.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -89,7 +90,7 @@ public class UserRegistrationController {
             return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
         }
 
-        final boolean isUserRegistered;
+        boolean isUserRegistered;
 
         try {
 
@@ -100,6 +101,14 @@ public class UserRegistrationController {
             redirectAttributes.addFlashAttribute("pictureProblem", e.getMessage());
 
             return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+
+        } catch (DataIntegrityViolationException e) {
+
+            // The form was sent twice at the same moment, and the other one made the account.
+            if (this.userService.findUserByEmail(userRegistrationDTO.getEmail()).isEmpty()) {
+                throw e;
+            }
+            isUserRegistered = true;
         }
 
         if (isUserRegistered) {

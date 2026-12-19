@@ -39,8 +39,12 @@ public class PictureFiles {
         this.webpEncoder = webpEncoder;
     }
 
-    /** Writes the original and its versions. Returns how many versions could be made (0 if not a readable picture). */
+    /**
+     * Writes the original and its versions. If the transaction around it is undone, they are deleted again.
+     * Returns how many versions could be made (0 if not a readable picture).
+     */
     public int store(PictureKind kind, long id, byte[] original) {
+        this.storage.deleteAfterRollback(kind, id);
         final Map<ImageSize, EncodedImage> versions = this.resizer.resize(original, kind);
         versions.forEach((size, image) ->
                 this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
@@ -63,11 +67,6 @@ public class PictureFiles {
         return this.storage.find(kind, id, wanted.fileName())
                 .or(() -> this.storage.find(kind, id, ImageSize.LARGE.fileName()))
                 .flatMap(file -> read(file, file.toString().endsWith(".png") ? "image/png" : "image/jpeg"));
-    }
-
-    /** Deletes the files of a picture that was not kept. */
-    public void delete(PictureKind kind, long id) {
-        this.storage.delete(kind, id);
     }
 
     /**

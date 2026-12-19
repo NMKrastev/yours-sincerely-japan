@@ -78,6 +78,24 @@ public class MediaStorage {
         }
     }
 
+    /**
+     * Files aren't part of a database transaction: if the one that saves this picture is undone, for whatever reason,
+     * its folder has to go too. Otherwise the photo would stay on the disk, and nobody would know of it.
+     */
+    public void deleteAfterRollback(PictureKind kind, long id) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    delete(kind, id);
+                }
+            }
+        });
+    }
+
     public void delete(PictureKind kind, long id) {
         final Path folder = folderOf(kind, id);
         if (!Files.exists(folder)) {

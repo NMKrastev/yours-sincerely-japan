@@ -48,6 +48,8 @@ class PhotoStorageFlowTest {
     @Autowired private MediaService mediaService;
     @Autowired private MissingVersions missingVersions;
     @Autowired private PictureFiles pictureFiles;
+    @Autowired private com.yourssincerelyjapan.service.ArticleService articleService;
+    @Autowired private com.yourssincerelyjapan.service.UserService userService;
     @Autowired private com.yourssincerelyjapan.web.view.StoryPhotos storyPhotos;
 
     @MockitoBean private EmailService emailService;
@@ -231,6 +233,57 @@ class PhotoStorageFlowTest {
         });
 
         assertThat(files).doesNotExist();
+    }
+
+    @Test
+    void whenSavingIsUndoneThePhotosLeaveNoFilesBehind() {
+        final List<Long> articles = this.storage.ids(PictureKind.ARTICLE);
+        final List<Long> profiles = this.storage.ids(PictureKind.PROFILE);
+        final var photo = new MockMultipartFile("photo", "kyoto.jpg", "image/jpeg", TestImages.jpeg(400, 300));
+
+        // The photos themselves are fine; something after them fails.
+        assertThatThrownBy(() -> this.transaction.executeWithoutResult(status -> {
+            this.articlePictureService.saveArticlePictures(List.of(photo, photo));
+            this.profilePictureService.saveProfilePicture(photo);
+            assertThat(this.storage.ids(PictureKind.ARTICLE)).hasSize(articles.size() + 2);
+            assertThat(this.storage.ids(PictureKind.PROFILE)).hasSize(profiles.size() + 1);
+            throw new IllegalStateException("later");
+        })).hasMessage("later");
+
+        assertThat(this.storage.ids(PictureKind.ARTICLE)).isEqualTo(articles);
+        assertThat(this.storage.ids(PictureKind.PROFILE)).isEqualTo(profiles);
+    }
+
+    @Test
+    void aStoryThatCannotBeSavedLeavesNoPhotosBehind() {
+        final List<Long> folders = this.storage.ids(PictureKind.ARTICLE);
+        final long rows = this.articlePictureRepository.count();
+        final var story = com.yourssincerelyjapan.model.dto.ArticleDTO.builder().title("A walk").content("x".repeat(30))
+                .uploadImages(List.of(new MockMultipartFile("uploadImages", "a.jpg", "image/jpeg", TestImages.jpeg(400, 300))))
+                .selected(List.of()).build();
+
+        assertThatThrownBy(() -> this.articleService.createArticle(story, "nobody@nowhere.bg"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(this.storage.ids(PictureKind.ARTICLE)).isEqualTo(folders);
+        assertThat(this.articlePictureRepository.count()).isEqualTo(rows);
+    }
+
+    @Test
+    void aSignUpThatCannotBeSavedLeavesNoPictureBehind() {
+        final List<Long> folders = this.storage.ids(PictureKind.PROFILE);
+        final long rows = this.profilePictureRepository.count();
+        final var form = new com.yourssincerelyjapan.model.dto.UserRegistrationDTO();
+        form.setEmail("no-name@test.bg"); // no name: the database refuses it, after the picture is stored
+        form.setPassword("Some-pass-1");
+        form.setConfirmPassword("Some-pass-1");
+        form.setProfilePicture(new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400)));
+
+        assertThatThrownBy(() -> this.userService.registerUser(form))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+
+        assertThat(this.storage.ids(PictureKind.PROFILE)).isEqualTo(folders);
+        assertThat(this.profilePictureRepository.count()).isEqualTo(rows);
     }
 
     @Test
