@@ -47,6 +47,7 @@ class MemberBlockFlowTest {
     private static final String BLOCKED = "This account is blocked";
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private com.yourssincerelyjapan.media.PictureFiles pictureFiles;
     @Autowired private UserRepository userRepository;
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
@@ -253,7 +254,9 @@ class MemberBlockFlowTest {
             travel = this.categoryRepository.save(travel);
         }
         final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("photo.png").type("image/png").imageData("QUJD").build());
+                .name("photo.png").type("image/png").storedOnDisk(true).build());
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, picture.getId(),
+                com.yourssincerelyjapan.media.TestImages.png(8, 8, true));
         return this.articleRepository.save(Article.builder()
                 .title("Story " + UUID.randomUUID().toString().substring(0, 8))
                 .content("Some article content that is long enough.").createdOn(LocalDateTime.now())

@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.media.PictureKind;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
+import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.MediaService;
@@ -19,7 +20,6 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Base64;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,9 +55,8 @@ public class MediaServiceImpl implements MediaService {
 
         return this.articlePictureRepository
                 .findById(id)
-                .flatMap(picture -> picture.isStoredOnDisk()
-                        ? this.pictureFiles.load(PictureKind.ARTICLE, id, size)
-                        : fromDatabase(picture.getType(), picture.getImageData()));
+                .filter(ArticlePicture::isStoredOnDisk)
+                .flatMap(picture -> this.pictureFiles.load(PictureKind.ARTICLE, id, size));
     }
 
     @Override
@@ -118,23 +117,7 @@ public class MediaServiceImpl implements MediaService {
 
         return this.profilePictureRepository
                 .findById(id)
-                .flatMap(picture -> picture.isStoredOnDisk()
-                        ? this.pictureFiles.load(PictureKind.PROFILE, id, size)
-                        : fromDatabase(picture.getType(), picture.getImageDataBase64()));
-    }
-
-    /** A picture not yet copied to disk: served from its base64 text, original size, safe image types only. */
-    static Optional<ImageContentDTO> fromDatabase(String type, String base64Data) {
-
-        final String contentType = PictureFiles.normalizeType(type);
-        if (contentType == null || base64Data == null || !PictureFiles.SERVABLE_IMAGE_TYPES.contains(contentType)) {
-            return Optional.empty();
-        }
-
-        try {
-            return Optional.of(new ImageContentDTO(contentType, Base64.getDecoder().decode(base64Data)));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+                .filter(UserProfilePicture::isStoredOnDisk)
+                .flatMap(picture -> this.pictureFiles.load(PictureKind.PROFILE, id, size));
     }
 }

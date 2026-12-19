@@ -249,7 +249,6 @@ class ArticleServiceImplTest {
                 .builder()
                 .name("test")
                 .type("image/jpeg")
-                .imageData("dawdawdawd")
                 .build());
     }
 

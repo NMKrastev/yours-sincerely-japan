@@ -191,7 +191,6 @@ class AdminServiceImplTest {
                 .builder()
                 .name("test")
                 .type("image/jpeg")
-                .imageData("dawdawdawd")
                 .build());
     }
 
@@ -200,7 +199,6 @@ class AdminServiceImplTest {
         return new UserProfilePicture(
                 "test",
                 "image/jpeg",
-                "dawdawdawdwad",
                 false,
                 user);
     }

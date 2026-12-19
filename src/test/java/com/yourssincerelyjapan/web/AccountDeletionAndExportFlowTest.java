@@ -91,7 +91,7 @@ class AccountDeletionAndExportFlowTest {
         this.other = newUser("other", UserRoleEnum.USER);
 
         this.photo = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("fuji.jpg").type("image/jpeg").imageData("AAAA").build());
+                .name("fuji.jpg").type("image/jpeg").build());
         this.ownersArticle = this.articleRepository.save(Article.builder()
                 .title("Owner's story about Kyoto").content("Temples, gardens and green tea in the old capital.")
                 .categories(new ArrayList<>(List.of(travel())))
@@ -111,7 +111,7 @@ class AccountDeletionAndExportFlowTest {
                 .user(this.other).article(this.ownersArticle).build());
 
         this.profilePicture = this.profilePictureRepository.save(UserProfilePicture.builder()
-                .name("me.png").type("image/png").imageDataBase64("AAAA").user(this.owner).build());
+                .name("me.png").type("image/png").user(this.owner).build());
         this.owner.setProfilePicture(this.profilePicture);
         this.owner = this.userRepository.save(this.owner);
 
@@ -195,7 +195,7 @@ class AccountDeletionAndExportFlowTest {
 
         // A dream with a photo and a link to their story, and their "Me too" on somebody else's.
         final ArticlePicture dreamPhoto = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("snow.jpg").type("image/jpeg").imageData("AAAA").build());
+                .name("snow.jpg").type("image/jpeg").build());
         final Long ownersDream = dream(this.owner, dreamPhoto, this.ownersArticle).getId();
         final com.yourssincerelyjapan.model.entity.Dream othersDream = dream(this.other, null, null);
         final Long ownersMeToo = meToo(this.owner, othersDream);

@@ -318,7 +318,6 @@ class UserServiceImplTest {
         return UserProfilePicture.builder()
                 .name("test.jpg")
                 .type("image/jpeg")
-                .imageDataBase64(Base64.getEncoder().encodeToString("Mock image content".getBytes()))
                 .build();
     }
 
