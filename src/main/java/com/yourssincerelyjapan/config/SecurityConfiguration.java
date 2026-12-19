@@ -234,7 +234,7 @@ public class SecurityConfiguration {
         return provider;
     }
 
-    /** Announces sign-in successes and failures, which the sign-in limits count. */
+    /** Announces sign-ins, so the limits can take back one with the right password. */
     @Bean
     public AuthenticationEventPublisher authenticationEventPublisher(ApplicationEventPublisher publisher) {
 
