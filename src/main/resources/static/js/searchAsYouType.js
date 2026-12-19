@@ -28,6 +28,13 @@
             const response = await fetch(address, {signal: request.signal});
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
             const results = page.getElementById('search-results');
+            if (response.status === 503 && results) {
+                // Too many searches at once: the page says so, instead of showing the stories of the previous words.
+                document.getElementById('search-results').replaceWith(results);
+                status.textContent = results.textContent.trim();
+                shown = null;
+                return;
+            }
             if (!response.ok || !results) {
                 throw new Error('The search answered ' + response.status);
             }
