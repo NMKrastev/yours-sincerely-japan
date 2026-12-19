@@ -84,6 +84,15 @@ class FeedControllerTest {
     }
 
     @Test
+    void charactersXmlDoesNotAllowAreLeftOut() throws Exception {
+        // A vertical tab, as Word uses it, a zero byte and half of an emoji; everything readable stays.
+        final String text = FeedController.escape("Kyoto\u000Bfood\u0000 京都\t\uD83C\uDF38\uD83C\n");
+        assertThat(text).isEqualTo("Kyoto food 京都\t\uD83C\uDF38\n");
+        DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new ByteArrayInputStream(("<a>" + text + "</a>").getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
     void pagesTellBrowsersAndReadersWhereTheFeedIs() throws Exception {
         this.mockMvc.perform(get("/"))
                 .andExpect(content().string(containsString("type=\"application/rss+xml\"")))

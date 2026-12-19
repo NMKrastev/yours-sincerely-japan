@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * The RSS feed of the newest stories, for feed readers and for tools that post new stories to social media.
@@ -25,6 +26,8 @@ public class FeedController {
 
     public static final String PATH = "/feed.xml";
     static final MediaType RSS = MediaType.parseMediaType("application/rss+xml;charset=UTF-8");
+    /** Characters that XML doesn't allow, such as an invisible one pasted from a text editor. */
+    private static final Pattern NOT_XML = Pattern.compile("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]");
 
     private final ArticleService articleService;
     private final PageMeta pageMeta;
@@ -87,8 +90,10 @@ public class FeedController {
         return DateTimeFormatter.RFC_1123_DATE_TIME.format(time.atZone(ZoneId.systemDefault()));
     }
 
+    /** Without them: one of them anywhere would make the whole feed unreadable. */
     static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        // Word's line break (a vertical tab) becomes a space, so it doesn't join two words.
+        return NOT_XML.matcher(text.replace('\u000B', ' ')).replaceAll("").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&apos;");
     }
 }
