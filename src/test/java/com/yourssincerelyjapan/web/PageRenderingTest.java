@@ -554,6 +554,23 @@ class PageRenderingTest {
     }
 
     @Test
+    void anAdminIsNotDeletedByOneWrongClick() throws Exception {
+        this.mockMvc.perform(get("/admin/users/all").with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(content().string(containsString("data-id=\"" + this.author.getId() + "\"")));
+
+        this.author.getRoles().addAll(this.userRoleRepository.findByName(UserRoleEnum.ADMIN));
+        this.userRepository.saveAndFlush(this.author);
+
+        this.mockMvc.perform(delete("/admin/users/delete/" + this.author.getId())
+                        .with(user(this.author.getEmail()).roles("ADMIN", "USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        assertTrue(this.userRepository.findById(this.author.getId()).isPresent());
+        this.mockMvc.perform(get("/admin/users/all").with(user(ADMIN_EMAIL).roles("ADMIN", "USER")))
+                .andExpect(content().string(containsString(this.author.getEmail())))
+                .andExpect(content().string(not(containsString("data-id=\"" + this.author.getId() + "\""))));
+    }
+
+    @Test
     void articleUrlsShowTheirOwnArticleWithoutASession() throws Exception {
         final Article other = saveArticle("Osaka food " + UUID.randomUUID(), CategoryEnum.FOOD);
 
