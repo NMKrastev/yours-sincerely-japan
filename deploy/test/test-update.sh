@@ -46,6 +46,8 @@ ok "a version that doesn't start is taken back, with its files"
 runs good1; untouched
 ok "going to another version by hand works"
 
+./check.sh show > "$HOME/report" || true
+grep -q "settings of db .* wait" "$HOME/report" || wrong "the morning check doesn't say that settings wait"
 if output=$(./update-services.sh 2>&1); then wrong "waiting settings were not reported"; fi
 [[ "$output" == *"changed settings wait for: db caddy"* ]] || wrong "it says: $output"
 runs good1; untouched
@@ -69,6 +71,8 @@ db=$(container db); caddy=$(container caddy)
 ./update-services.sh
 untouched
 [ ! -f "$BACKUPS/services-failed" ] || wrong "still reported"
+./check.sh show > "$HOME/report" || true
+if grep "settings of .* wait" "$HOME/report"; then wrong "the morning check still says that settings wait"; fi
 ok "update-services.sh applies changed settings, once"
 
 docker compose down --timeout 5 2> /dev/null

@@ -164,7 +164,7 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 - **The app:** every merge to `main`. The server files (`docker-compose.yml`, `Caddyfile` and the scripts) come along and are checked first. If the new version doesn't work, the server goes back to the version and the files before.
 - **Ubuntu:** installs its security updates by itself.
 - **MySQL and Caddy:** `update-services.sh`, on the 1st of every month at 03:30 (the server's clock is UTC). It makes a backup first, stays on MySQL 8.4 and Caddy 2, and goes back to the version before if the site doesn't work with the new one. The morning check emails you about it for three days; if an update stopped halfway, every day until one works. To run it yourself: `./update-services.sh`.
-- **Settings of MySQL and Caddy in `docker-compose.yml`:** a deploy never restarts these two, so a change to their settings waits. The deploy and the morning check say so. To apply it, at a quiet time: `./update-services.sh settings`. If the site doesn't work with the new settings, it goes back to the ones before.
+- **Settings of MySQL and Caddy in `docker-compose.yml`:** a deploy never restarts these two, so a change to their settings waits. The deploy and the morning check say so. To apply it, at a quiet time: `./update-services.sh settings`. If the site doesn't work with the new settings, it goes back to the ones before. After an update of Docker itself the check may say this although nothing was changed; the same command settles it.
 
 ## Prepared stories
 
