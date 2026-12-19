@@ -2,6 +2,8 @@ package com.yourssincerelyjapan.service;
 
 import com.yourssincerelyjapan.model.enums.PasswordResetStatus;
 
+import java.util.Optional;
+
 public interface PasswordResetService {
 
     /**
@@ -12,6 +14,9 @@ public interface PasswordResetService {
 
     /** True when the link is known and less than an hour old. */
     boolean isLinkValid(String token);
+
+    /** The id of the member a valid link belongs to. */
+    Optional<Long> memberOf(String token);
 
     PasswordResetStatus resetPassword(String token, String newPassword, String confirmPassword);
 }

@@ -81,6 +81,12 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Long> memberOf(String token) {
+        return this.findValid(token).map(User::getId);
+    }
+
+    @Override
     @Transactional
     public PasswordResetStatus resetPassword(String token, String newPassword, String confirmPassword) {
 

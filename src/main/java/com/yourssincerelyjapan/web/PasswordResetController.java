@@ -2,13 +2,16 @@ package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.enums.PasswordResetStatus;
 import com.yourssincerelyjapan.service.PasswordResetService;
+import com.yourssincerelyjapan.security.KnownBrowsers;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+import java.util.Optional;
 
 /** "Forgot password": ask for a link by email, then choose a new password with it. */
 @Controller
@@ -16,9 +19,11 @@ import org.springframework.web.servlet.ModelAndView;
 public class PasswordResetController {
 
     private final PasswordResetService passwordResetService;
+    private final KnownBrowsers knownBrowsers;
 
-    public PasswordResetController(PasswordResetService passwordResetService) {
+    public PasswordResetController(PasswordResetService passwordResetService, KnownBrowsers knownBrowsers) {
         this.passwordResetService = passwordResetService;
+        this.knownBrowsers = knownBrowsers;
     }
 
     @GetMapping("/forgot")
@@ -58,12 +63,19 @@ public class PasswordResetController {
     public ModelAndView setNewPassword(ModelAndView modelAndView,
                                        @RequestParam(value = "token", required = false) String token,
                                        @RequestParam(value = "password", required = false) String password,
-                                       @RequestParam(value = "confirmPassword", required = false) String confirmPassword) {
+                                       @RequestParam(value = "confirmPassword", required = false) String confirmPassword,
+                                       HttpServletRequest request, HttpServletResponse response) {
 
+        final Optional<Long> member = this.passwordResetService.memberOf(token);
         final PasswordResetStatus status = this.passwordResetService.resetPassword(token, password, confirmPassword);
 
         switch (status) {
-            case RESET -> modelAndView.setViewName("redirect:/users/login?passwordReset=true");
+            case RESET -> {
+                // They opened the link from their inbox, so this browser is theirs: it can sign in with the new password
+                // even while somebody else's wrong ones block the email.
+                member.ifPresent(id -> this.knownBrowsers.remember(id, request, response));
+                modelAndView.setViewName("redirect:/users/login?passwordReset=true");
+            }
             case LINK_INVALID -> modelAndView.setViewName("redirect:/users/password/forgot?linkInvalid=true");
             default -> {
                 modelAndView.addObject("token", token);
