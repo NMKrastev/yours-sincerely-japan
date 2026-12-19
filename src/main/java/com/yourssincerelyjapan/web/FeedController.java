@@ -92,7 +92,8 @@ public class FeedController {
 
     /** Without them: one of them anywhere would make the whole feed unreadable. */
     static String escape(String text) {
-        return NOT_XML.matcher(text).replaceAll("").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        // Word's line break (a vertical tab) becomes a space, so it doesn't join two words.
+        return NOT_XML.matcher(text.replace('\u000B', ' ')).replaceAll("").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&apos;");
     }
 }
