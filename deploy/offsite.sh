@@ -7,7 +7,11 @@
 #   ./offsite.sh restore [id]     put a copy (default: the newest) in ~/restore; the live site isn't touched
 #
 # Uses restic (https://restic.net) from its Docker image. Everything is encrypted on this server before it
-# leaves, so without the backup password nobody, OVHcloud included, can read it. Copies are kept for 30 days.
+# leaves, so without the backup password nobody, OVHcloud included, can read it. Copies are kept for up to 30 days.
+#
+# With keys that can't delete (see README.md), someone who breaks into the server can't remove the copies. The server
+# can't remove old ones either, so it starts a new set every week, and the storage deletes each file after 22 days.
+# With keys that can delete, there is one set, and this script removes what is older than 30 days.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
@@ -18,10 +22,34 @@ MEDIA_VOLUME="${MEDIA_VOLUME:-yours-sincerely-japan_media}"
 IMAGE="restic/restic:0.20.0"
 STAGING="$BACKUPS/offsite"
 DOCKER_ARGS=()
+WEEK=""   # the set to use, such as week-2026-51, with keys that can't delete
 
 restic() {
+  local set=()
+  if [ -n "$WEEK" ]; then set=(-e "RESTIC_REPOSITORY=$(setting RESTIC_REPOSITORY)/$WEEK"); fi
   timeout -k 60 "${RESTIC_TIMEOUT:-3600}" docker run --rm --init --memory 768m --hostname yours-sincerely-japan --env-file "$CONFIG" \
-    -v yours-sincerely-japan-restic-cache:/root/.cache/restic ${DOCKER_ARGS[@]+"${DOCKER_ARGS[@]}"} "$IMAGE" "$@"
+    -v yours-sincerely-japan-restic-cache:/root/.cache/restic ${DOCKER_ARGS[@]+"${DOCKER_ARGS[@]}"} \
+    ${set[@]+"${set[@]}"} "$IMAGE" "$@"
+}
+
+setting() { sed -n "s/^$1=//p" "$CONFIG"; }
+add_only() { [ "$(setting OFFSITE_ADD_ONLY)" = yes ]; }
+
+this_week() { date +week-%G-%V; }
+# The sets that may still be there, the newest first.
+weeks() { local ago; for ago in 0 7 14 21 28; do date -d "-$ago days" +week-%G-%V; done; }
+
+# Whether the set in WEEK exists. Stops if the storage can't be reached, which must not look like "no copies".
+set_exists() {
+  local code=0 output
+  output=$(RESTIC_TIMEOUT="${1:-600}" restic cat config 2>&1) || code=$?
+  case $code in
+    0)  return 0 ;;
+    10) return 1 ;;
+    12) echo "This container holds copies made with a different password." >&2; exit 1 ;;
+    *)  echo "Couldn't open the storage. Check the endpoint, container name and both keys." >&2
+        grep -v '^$' <<< "$output" | tail -3 >&2; exit 1 ;;
+  esac
 }
 
 need_config() {
@@ -61,20 +89,30 @@ setup() {
   local final="$CONFIG"
   CONFIG="$final.new"
   trap 'rm -f "$CONFIG"' EXIT
-  printf '%s\n' "RESTIC_REPOSITORY=s3:$endpoint/$bucket" "RESTIC_PASSWORD=$password" \
+  # Can these keys delete a copy? Asked with a file that doesn't exist, so nothing is lost if they can.
+  local add_only=no answer_code
+  answer_code=$(s3 GET "/?list-type=2&max-keys=1" | tail -1)
+  if [ "$answer_code" != 200 ]; then
+    echo "Nothing saved: couldn't open the storage ($answer_code). Check the endpoint, container name, both keys and their policy." >&2; exit 1
+  fi
+  answer_code=$(s3 DELETE "/$(this_week)/data/can-this-be-deleted" | tail -1)
+  case "$answer_code" in
+    403) add_only=yes; check_storage_deletes ;;
+    2??) echo "These keys can delete copies, so someone who breaks into this server could too. See README.md for keys that can't." ;;
+    *)   echo "Nothing saved: an unexpected answer from the storage ($answer_code)." >&2; exit 1 ;;
+  esac
+
+  printf '%s\n' "OFFSITE_ADD_ONLY=$add_only" "RESTIC_REPOSITORY=s3:$endpoint/$bucket" "RESTIC_PASSWORD=$password" \
     "AWS_ACCESS_KEY_ID=$access" "AWS_SECRET_ACCESS_KEY=$secret" "AWS_DEFAULT_REGION=$region" > "$CONFIG"
 
   echo "Connecting to $endpoint/$bucket ..."
   # restic retries quietly for 15 minutes; a minute is enough to tell that a key or name is wrong.
-  local code=0 output
-  output=$(RESTIC_TIMEOUT=60 restic cat config 2>&1) || code=$?
-  case $code in
-    0)  existing=yes ;;
-    10) RESTIC_TIMEOUT=60 restic init ;;
-    12) echo "Nothing saved: this container holds copies made with a different password." >&2; exit 1 ;;
-    *)  echo "Nothing saved: couldn't open the storage. Check the endpoint, container name and both keys." >&2
-        grep -v '^$' <<< "$output" | tail -3 >&2; exit 1 ;;
-  esac
+  if [ "$add_only" = yes ]; then
+    for WEEK in $(weeks); do if set_exists 60; then existing=yes; break; fi; done
+    WEEK=""
+  elif set_exists 60; then existing=yes
+  else RESTIC_TIMEOUT=60 restic init
+  fi
   mv "$CONFIG" "$final"
   CONFIG="$final"
   trap - EXIT
@@ -86,6 +124,27 @@ setup() {
   fi
   echo "Settings saved. Making the first copy ..."
   backup
+}
+
+# s3 <method> <path>: asks the storage directly, and prints the answer with its status code on the last line.
+s3() {
+  curl -sS -m 30 --config - -X "$1" --aws-sigv4 "aws:amz:$region:s3" -w '\n%{http_code}\n' "$endpoint/$bucket$2" \
+    <<< "user = \"$access:$secret\"" || true
+}
+
+# Without these two settings the copies could be overwritten for good, or would be kept longer than the privacy policy says.
+check_storage_deletes() {
+  local versions rules
+  versions=$(s3 GET "/?versioning=")
+  if ! grep -q "<Status>Enabled</Status>" <<< "$versions"; then
+    echo "Nothing saved: turn on Versioning for this container first (see README.md)." >&2; exit 1
+  fi
+  rules=$(s3 GET "/?lifecycle=")
+  if ! grep -q "<NoncurrentDays>" <<< "$rules" || ! grep -q "<Days>" <<< "$rules"; then
+    echo "Nothing saved: the container needs the lifecycle rules that delete old copies first (see README.md)." >&2; exit 1
+  fi
+  echo "These keys can't delete copies. The storage does it: files after $(grep -o '<Days>[0-9]*' <<< "$rules" | head -1 | tr -dc 0-9) days," \
+    "replaced or deleted ones $(grep -o '<NoncurrentDays>[0-9]*' <<< "$rules" | head -1 | tr -dc 0-9) days later."
 }
 
 # One backup at a time (backup.sh may already hold the lock).
@@ -113,12 +172,16 @@ backup() {
   trap 'rm -rf "$STAGING"' EXIT
   gunzip -c "$newest" > "$STAGING/database.sql"
 
+  if add_only; then
+    WEEK=$(this_week)
+    if ! set_exists; then restic init --quiet; fi
+  fi
   restic unlock --quiet   # only clears locks left behind by an interrupted run
   DOCKER_ARGS=(-v "$STAGING:/backup/database:ro" -v "$MEDIA_VOLUME:/backup/media:ro")
   # Without the server's own 7 days of pictures (backup.sh): the copies here keep 30 days themselves.
-  restic backup --quiet --exclude /backup/media/backups /backup
+  restic backup --quiet --cleanup-cache --exclude /backup/media/backups /backup
   DOCKER_ARGS=()
-  restic forget --quiet --keep-within 30d --prune
+  if ! add_only; then restic forget --quiet --keep-within 30d --prune; fi
   # On Sundays, also check that the stored copies are complete and readable.
   if [ "$(date +%u)" = 7 ]; then restic check --quiet --read-data; fi
 
@@ -128,8 +191,28 @@ backup() {
   echo "$(date -Is) off-server copy done"
 }
 
+list() {
+  need_config
+  if ! add_only; then restic snapshots; return; fi
+  for WEEK in $(weeks); do if set_exists; then echo "== $WEEK"; restic snapshots; fi; done
+}
+
+# Finds the set that has the copy: the one with this id, or the newest.
+find_set() {
+  local found
+  add_only || return 0
+  for WEEK in $(weeks); do
+    if ! set_exists; then continue; fi
+    found=$(restic snapshots --quiet "${1:-latest}" 2> /dev/null) || continue
+    if [ -n "$found" ]; then return 0; fi
+  done
+  echo "No such copy. See ./offsite.sh list" >&2
+  exit 1
+}
+
 restore() {
   need_config
+  find_set "${1:-}"
   local target="$HOME/restore"
   if [ -e "$target" ]; then echo "$target already exists; move or delete it first" >&2; exit 1; fi
   mkdir "$target"
@@ -142,7 +225,7 @@ restore() {
 case "${1:-}" in
   setup) setup ;;
   backup) backup ;;
-  list) need_config; restic snapshots ;;
+  list) list ;;
   restore) restore "${2:-}" ;;
   *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

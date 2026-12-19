@@ -233,20 +233,26 @@ Both keep the last 7 days, on the server only. The next section adds a copy some
 
 ### Off-server copies (OVHcloud Object Storage)
 
-Each night's backup is also encrypted on the server and copied to Object Storage, where copies are kept for 30 days.
+Each night's backup is also encrypted on the server and copied to Object Storage.
+
+The server's keys can add copies but not delete them, so someone who breaks into the server can't remove the copies too. The storage deletes them by itself: a file after 22 days, and a replaced or deleted file 7 days after that. So no copy is older than about 30 days, and you can always go back at least 15 days.
 
 **1. Create the storage** in the OVHcloud control panel, under **Public Cloud** (create a project if you have none), then **Storage → Object Storage**:
 
-1. **Users** tab → **Create a user**, for example `backup`. Save its access key and secret key in your password manager.
+1. **Users** tab → **Create a user**, for example `backup`. This is the owner, who can delete everything. Save its access key and secret key in your password manager, and **never put them on the server**.
 2. **Containers** tab → create a container:
    - **Container type:** S3-compatible API
    - **Region:** Paris (`eu-west-par`), which keeps the data in three data centres
    - **Offsite Replication:** off
-   - **Versioning:** off (the backup tool keeps its own 30 days of copies, and versioning would keep deleted data longer than the privacy policy says)
+   - **Versioning:** on (a copy that is overwritten or deleted stays for 7 more days)
    - **Object Lock:** off
    - **User:** the one from step 1
    - **Encryption:** either (the copies are already encrypted before they leave the server)
-3. In the container's **Overview** tab, copy the **Endpoint**.
+3. In the container's **Overview** tab, copy the **Endpoint**. If Versioning is off there, activate it.
+4. In the container's **Lifecycle** tab, create two rules for the whole container (no prefix):
+   - `delete-old-copies`: expire current versions after **22** days, permanently delete noncurrent versions after **7** days, and abort incomplete multipart uploads after **3** days
+   - `tidy-up`: remove expired object delete markers
+5. **Users** tab → create a second user, for example `backup-server`, for the server. Save its keys in your password manager too. Then **...** next to it → **Import a policy**: the file [offsite-policy.json](offsite-policy.json), with your container's name in place of every `CONTAINER`.
 
 **2. Make a backup password** of 16 characters or more in your password manager. **Without it the copies can't be opened, by anyone.** If it existed only on the server, losing the server would mean losing the backups too.
 
@@ -256,9 +262,25 @@ Each night's backup is also encrypted on the server and copied to Object Storage
 cd ~/yours-sincerely-japan && ./offsite.sh setup
 ```
 
-It asks for the values above, checks them, and makes the first copy. They are saved in `.offsite.env`, readable only by you. If something is wrong it says so and saves nothing.
+It asks for the values above, with the keys of the **second** user, checks them, and makes the first copy. It tries whether the keys can delete a copy, and says so if they can. They are saved in `.offsite.env`, readable only by you. If something is wrong it says so and saves nothing.
 
 **See the copies:** `./offsite.sh list`
+
+**If someone damaged the copies:** the files as they were stay in the storage for 7 days, so don't wait. On a new server, with the keys of the **first** user (the owner), get everything as it was at a time before the damage (UTC), and then restore from that:
+
+```bash
+read -rp "Access key: " RCLONE_S3_ACCESS_KEY_ID; read -rsp "Secret key: " RCLONE_S3_SECRET_ACCESS_KEY; echo
+read -rp "Container name: " container; read -rsp "Backup password: " RESTIC_PASSWORD; echo
+export RCLONE_S3_ACCESS_KEY_ID RCLONE_S3_SECRET_ACCESS_KEY RESTIC_PASSWORD
+endpoint=https://s3.eu-west-par.io.cloud.ovh.net region=eu-west-par
+before="2026-12-19 04:00:00"
+docker run --rm -e RCLONE_S3_ACCESS_KEY_ID -e RCLONE_S3_SECRET_ACCESS_KEY -v ~/rescue:/rescue rclone/rclone copy --s3-provider Other --s3-endpoint "$endpoint" --s3-region "$region" --s3-version-at "$before" ":s3:$container" /rescue
+week=$(sudo ls ~/rescue | grep '^week-' | tail -1)
+docker run --rm -e RESTIC_PASSWORD -v ~/rescue:/rescue -v ~/restore:/restore restic/restic:0.20.0 -r "/rescue/$week" restore latest:/backup --target /restore
+sudo chown -R "$(id -u):$(id -g)" ~/restore ~/rescue
+```
+
+Then go on under [Restoring](#restoring), and delete `~/rescue` afterwards.
 
 ### Restoring
 
