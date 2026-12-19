@@ -15,7 +15,6 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.UnsupportedEncodingException;
 
@@ -65,29 +64,30 @@ public class UserRegistrationController {
     public ModelAndView userRegistration(ModelAndView modelAndView,
                                          @Valid UserRegistrationDTO userRegistrationDTO,
                                          BindingResult bindingResult,
-                                         RedirectAttributes redirectAttributes,
                                          HttpServletRequest request,
-                                         @RequestParam("g-recaptcha-response") String reCaptchaResponse) throws UnsupportedEncodingException {
+                                         @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse) throws UnsupportedEncodingException {
 
-        boolean isBot = !this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
+        // No answer at all means the browser didn't load Google's script, so there is nothing to ask Google.
+        final boolean isHuman = !reCaptchaResponse.isBlank()
+                && this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
 
-        if (isBot) {
+        if (!isHuman) {
 
-            modelAndView.setViewName("redirect:/");
+            modelAndView.addObject("notChecked", true);
 
-            return modelAndView;
+            return backToForm(modelAndView);
         }
 
         if (bindingResult.hasErrors()) {
 
-            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+            return backToForm(modelAndView);
         }
 
         if (!this.attemptLimits.trySignUp(request.getRemoteAddr())) {
 
-            redirectAttributes.addFlashAttribute("tooMany", true);
+            modelAndView.addObject("tooMany", true);
 
-            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+            return backToForm(modelAndView);
         }
 
         boolean isUserRegistered;
@@ -98,9 +98,9 @@ public class UserRegistrationController {
 
         } catch (UnreadablePictureException e) {
 
-            redirectAttributes.addFlashAttribute("pictureProblem", e.getMessage());
+            modelAndView.addObject("pictureProblem", e.getMessage());
 
-            return backToForm(userRegistrationDTO, bindingResult, redirectAttributes);
+            return backToForm(modelAndView);
 
         } catch (DataIntegrityViolationException e) {
 
@@ -124,15 +124,15 @@ public class UserRegistrationController {
         return modelAndView;
     }
 
-    /** The form again, with what they wrote still in it. */
-    private static ModelAndView backToForm(UserRegistrationDTO userRegistrationDTO, BindingResult bindingResult,
-                                           RedirectAttributes redirectAttributes) {
+    /**
+     * The form again, with what they wrote still in it. Shown at once, without a redirect: for that their words would
+     * have to wait in the server's memory, where many long ones from a stranger could fill it.
+     */
+    private static ModelAndView backToForm(ModelAndView modelAndView) {
 
-        redirectAttributes.addFlashAttribute("userRegistrationDTO", userRegistrationDTO);
+        modelAndView.setViewName("registration");
 
-        redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.userRegistrationDTO", bindingResult);
-
-        return new ModelAndView("redirect:/users/registration");
+        return modelAndView;
     }
 
     @GetMapping("/account-verification")
