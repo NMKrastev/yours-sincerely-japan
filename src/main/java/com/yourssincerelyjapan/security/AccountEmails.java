@@ -6,10 +6,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * Turns an email as someone typed it into the email of the account it signs into, for the limits that count by email.
+ * An email with no account is kept as typed.
  * <p>
- * The database finds an account by more than one spelling of its email: on MySQL {@code ówner@x.com} finds
- * {@code owner@x.com}. If the limits counted each spelling apart, changing one letter would give a fresh set of tries
- * for the same account. Counting by the account's own email closes that. An email with no account is kept as typed.
+ * On MySQL {@code ówner@x.com} finds {@code owner@x.com}. Every account's email has only plain letters, digits and
+ * signs (the sign-up form takes nothing else), so any other spelling signs in to nothing ({@link #isPlain}) and is
+ * counted on its own. If it counted toward the account, a visitor could tell by the pause that the account exists.
  */
 @Component
 public class AccountEmails {
@@ -20,11 +21,18 @@ public class AccountEmails {
         this.userRepository = userRepository;
     }
 
+    /** Whether an account can have this email: no accents, no letters of other alphabets, nothing invisible. */
+    public static boolean isPlain(String email) {
+        return email.chars().allMatch(c -> c > ' ' && c < 127);
+    }
+
     public String limitKey(String typed) {
         if (typed == null || typed.isBlank()) {
             return typed;
         }
         final String email = typed.trim();
-        return this.userRepository.findByEmailIgnoreCase(email).map(User::getEmail).orElse(email);
+        return isPlain(email)
+                ? this.userRepository.findByEmailIgnoreCase(email).map(User::getEmail).orElse(email)
+                : email;
     }
 }

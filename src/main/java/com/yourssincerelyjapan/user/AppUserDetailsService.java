@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.user;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserRole;
 import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.security.AccountEmails;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static com.yourssincerelyjapan.constant.AppConstants.ROLE_;
 import static com.yourssincerelyjapan.constant.AppConstants.USER_WITH_EMAIL_NOT_FOUND;
+import java.util.Optional;
 
 @Transactional
 public class AppUserDetailsService implements UserDetailsService {
@@ -25,8 +27,10 @@ public class AppUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(final String email) throws UsernameNotFoundException {
 
-        return this.userRepository
-                .findByEmailIgnoreCase(email)
+        // MySQL would also find the account by an accented spelling of its email (see AccountEmails).
+        return Optional.of(email)
+                .filter(AccountEmails::isPlain)
+                .flatMap(this.userRepository::findByEmailIgnoreCase)
                 .map(AppUserDetailsService::getUserDetails)
                 .orElseThrow(() -> new UsernameNotFoundException(String.format(USER_WITH_EMAIL_NOT_FOUND, email)));
     }
