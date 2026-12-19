@@ -89,7 +89,8 @@ public class MediaStorage {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) {
+                // Not only "rolled back": when the commit itself fails, Spring may say "unknown".
+                if (status != STATUS_COMMITTED) {
                     delete(kind, id);
                 }
             }

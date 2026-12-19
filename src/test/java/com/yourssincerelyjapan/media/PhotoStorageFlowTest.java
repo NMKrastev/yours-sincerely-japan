@@ -49,6 +49,7 @@ class PhotoStorageFlowTest {
     @Autowired private MissingVersions missingVersions;
     @Autowired private PictureFiles pictureFiles;
     @Autowired private com.yourssincerelyjapan.service.ArticleService articleService;
+    @Autowired private com.yourssincerelyjapan.repository.ArticleRepository articleRepository;
     @Autowired private com.yourssincerelyjapan.service.UserService userService;
     @Autowired private com.yourssincerelyjapan.web.view.StoryPhotos storyPhotos;
 
@@ -252,6 +253,22 @@ class PhotoStorageFlowTest {
 
         assertThat(this.storage.ids(PictureKind.ARTICLE)).isEqualTo(articles);
         assertThat(this.storage.ids(PictureKind.PROFILE)).isEqualTo(profiles);
+    }
+
+    @Test
+    void whenTheLastStepOfSavingFailsThePhotosLeaveNoFilesBehind() {
+        final long story = this.articleRepository.save(com.yourssincerelyjapan.model.entity.Article.builder().title("A walk")
+                .content("x".repeat(30)).createdOn(java.time.LocalDateTime.now()).build()).getId();
+        final List<Long> folders = this.storage.ids(PictureKind.ARTICLE);
+
+        // The title is too long, which is noticed only at the commit.
+        assertThatThrownBy(() -> this.transaction.executeWithoutResult(status -> {
+            this.articlePictureService.saveArticlePictures(List.of(
+                    new MockMultipartFile("photo", "kyoto.jpg", "image/jpeg", TestImages.jpeg(400, 300))));
+            this.articleRepository.findById(story).orElseThrow().setTitle("x".repeat(60));
+        })).isInstanceOf(org.springframework.transaction.TransactionSystemException.class);
+
+        assertThat(this.storage.ids(PictureKind.ARTICLE)).isEqualTo(folders);
     }
 
     @Test
