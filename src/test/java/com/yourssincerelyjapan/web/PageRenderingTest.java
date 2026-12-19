@@ -113,7 +113,8 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("How long we keep it")))
                 .andExpect(content().string(containsString("at least 16")))
                 .andExpect(content().string(containsString("https://www.cpdp.bg")))
-                .andExpect(content().string(containsString("Gmail")));
+                .andExpect(content().string(containsString("Gmail")))
+                .andExpect(content().string(containsString("Brevo")));
     }
 
     @Test

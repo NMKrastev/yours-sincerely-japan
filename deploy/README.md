@@ -107,7 +107,7 @@ Copy `deploy/.env.example` from this repo to `~/yours-sincerely-japan/.env` on t
 
 - **`SITE_DOMAIN`:** the hostname from step 4.
 - **Passwords:** use new strong ones for `MYSQL_ROOT_PASSWORD`, `DB_DEFAULT_ADMIN_PASS` and `ADMIN_PASSWORD`. Don't reuse your local ones.
-- **Other values:** the reCAPTCHA keys, `APIKEY` and the Gmail App Password, the same as in `run-local.sh`.
+- **Other values:** the reCAPTCHA keys and `APIKEY`, the same as in `run-local.sh`; the Brevo login and SMTP key (see the comments in `.env`).
 
 Then make the file readable only by you:
 
