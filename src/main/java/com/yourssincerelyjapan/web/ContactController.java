@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ContactController {
@@ -52,17 +51,14 @@ public class ContactController {
     public ModelAndView createNewContactMessage(ModelAndView modelAndView,
                                                 @Valid ContactDTO contactDTO,
                                                 BindingResult bindingResult,
-                                                RedirectAttributes redirectAttributes,
                                                 HttpServletRequest request,
                                                 HttpSession session) {
 
+        // The form again, with what they wrote still in it. Shown at once, without a redirect: for that the text would
+        // have to wait in the server's memory, where many long ones from a stranger could fill it.
         if (bindingResult.hasErrors()) {
 
-            redirectAttributes.addFlashAttribute("contactDTO", contactDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.contactDTO", bindingResult);
-
-            modelAndView.setViewName("redirect:/contacts");
+            modelAndView.setViewName("contacts");
 
             return modelAndView;
         }

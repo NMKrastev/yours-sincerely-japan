@@ -116,13 +116,37 @@ class MessageLimitFlowTest {
         final Comment saved = this.commentRepository.findAll().get((int) before);
 
         final String tooLong = "x".repeat(5001);
-        assertThat(pageAfter(comment(tooLong))).contains(CommentController.TOO_LONG, tooLong);
-        assertThat(pageAfter(reply(saved, tooLong))).contains(CommentController.TOO_LONG, tooLong);
+        // The answer says why, but the text itself doesn't wait in the server's memory.
+        final MvcResult refusedComment = comment(tooLong);
+        final MvcResult refusedReply = reply(saved, tooLong);
+        assertThat(refusedComment.getFlashMap().toString()).doesNotContain(tooLong);
+        assertThat(refusedReply.getFlashMap().toString()).doesNotContain(tooLong);
+        assertThat(pageAfter(refusedComment)).contains(CommentController.TOO_LONG);
+        assertThat(pageAfter(refusedReply)).contains(CommentController.TOO_LONG);
         this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + saved.getId())
                 .param("commentContent", tooLong).with(signedIn()).with(csrf())).andExpect(status().is(413));
 
         assertThat(this.commentRepository.count()).isEqualTo(before + 1);
         assertThat(this.commentRepository.findById(saved.getId()).orElseThrow().getCommentContent()).startsWith("line");
+    }
+
+    @Test
+    void aRefusedContactMessageComesStraightBackAndLeavesNothingInTheSession() throws Exception {
+        final String tooLong = "y".repeat(5001);
+
+        final MvcResult answer = this.mockMvc.perform(post("/contacts").param("fullName", "Visitor")
+                        .param("email", "not an email").param("contactContent", tooLong).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("is-invalid")))
+                .andExpect(content().string(containsString(tooLong))).andReturn();
+
+        assertThat(answer.getFlashMap().isEmpty()).isTrue();
+        final jakarta.servlet.http.HttpSession session = answer.getRequest().getSession(false);
+        if (session != null) {
+            assertThat(java.util.Collections.list(session.getAttributeNames())).noneMatch(name -> name.contains("Flash")
+                    || name.contains("contact"));
+        }
+        verify(this.emailService, times(0)).sendSimpleEmail(any());
     }
 
     private ResultActions contact(String ip) throws Exception {
