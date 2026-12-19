@@ -49,7 +49,7 @@ import java.util.zip.ZipOutputStream;
 public class AccountExportServiceImpl implements AccountExportService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AccountExportServiceImpl.class);
-    private static final int MAX_FILE_NAME = 80;
+    private static final int MAX_FILE_NAME = 40;
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     private final UserRepository userRepository;
@@ -183,7 +183,7 @@ public class AccountExportServiceImpl implements AccountExportService {
 
         final List<Map<String, Object>> emails = this.emailRepository.findAllFor(user.getEmail()).stream().map(email -> {
             final Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("kind", email.isReceived() ? "message you sent us" : "email we sent you");
+            entry.put("kind", email.isReceived() ? "message sent to us with your address" : "email we sent you");
             entry.put("subject", email.getEmailSubject());
             entry.put("text", email.getEmailContent());
             entry.put("on", text(email.isReceived() ? email.getReceivedOn() : email.getCreatedOn()));
@@ -193,8 +193,10 @@ public class AccountExportServiceImpl implements AccountExportService {
         final Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedOn", text(LocalDateTime.now()));
         export.put("site", site);
-        export.put("note", "Everything " + site + " keeps about your account. Your password is stored only "
-                + "as a one-way hash, so it isn't included. Your photos, as you uploaded them, are in the folder photos.");
+        export.put("note", "What " + site + " keeps about your account. It leaves out what would tell you about "
+                + "other people: who follows you, and reports others made. Your password is stored only as a one-way "
+                + "hash, so it isn't included either. Your photos, as you uploaded them, are in the folder photos. A photo "
+                + "that is not there was no longer on our server.");
         export.put("account", account);
         export.put("articles", articles);
         export.put("comments", comments);
@@ -213,24 +215,25 @@ public class AccountExportServiceImpl implements AccountExportService {
     @Override
     public void writeZip(Export export, OutputStream output) throws IOException {
 
-        try (ZipOutputStream zip = new ZipOutputStream(output)) {
-            zip.putNextEntry(new ZipEntry("my-data.json"));
-            zip.write(export.json());
-            zip.closeEntry();
+        // Not closed when something fails: closing would finish the zip, and one without all its photos would look whole.
+        final ZipOutputStream zip = new ZipOutputStream(output);
+        zip.putNextEntry(new ZipEntry("my-data.json"));
+        zip.write(export.json());
+        zip.closeEntry();
 
-            // Photos are compressed already.
-            zip.setLevel(Deflater.NO_COMPRESSION);
-            for (Map.Entry<String, Path> photo : export.photos().entrySet()) {
-                // Opened first: one deleted meanwhile is left out, without spoiling the rest.
-                try (InputStream file = Files.newInputStream(photo.getValue())) {
-                    zip.putNextEntry(new ZipEntry(photo.getKey()));
-                    file.transferTo(zip);
-                    zip.closeEntry();
-                } catch (NoSuchFileException e) {
-                    LOGGER.info("A photo was deleted while its owner downloaded their data");
-                }
+        // Photos are compressed already.
+        zip.setLevel(Deflater.NO_COMPRESSION);
+        for (Map.Entry<String, Path> photo : export.photos().entrySet()) {
+            // Opened first: one deleted meanwhile is left out, without spoiling the rest.
+            try (InputStream file = Files.newInputStream(photo.getValue())) {
+                zip.putNextEntry(new ZipEntry(photo.getKey()));
+                file.transferTo(zip);
+                zip.closeEntry();
+            } catch (NoSuchFileException e) {
+                LOGGER.info("A photo was deleted while its owner downloaded their data");
             }
         }
+        zip.finish();
     }
 
     private Map<String, Object> photo(Map<String, Path> photos, String site, ArticlePicture picture) {

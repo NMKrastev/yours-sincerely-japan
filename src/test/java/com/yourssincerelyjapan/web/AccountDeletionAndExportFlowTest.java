@@ -75,6 +75,7 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private com.yourssincerelyjapan.repository.ReportRepository reportRepository;
     @Autowired private com.yourssincerelyjapan.media.PictureFiles pictureFiles;
+    @Autowired private com.yourssincerelyjapan.service.AccountExportService exportService;
 
     @MockitoBean private EmailService emailService;
 
@@ -375,6 +376,25 @@ class AccountDeletionAndExportFlowTest {
         assertThat(files.get(kyotoFile)).isEqualTo(kyoto);
         assertThat(files.get(snowFile)).isEqualTo(snow);
         assertThat(files.get(myFile)).isEqualTo(me);
+    }
+
+    @Test
+    void aPhotoThatCannotBeReadLeavesTheZipUnfinishedButADeletedOneIsOnlyLeftOut(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        final var output = new java.io.ByteArrayOutputStream();
+        final byte[] json = "{}".getBytes();
+
+        // A folder can't be read as a file.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.exportService.writeZip(
+                new com.yourssincerelyjapan.service.AccountExportService.Export(json, java.util.Map.of("photos/1-a.jpg", folder)), output))
+                .isInstanceOf(java.io.IOException.class);
+        // Without its list of files at the end, no computer opens it as a whole zip.
+        assertThat(new String(output.toByteArray(), StandardCharsets.ISO_8859_1)).doesNotContain("PK\5\6");
+
+        output.reset();
+        this.exportService.writeZip(new com.yourssincerelyjapan.service.AccountExportService.Export(json,
+                java.util.Map.of("photos/1-a.jpg", folder.resolve("gone"))), output);
+        assertThat(new String(output.toByteArray(), StandardCharsets.ISO_8859_1)).contains("PK\5\6");
     }
 
     @Test
