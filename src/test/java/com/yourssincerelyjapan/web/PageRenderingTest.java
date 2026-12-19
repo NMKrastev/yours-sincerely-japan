@@ -433,6 +433,7 @@ class PageRenderingTest {
         this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, html.getId(), PNG);
 
         this.mockMvc.perform(get("/media/articles/" + html.getId()))
+                .andExpect(status().isOk())
                 .andExpect(content().contentType("image/png"));
     }
 
