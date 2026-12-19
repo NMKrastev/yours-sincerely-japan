@@ -278,7 +278,10 @@ To be able to change your mind, first save the database as it is now. **Don't us
 ```bash
 cd ~/yours-sincerely-japan
 (umask 077; docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' | gzip > ~/before-restore.sql.gz)
+gunzip -c ~/before-restore.sql.gz | tail -1
 ```
+
+The last line must say `Dump completed`.
 
 Each block of commands below stops at the first mistake, before it touches the database if the copy is missing or damaged. Paste it whole, brackets included.
 
