@@ -220,7 +220,7 @@ find_set() {
     if ! set_exists; then continue; fi
     # For the newest copy, a set that can't be read stops this: an older copy must not pass for the newest.
     if ! found=$(restic snapshots --quiet "${1:-latest}" 2>&1); then
-      if [ -n "${1:-}" ] || grep -qi "no snapshot found" <<< "$found"; then continue; fi
+      if [ -n "${1:-}" ] || grep -qiE "no snapshot (found|matched)" <<< "$found"; then continue; fi
       echo "The copies of $WEEK couldn't be read, so nothing was restored: $found" >&2
       exit 1
     fi

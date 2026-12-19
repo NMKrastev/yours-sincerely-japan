@@ -114,6 +114,16 @@ rm -rf "$HOME/restore"
 ./offsite.sh restore
 ok "a set that was only half started doesn't stop the copies"
 
+# The first copy of the week never finished, so its set is empty: the newest copy is last week's.
+last=$(date -d '-7 days' +week-%G-%V)
+mc cp --recursive "s/copies/${week}b/" "s/copies/$last/" > /dev/null
+mc rm --recursive --force --versions "s/copies/${week}b/snapshots/" > /dev/null
+docker volume rm -f yours-sincerely-japan-restic-cache > /dev/null
+rm -rf "$HOME/restore"
+./offsite.sh restore | tee "$HOME/said"
+grep -q "From $last" "$HOME/said" || wrong "not from last week's set"
+ok "an empty set doesn't hide last week's copies"
+
 # Keys that can delete, as before: one set, and the script removes old copies itself.
 mc mb s/simple > /dev/null
 rm -rf .offsite.env "$HOME/restore"
