@@ -799,6 +799,27 @@ class PageRenderingTest {
         return article;
     }
 
+    @Test
+    void listsOfCategoriesAndTheirStoriesHavePageNumbers() throws Exception {
+        for (int i = 0; i < 11; i++) {
+            saveArticle("Page number " + i, CategoryEnum.TRAVEL);
+        }
+
+        this.mockMvc.perform(get("/categories/travel"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/categories/travel?page=1\"")));
+        this.mockMvc.perform(get("/categories/travel").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/categories/travel?page=0\"")))
+                .andExpect(content().string(containsString("aria-current=\"page\">2</a>")));
+        for (CategoryEnum name : CategoryEnum.values()) {
+            category(name);
+        }
+        this.mockMvc.perform(get("/categories/all"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/categories/all?page=1\"")));
+    }
+
     /** data.sql loads the categories (see TestDataTest); this only covers a test database without them. */
     private Category category(CategoryEnum name) {
         final Category existing = this.categoryRepository.findByName(name);
