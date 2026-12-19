@@ -58,6 +58,9 @@ class PageRenderingTest {
     private String travelTitle;
     private String commentText;
 
+    /** See-through, so the site keeps it a PNG. */
+    private static final byte[] PNG = com.yourssincerelyjapan.media.TestImages.png(8, 8, true);
+
     @BeforeEach
     void seed() {
         // The editor's list of categories may have been cached before any test created them.
@@ -66,7 +69,8 @@ class PageRenderingTest {
         final String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         final UserProfilePicture avatar = this.profilePictureRepository.save(UserProfilePicture.builder()
-                .name("avatar.png").type("image/png").imageDataBase64("QUJD").build());
+                .name("avatar.png").type("image/png").storedOnDisk(true).build());
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.PROFILE, avatar.getId(), PNG);
 
         this.author = this.userRepository.save(User.builder()
                 .fullName("Author " + suffix)
@@ -311,9 +315,6 @@ class PageRenderingTest {
     void storyPhotosLetPhonesPickASmallerVersion() throws Exception {
         this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, this.travelArticlePictureId,
                 com.yourssincerelyjapan.media.TestImages.jpeg(2400, 1600));
-        final var picture = this.articlePictureRepository.findById(this.travelArticlePictureId).orElseThrow();
-        picture.setStoredOnDisk(true);
-        this.articlePictureRepository.save(picture);
         final String id = String.valueOf(this.travelArticlePictureId);
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(content().string(containsString("srcset=\"/media/articles/" + id + "/thumb 640w, /media/articles/"
@@ -415,7 +416,6 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/media/articles/" + this.travelArticlePictureId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/png"))
-                .andExpect(content().bytes("ABC".getBytes()))
                 .andExpect(header().string("Cache-Control", containsString("max-age=31536000")));
     }
 
@@ -423,17 +423,18 @@ class PageRenderingTest {
     void profilePictureIsServed() throws Exception {
         this.mockMvc.perform(get("/media/profiles/" + this.author.getProfilePicture().getId()))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"))
-                .andExpect(content().bytes("ABC".getBytes()));
+                .andExpect(content().contentType("image/png"));
     }
 
     @Test
-    void pictureWithUnsafeContentTypeIsNotServed() throws Exception {
+    void theContentTypeAnUploadClaimsIsNeverServed() throws Exception {
         final ArticlePicture html = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("page.html").type("text/html").imageData("PHNjcmlwdD4=").build());
+                .name("page.html").type("text/html").storedOnDisk(true).build());
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, html.getId(), PNG);
 
         this.mockMvc.perform(get("/media/articles/" + html.getId()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
     }
 
     @Test
@@ -777,7 +778,8 @@ class PageRenderingTest {
 
     private Article saveArticle(String title, CategoryEnum... categories) {
         final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("photo.png").type("image/png").imageData("QUJD").build());
+                .name("photo.png").type("image/png").storedOnDisk(true).build());
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, picture.getId(), PNG);
 
         final List<Category> articleCategories = new ArrayList<>();
         for (CategoryEnum name : categories) {

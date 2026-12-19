@@ -21,10 +21,7 @@ public class ArticlePicture extends BaseEntity {
     @Column
     private String type;
 
-    @Column(name = "image_data", columnDefinition = "LONGTEXT")
-    private String imageData;
-
-    /** True when the picture's files are on disk (see MediaStorage); older pictures may still be only in image_data. */
+    /** True when the picture's files are on disk (see MediaStorage); without them it isn't served. */
     @Column(name = "stored_on_disk", nullable = false)
     private boolean storedOnDisk;
 

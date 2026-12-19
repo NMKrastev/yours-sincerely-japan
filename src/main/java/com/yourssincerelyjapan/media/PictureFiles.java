@@ -22,8 +22,8 @@ import java.util.Set;
 public class PictureFiles {
 
     /**
-     * The content type of an upload comes from whoever sent it. Only these are accepted for dreams, and served from
-     * the database, so an upload labelled text/html or image/svg+xml can never run as a page or script on this site.
+     * The kinds of pictures accepted for dreams. The content type of an upload comes from whoever sent it, so the
+     * site never serves a file under it: every served version is a JPEG, PNG or WebP made here.
      */
     public static final Set<String> SERVABLE_IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
     private static final String WEBP = ".webp";

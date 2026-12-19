@@ -60,7 +60,6 @@ class ArticlePictureServiceImplTest {
         assertEquals(1, result.size());
         assertEquals("test.jpg", result.get(0).getName());
         assertEquals(true, result.get(0).isStoredOnDisk());
-        assertEquals(null, result.get(0).getImageData());
         verify(pictureFiles).store(PictureKind.ARTICLE, 42L, new byte[]{1, 2, 3});
     }
 
@@ -89,7 +88,6 @@ class ArticlePictureServiceImplTest {
                 .builder()
                 .name("test")
                 .type("image/jpeg")
-                .imageData("dawdawdawd")
                 .build());
     }
 

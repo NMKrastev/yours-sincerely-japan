@@ -21,7 +21,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Pictures stored on disk: upload, the served sizes, deletion and the copy of older pictures. */
+/** Pictures stored on disk: upload, the served sizes and deletion. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PhotoStorageFlowTest {
@@ -43,7 +42,6 @@ class PhotoStorageFlowTest {
     @Autowired private ArticlePictureRepository articlePictureRepository;
     @Autowired private ProfilePictureRepository profilePictureRepository;
     @Autowired private MediaStorage storage;
-    @Autowired private LegacyPictureMigration migration;
     @Autowired private TransactionTemplate transaction;
     @Autowired private MediaService mediaService;
     @Autowired private MissingVersions missingVersions;
@@ -72,7 +70,6 @@ class PhotoStorageFlowTest {
                 new MockMultipartFile("uploadImages", "kyoto.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
 
         assertThat(picture.isStoredOnDisk()).isTrue();
-        assertThat(this.articlePictureRepository.findById(picture.getId()).orElseThrow().getImageData()).isNull();
         assertThat(folder("articles", picture.getId()).resolve("original")).exists();
         assertThat(folder("articles", picture.getId()).resolve("large.jpg")).exists();
         assertThat(folder("articles", picture.getId()).resolve("medium.jpg")).exists();
@@ -319,35 +316,13 @@ class PhotoStorageFlowTest {
     }
 
     @Test
-    void olderPicturesAreCopiedToDiskAndKeepTheirDatabaseCopy() throws Exception {
-        final String base64 = Base64.getEncoder().encodeToString(TestImages.jpeg(2000, 1000));
-        final ArticlePicture old = this.articlePictureRepository.save(ArticlePicture.builder()
-                .name("old.jpg").type("image/jpeg").imageData(base64).build());
+    void aPictureWithoutFilesIsNotFound() throws Exception {
+        final long article = this.articlePictureRepository.save(
+                ArticlePicture.builder().name("old.jpg").type("image/jpeg").build()).getId();
+        final long profile = this.profilePictureRepository.save(
+                UserProfilePicture.builder().name("old.png").type("image/png").build()).getId();
 
-        // Before the copy it is served from the database, at its original size.
-        assertThat(servedWidth("/media/articles/" + old.getId() + "/thumb")).isEqualTo(2000);
-
-        assertThat(this.migration.copyArticlePictures()).isGreaterThanOrEqualTo(1);
-
-        final ArticlePicture after = this.articlePictureRepository.findById(old.getId()).orElseThrow();
-        assertThat(after.isStoredOnDisk()).isTrue();
-        assertThat(after.getImageData()).isEqualTo(base64);
-        assertThat(Files.exists(folder("articles", old.getId()).resolve("thumb.jpg"))).isTrue();
-        assertThat(servedWidth("/media/articles/" + old.getId() + "/thumb")).isEqualTo(640);
-
-        // Copied once: the next start finds nothing left for this picture.
-        assertThat(this.articlePictureRepository.findIdsNotOnDisk()).doesNotContain(old.getId());
-    }
-
-    @Test
-    void olderProfilePicturesAreCopiedToo() throws Exception {
-        final UserProfilePicture old = this.profilePictureRepository.save(UserProfilePicture.builder()
-                .name("old.png").type("image/png")
-                .imageDataBase64(Base64.getEncoder().encodeToString(TestImages.png(600, 600, false))).build());
-
-        this.migration.copyProfilePictures();
-
-        assertThat(this.profilePictureRepository.findById(old.getId()).orElseThrow().isStoredOnDisk()).isTrue();
-        assertThat(servedWidth("/media/profiles/" + old.getId() + "/small")).isEqualTo(200);
+        this.mockMvc.perform(get("/media/articles/" + article)).andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/media/profiles/" + profile)).andExpect(status().isNotFound());
     }
 }

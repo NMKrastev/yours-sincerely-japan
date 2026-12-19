@@ -10,7 +10,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockMultipartFile;
 
-import java.util.Base64;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,7 +52,6 @@ class ProfilePictureServiceImplTest {
         assertEquals("test.jpg", savedProfilePicture.getName());
         assertEquals("image/jpeg", savedProfilePicture.getType());
         assertEquals(true, savedProfilePicture.isStoredOnDisk());
-        assertEquals(null, savedProfilePicture.getImageDataBase64());
         verify(pictureFiles).store(PictureKind.PROFILE, 7L, "Mock image content".getBytes());
     }
 
@@ -80,7 +78,6 @@ class ProfilePictureServiceImplTest {
         return UserProfilePicture.builder()
                 .name("test.jpg")
                 .type("image/jpeg")
-                .imageDataBase64(Base64.getEncoder().encodeToString("Mock image content".getBytes()))
                 .build();
     }
 }
