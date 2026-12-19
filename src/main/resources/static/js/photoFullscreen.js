@@ -1,5 +1,6 @@
 // Story photos: click one to see it full screen, click again (or Esc) to come back. The left and right
-// arrow keys change the photo, in full screen and on the page while the photos are in view. On a phone, swipe.
+// arrow keys change the photo, in full screen and on the page while the photos are in view. On a phone, swipe; on a
+// laptop, slide two fingers sideways on the trackpad.
 (() => {
     const photos = document.getElementById('articlePicturesCarousel');
     if (!photos) {
@@ -91,6 +92,57 @@
             },
             close: () => viewer.close()
         };
+    }
+
+    if (images.length > 1) {
+        slideWithTrackpad();
+    }
+
+    // A slide on the trackpad arrives as many small sideways steps, which go on for up to a second after the fingers
+    // are gone. One slide changes one photo: the next one counts after a pause, or when the steps clearly grow again.
+    function slideWithTrackpad() {
+        const ENOUGH = 40;
+        const PAUSE = 150;
+        const SHOWN = 650;
+
+        let travelled = 0;
+        let changedAt = null;
+        let last = -Infinity;
+        let slowest = 0;
+
+        photos.addEventListener('wheel', event => {
+            // Up and down scrolls the page, and with Ctrl it is a zoom.
+            if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)
+                    || photos.classList.contains('is-zoomed')) {
+                return;
+            }
+            // Otherwise the browser would go back a page.
+            event.preventDefault();
+
+            // Some mice and browsers count in lines, not in dots.
+            const step = event.deltaX * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 20);
+            const speed = Math.abs(step);
+            const now = event.timeStamp;
+
+            const growsAgain = changedAt !== null && now - changedAt > SHOWN && speed > 2 * slowest + 8;
+            if (now - last > PAUSE || growsAgain || changedAt === null && step * travelled < 0) {
+                travelled = 0;
+                changedAt = null;
+            }
+            last = now;
+            if (changedAt !== null) {
+                slowest = Math.min(slowest, speed);
+                return;
+            }
+
+            travelled += step;
+            if (Math.abs(travelled) >= ENOUGH) {
+                changedAt = now;
+                slowest = speed;
+                const carousel = bootstrap.Carousel.getOrCreateInstance(photos);
+                travelled > 0 ? carousel.next() : carousel.prev();
+            }
+        }, {passive: false});
     }
 
     const count = document.getElementById('photo-count');
