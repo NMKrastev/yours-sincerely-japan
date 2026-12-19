@@ -28,7 +28,6 @@ public class UserDTO {
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
     private String email;
 
-    @NotEmpty(message = CHOOSE_ROLE)
     private List<UserRoleDTO> roles;
 
     @NotNull
@@ -45,4 +44,13 @@ public class UserDTO {
     private boolean postsHidden;
 
     private String about;
+
+    /** Spaces around them are dropped: a pasted email often has one. */
+    public void setFullName(String fullName) {
+        this.fullName = fullName == null ? null : fullName.strip();
+    }
+
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.strip();
+    }
 }

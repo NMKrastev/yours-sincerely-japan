@@ -5,21 +5,22 @@ import com.yourssincerelyjapan.model.dto.UserRoleDTO;
 import com.yourssincerelyjapan.service.AdminService;
 import com.yourssincerelyjapan.service.UserRoleService;
 import com.yourssincerelyjapan.service.UserService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
+import static com.yourssincerelyjapan.constant.DTOValidationMessage.CHOOSE_ROLE;
+
 @Controller
 @RequestMapping("/admin/users")
-@SessionAttributes("userDTO")
 public class AdminController {
+
+    static final String EMAIL_TAKEN = "Another account uses this email.";
 
     private final AdminService adminService;
     private final UserService userService;
@@ -54,80 +55,34 @@ public class AdminController {
     }
 
     @GetMapping("/edit/{id}")
-    public ModelAndView editUser(ModelAndView modelAndView,
-                                 @PathVariable("id") Long id,
-                                 HttpSession session) {
+    public ModelAndView editUser(@PathVariable("id") Long id) {
 
-        UserDTO userDTO = (UserDTO) session.getAttribute("userDTOWithErrors");
-        final Object badCredentials = session.getAttribute("badCredentials");
+        final UserDTO userDTO = this.userService.findUser(id);
 
-        if (userDTO == null) {
-
-            if (badCredentials == null) {
-
-                userDTO = this.userService.findUser(id);
-                modelAndView.addObject("userRoles", this.userRoleService.rolesListToRolesMap(userDTO.getRoles()));
-
-            } else {
-
-                userDTO = (UserDTO) session.getAttribute("userDTOEmailExist");
-                modelAndView.addObject("userRoles", this.userRoleService.rolesListToRolesMap(userDTO.getRoles()));
-
-                modelAndView.addObject("badCredentials", true);
-
-                session.removeAttribute("badCredentials");
-                session.removeAttribute("userDTOEmailExist");
-            }
-        } else {
-            // Remove the userDTO from the session, as it's being displayed
-            session.removeAttribute("userDTOWithErrors");
-            session.removeAttribute("badCredentials");
-            session.removeAttribute("userDTOEmailExist");
-        }
-
-        modelAndView.addObject("userDTO", userDTO);
-        modelAndView.setViewName("edit-user");
-
-        return modelAndView;
+        return new ModelAndView("edit-user", "userDTO", userDTO)
+                .addObject("userRoles", this.userRoleService.rolesListToRolesMap(userDTO.getRoles()));
     }
 
     @PatchMapping("/edit/{id}")
-    public ModelAndView editUser(ModelAndView modelAndView,
-                                 @Valid UserDTO userDTO,
+    public ModelAndView editUser(@Valid UserDTO userDTO,
                                  BindingResult bindingResult,
-                                 RedirectAttributes redirectAttributes,
-                                 @RequestParam(name = "selectedRoles", required = false) List<Long> selectedRoles,
-                                 HttpSession session) {
+                                 @RequestParam(name = "selectedRoles", defaultValue = "") List<Long> selectedRoles) {
 
-        if (bindingResult.hasErrors()) {
-
-            redirectAttributes.addFlashAttribute("userDTO", userDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.userDTO", bindingResult);
-
-            session.setAttribute("userDTOWithErrors", userDTO);
-
-            modelAndView.setViewName(String.format("redirect:/admin/users/edit/%d", userDTO.getId()));
-
-            return modelAndView;
+        if (selectedRoles.isEmpty()) {
+            bindingResult.rejectValue("roles", "empty", CHOOSE_ROLE);
         }
 
-        final boolean isUpdated = this.adminService.saveEditedUser(userDTO, selectedRoles);
+        if (!bindingResult.hasErrors()) {
 
-        if (isUpdated) {
-
-            modelAndView.setViewName("redirect:/admin/users/all");
-
-        } else {
-
-            session.setAttribute("userDTOEmailExist", userDTO);
-
-            session.setAttribute("badCredentials", true);
-
-            modelAndView.setViewName(String.format("redirect:/admin/users/edit/%d", userDTO.getId()));
+            if (this.adminService.saveEditedUser(userDTO, selectedRoles)) {
+                return new ModelAndView("redirect:/admin/users/all");
+            }
+            bindingResult.rejectValue("email", "taken", EMAIL_TAKEN);
         }
 
-        return modelAndView;
+        // The form again, with what they wrote and the roles they chose still in it.
+        return new ModelAndView("edit-user", "userRoles", this.userRoleService.rolesListToRolesMap(this.userRoleService.getAllRoles().stream()
+                .filter(role -> selectedRoles.contains(role.getId())).toList()));
     }
 
     @DeleteMapping("/delete/{id}")
