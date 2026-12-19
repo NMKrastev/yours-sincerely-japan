@@ -73,6 +73,9 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private EmailCopyCleanup emailCopyCleanup;
     @Autowired private com.yourssincerelyjapan.repository.RememberMeTokenRepository rememberMeTokenRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private com.yourssincerelyjapan.repository.ReportRepository reportRepository;
+    @Autowired private com.yourssincerelyjapan.media.PictureFiles pictureFiles;
+    @Autowired private com.yourssincerelyjapan.service.AccountExportService exportService;
 
     @MockitoBean private EmailService emailService;
 
@@ -288,7 +291,7 @@ class AccountDeletionAndExportFlowTest {
     }
 
     @Test
-    void downloadingYourDataGivesAJsonFileWithYourAccountStoriesAndComments() throws Exception {
+    void downloadingYourDataGivesAZipWithYourAccountStoriesAndComments() throws Exception {
 
         mark(this.owner, this.othersArticle);
         dream(this.owner, null, this.ownersArticle);
@@ -298,23 +301,23 @@ class AccountDeletionAndExportFlowTest {
         final MockHttpServletResponse response = this.mockMvc.perform(get("/users/profile/export")
                         .with(user(this.owner.getEmail()).roles("USER")))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("application/json"))
+                .andExpect(content().contentType("application/zip"))
                 .andExpect(header().string("Content-Disposition",
                         org.hamcrest.Matchers.startsWith("attachment; filename=\"yours-sincerely-japan-my-data-")))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn().getResponse();
 
-        final String body = response.getContentAsString(StandardCharsets.UTF_8);
+        final String body = new String(unzip(response).get("my-data.json"), StandardCharsets.UTF_8);
         final JsonNode json = JsonMapper.builder().build().readTree(body);
 
         assertThat(json.get("account").get("email").asString()).isEqualTo(this.owner.getEmail());
         assertThat(json.get("account").get("fullName").asString()).isEqualTo("owner user");
-        assertThat(json.get("account").get("profilePicture").asString())
+        assertThat(json.get("account").get("profilePicture").get("url").asString())
                 .endsWith("/media/profiles/" + this.profilePicture.getId());
         assertThat(json.get("articles")).hasSize(1);
         assertThat(json.get("articles").get(0).get("title").asString()).isEqualTo("Owner's story about Kyoto");
         assertThat(json.get("articles").get(0).get("categories").get(0).asString()).isEqualTo("TRAVEL");
-        assertThat(json.get("articles").get(0).get("photos").get(0).asString())
+        assertThat(json.get("articles").get(0).get("photos").get(0).get("url").asString())
                 .endsWith("/media/articles/" + this.photo.getId());
         assertThat(json.get("savedStories")).isEmpty();
         assertThat(json.get("dreams").get(0).get("dream").asString()).isEqualTo("Snow monkeys in winter");
@@ -329,6 +332,101 @@ class AccountDeletionAndExportFlowTest {
         // Never the password hash, and nothing of other users.
         assertThat(body).doesNotContain(this.owner.getPassword()).doesNotContain("Great pictures!")
                 .doesNotContain(this.other.getEmail());
+    }
+
+    private static java.util.Map<String, byte[]> unzip(MockHttpServletResponse response) throws Exception {
+        final java.util.Map<String, byte[]> files = new java.util.LinkedHashMap<>();
+        try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(response.getContentAsByteArray()))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                files.put(entry.getName(), zip.readAllBytes());
+            }
+        }
+        return files;
+    }
+
+    private java.util.Map<String, byte[]> download() throws Exception {
+        return unzip(this.mockMvc.perform(get("/users/profile/export").with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(status().isOk()).andReturn().getResponse());
+    }
+
+    @Test
+    void theDownloadHasThePhotosAsTheyWereUploaded() throws Exception {
+        final byte[] kyoto = com.yourssincerelyjapan.media.TestImages.jpeg(30, 20);
+        final byte[] me = com.yourssincerelyjapan.media.TestImages.png(20, 20, false);
+        final byte[] snow = com.yourssincerelyjapan.media.TestImages.jpeg(40, 20);
+        // Names come from whoever uploads: this one must not lead out of the folder when the zip is opened.
+        final ArticlePicture dreamPhoto = this.articlePictureRepository.save(ArticlePicture.builder()
+                .name("../../雪 猿\\" + "\uD842\uDFB7".repeat(60) + ".jpg").type("image/jpeg").storedOnDisk(true).build());
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, this.photo.getId(), kyoto);
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.ARTICLE, dreamPhoto.getId(), snow);
+        this.pictureFiles.store(com.yourssincerelyjapan.media.PictureKind.PROFILE, this.profilePicture.getId(), me);
+        dream(this.owner, dreamPhoto, null);
+
+        final var files = download();
+
+        final JsonNode json = JsonMapper.builder().build().readTree(files.get("my-data.json"));
+        final String kyotoFile = json.get("articles").get(0).get("photos").get(0).get("file").asString();
+        final String snowFile = json.get("dreams").get(0).get("photo").get("file").asString();
+        final String myFile = json.get("account").get("profilePicture").get("file").asString();
+        assertThat(kyotoFile).isEqualTo("photos/" + this.photo.getId() + "-fuji.jpg");
+        assertThat(myFile).isEqualTo("photos/profile-" + this.profilePicture.getId() + "-me.png");
+        assertThat(snowFile).startsWith("photos/" + dreamPhoto.getId() + "-").endsWith(".jpg")
+                .doesNotContain("\\").matches("photos/[^/]+");
+        assertThat(files).containsOnlyKeys("my-data.json", myFile, kyotoFile, snowFile);
+        assertThat(files.get(kyotoFile)).isEqualTo(kyoto);
+        assertThat(files.get(snowFile)).isEqualTo(snow);
+        assertThat(files.get(myFile)).isEqualTo(me);
+    }
+
+    @Test
+    void aPhotoThatCannotBeReadLeavesTheZipUnfinishedButADeletedOneIsOnlyLeftOut(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        final var output = new java.io.ByteArrayOutputStream();
+        final byte[] json = "{}".getBytes();
+
+        // A folder can't be read as a file.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.exportService.writeZip(
+                new com.yourssincerelyjapan.service.AccountExportService.Export(json, java.util.Map.of("photos/1-a.jpg", folder)), output))
+                .isInstanceOf(java.io.IOException.class);
+        // Without its list of files at the end, no computer opens it as a whole zip.
+        assertThat(new String(output.toByteArray(), StandardCharsets.ISO_8859_1)).doesNotContain("PK\5\6");
+
+        output.reset();
+        this.exportService.writeZip(new com.yourssincerelyjapan.service.AccountExportService.Export(json,
+                java.util.Map.of("photos/1-a.jpg", folder.resolve("gone"))), output);
+        assertThat(new String(output.toByteArray(), StandardCharsets.ISO_8859_1)).contains("PK\5\6");
+    }
+
+    @Test
+    void theDownloadHasReportsEmailsAndWhatIsWaiting() throws Exception {
+        this.reportRepository.save(com.yourssincerelyjapan.model.entity.Report.builder().article(this.othersArticle)
+                .reporter(this.owner).reason(com.yourssincerelyjapan.model.enums.ReportReason.SPAM).note("An advert")
+                .createdOn(LocalDateTime.now()).build());
+        this.reportRepository.save(com.yourssincerelyjapan.model.entity.Report.builder().article(this.ownersArticle)
+                .reporter(this.other).reason(com.yourssincerelyjapan.model.enums.ReportReason.COPIED).note("About the owner")
+                .createdOn(LocalDateTime.now()).build());
+        this.emailRepository.save(Email.builder().emailFrom("noreply@test.bg").emailTo(this.other.getEmail())
+                .emailSubject("For the other").emailContent("Hi").createdOn(LocalDateTime.now()).sent(true).build());
+        this.rememberMeTokenRepository.save(new com.yourssincerelyjapan.model.entity.RememberMeToken(
+                UUID.randomUUID().toString(), this.owner.getEmail(), "secret-token", LocalDateTime.now()));
+        this.owner.setPendingEmail("new-" + this.owner.getEmail());
+        this.owner.setPendingEmailToken(UUID.randomUUID().toString());
+        this.owner = this.userRepository.save(this.owner);
+
+        final String body = new String(download().get("my-data.json"), StandardCharsets.UTF_8);
+
+        final JsonNode json = JsonMapper.builder().build().readTree(body);
+        assertThat(json.get("reportsYouMade")).hasSize(1);
+        assertThat(json.get("reportsYouMade").get(0).get("note").asString()).isEqualTo("An advert");
+        assertThat(json.get("reportsYouMade").get(0).get("about").asString())
+                .endsWith("/articles/single-article/" + this.othersArticle.getId());
+        assertThat(json.get("emails")).extracting(email -> email.get("subject").asString())
+                .containsExactlyInAnyOrder("Confirm", "Question");
+        assertThat(json.get("account").get("newEmailWaitingForConfirmation").asString())
+                .isEqualTo("new-" + this.owner.getEmail());
+        assertThat(json.get("account").get("keepMeSignedInLastUsedOn")).hasSize(1);
+        // Secrets, and that somebody reported their story, stay out.
+        assertThat(body).doesNotContain("secret-token", this.owner.getPendingEmailToken(), "About the owner", "For the other");
     }
 
     @Test

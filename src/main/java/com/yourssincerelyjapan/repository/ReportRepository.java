@@ -12,6 +12,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     List<Report> findAllByOrderByCreatedOnAsc();
 
+    List<Report> findByReporter_IdOrderByCreatedOnDesc(Long reporterId);
+
     boolean existsByArticle_Id(Long articleId);
 
     boolean existsByComment_Id(Long commentId);

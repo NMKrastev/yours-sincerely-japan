@@ -70,6 +70,14 @@ public class PictureFiles {
     }
 
     /**
+     * The file as it was uploaded, if it's there. Only for the person who uploaded it: it may hold hidden details,
+     * such as where the photo was taken.
+     */
+    public Optional<Path> original(PictureKind kind, long id) {
+        return this.storage.find(kind, id, MediaStorage.ORIGINAL);
+    }
+
+    /**
      * Makes the versions this picture is missing (a size added after it was uploaded) from its original.
      * Returns true if any were made.
      */

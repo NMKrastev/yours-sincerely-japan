@@ -5,10 +5,9 @@ import com.yourssincerelyjapan.service.AccountDeletionService;
 import com.yourssincerelyjapan.service.AccountExportService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.IOException;
 import java.time.LocalDate;
 
 /** Your own data from My profile: download it, or delete the account. */
@@ -35,15 +35,16 @@ public class AccountController {
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@AuthenticationPrincipal UserDetails principal) {
+    public void export(@AuthenticationPrincipal UserDetails principal, HttpServletResponse response) throws IOException {
 
-        final String fileName = "yours-sincerely-japan-my-data-" + LocalDate.now() + ".json";
+        final AccountExportService.Export export = this.accountExportService.export(principal);
+        final String fileName = "yours-sincerely-japan-my-data-" + LocalDate.now() + ".zip";
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_JSON)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(this.accountExportService.exportAsJson(principal));
+        response.setContentType("application/zip");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString());
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        // Sent while it's made: with many photos it would not fit in the memory.
+        this.accountExportService.writeZip(export, response.getOutputStream());
     }
 
     @DeleteMapping("/account")
