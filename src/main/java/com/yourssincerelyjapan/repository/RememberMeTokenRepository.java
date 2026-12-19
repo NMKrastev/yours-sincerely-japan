@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface RememberMeTokenRepository extends JpaRepository<RememberMeToken, String> {
 
@@ -19,4 +21,6 @@ public interface RememberMeTokenRepository extends JpaRepository<RememberMeToken
     int deleteUnusedSince(@Param("before") java.time.LocalDateTime before);
 
     long countByUsernameIgnoreCase(String username);
+
+    List<RememberMeToken> findByUsernameIgnoreCaseOrderByLastUsedDesc(String username);
 }

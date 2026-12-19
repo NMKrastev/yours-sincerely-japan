@@ -7,8 +7,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface EmailRepository extends JpaRepository<Email, Long> {
+
+    /** The saved copies of emails the site sent to this address, and of messages received from it. */
+    @Query("SELECT e FROM Email e WHERE (e.sent = true AND LOWER(e.emailTo) = LOWER(:address)) "
+            + "OR (e.received = true AND LOWER(e.emailFrom) = LOWER(:address)) ORDER BY e.id DESC")
+    List<Email> findAllFor(@Param("address") String address);
 
     /** Removes the saved copies of emails sent to or received from this address (on account deletion). */
     @Modifying
