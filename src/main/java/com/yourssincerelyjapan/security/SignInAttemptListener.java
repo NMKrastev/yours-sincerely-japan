@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * Counts wrong passwords for the sign-in limits, and clears an email's count when its owner signs in.
  * Wrong passwords count against the account the email finds, however it was spelled (see {@link AccountEmails}).
+ * A browser that has signed in to the account before has its own count (see {@link KnownBrowsers}).
  */
 @Component
 public class SignInAttemptListener {
@@ -25,11 +26,20 @@ public class SignInAttemptListener {
     public void onFailure(AuthenticationFailureBadCredentialsEvent event) {
         final Object details = event.getAuthentication().getDetails();
         final String ip = details instanceof WebAuthenticationDetails web ? web.getRemoteAddress() : null;
+        if (details instanceof SignInDetails signIn && signIn.getKnownBrowser() != null) {
+            this.limits.recordFailedSignInOfKnownBrowser(signIn.getKnownBrowser(), ip);
+            return;
+        }
         this.limits.recordFailedSignIn(this.accountEmails.limitKey(event.getAuthentication().getName()), ip);
     }
 
     @EventListener
     public void onSuccess(AuthenticationSuccessEvent event) {
+        if (event.getAuthentication().getDetails() instanceof SignInDetails signIn && signIn.getKnownBrowser() != null) {
+            // Not the email's own count: that would give a stranger who is guessing a fresh set of tries.
+            this.limits.recordSuccessfulSignInOfKnownBrowser(signIn.getKnownBrowser());
+            return;
+        }
         this.limits.recordSuccessfulSignIn(event.getAuthentication().getName());
     }
 }

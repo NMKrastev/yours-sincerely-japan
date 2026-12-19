@@ -9,7 +9,11 @@ import com.yourssincerelyjapan.user.AppUserDetailsService;
 import com.yourssincerelyjapan.security.AccountEmails;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.NotFoundOrSignIn;
+import com.yourssincerelyjapan.security.KnownBrowsers;
+import com.yourssincerelyjapan.security.SignInDetails;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
+import com.yourssincerelyjapan.security.SignInSuccessHandler;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,6 +53,8 @@ public class SecurityConfiguration {
                                            PersistentTokenRepository rememberMeTokens,
                                            AttemptLimits attemptLimits,
                                            AccountEmails accountEmails,
+                                           KnownBrowsers knownBrowsers,
+                                           UserRepository userRepository,
                                            PathPatternRequestMatcher.Builder paths,
                                            @Qualifier("requestMappingHandlerMapping")
                                            ObjectProvider<RequestMappingHandlerMapping> pages,
@@ -57,7 +63,8 @@ public class SecurityConfiguration {
 
         return httpSecurity
                 // Too many wrong passwords: answer before the password is even checked.
-                .addFilterBefore(new SignInLimitFilter(attemptLimits, accountEmails, paths, "/users/login", "/users/login-error"),
+                .addFilterBefore(new SignInLimitFilter(attemptLimits, accountEmails, knownBrowsers, paths,
+                                "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
                 // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
                 .headers(headers -> headers
@@ -168,7 +175,10 @@ public class SecurityConfiguration {
                                     // The names of the input fields (in our case in auth-login.html)
                                     .usernameParameter("email")
                                     .passwordParameter("password")
-                                    .defaultSuccessUrl("/", true)
+                                    .authenticationDetailsSource((HttpServletRequest request) -> new SignInDetails(request,
+                                            knownBrowsers.find(request, request.getParameter("email")).orElse(null)))
+                                    // Always to the home page
+                                    .successHandler(new SignInSuccessHandler(userRepository, knownBrowsers))
                                     .failureForwardUrl("/users/login-error");
                         }
                 )

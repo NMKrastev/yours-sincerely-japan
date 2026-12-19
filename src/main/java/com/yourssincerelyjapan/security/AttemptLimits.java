@@ -11,7 +11,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * The site's limits on repeated attempts:
  * <ul>
- *     <li>sign-in: 5 wrong passwords for one email, or 20 from one IP address, in 15 minutes;</li>
+ *     <li>sign-in: 5 wrong passwords for one email, or 20 from one IP address, in 15 minutes. A browser that has
+ *     signed in to the account before has its own 5 instead, so strangers can't lock the owner out;</li>
  *     <li>"forgot password" emails: 3 for one email, or 10 from one IP address, per hour;</li>
  *     <li>reports about stories, comments and dreams: 10 from one IP address per hour;</li>
  *     <li>contact messages: 5 from one IP address per hour, and 50 from everyone together per day. Each is an email,
@@ -32,6 +33,7 @@ public class AttemptLimits {
 
     private final AttemptLimiter signInByEmail;
     private final AttemptLimiter signInByIp;
+    private final AttemptLimiter signInByKnownBrowser;
     private final AttemptLimiter resetByEmail;
     private final AttemptLimiter resetByIp;
     private final AttemptLimiter reportByIp;
@@ -62,6 +64,7 @@ public class AttemptLimits {
 
         this.signInByEmail = new AttemptLimiter(signInPerEmail, Duration.ofMinutes(15));
         this.signInByIp = new AttemptLimiter(signInPerIp, Duration.ofMinutes(15));
+        this.signInByKnownBrowser = new AttemptLimiter(signInPerEmail, Duration.ofMinutes(15));
         this.resetByEmail = new AttemptLimiter(resetPerEmail, Duration.ofHours(1));
         this.resetByIp = new AttemptLimiter(resetPerIp, Duration.ofHours(1));
         this.reportByIp = new AttemptLimiter(reportPerIp, Duration.ofHours(1));
@@ -83,7 +86,8 @@ public class AttemptLimits {
     }
 
     List<AttemptLimiter> all() {
-        return List.of(this.signInByEmail, this.signInByIp, this.resetByEmail, this.resetByIp, this.reportByIp,
+        return List.of(this.signInByEmail, this.signInByIp, this.signInByKnownBrowser,
+                this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
                 this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember);
     }
@@ -99,6 +103,20 @@ public class AttemptLimits {
 
     public void recordSuccessfulSignIn(String email) {
         this.signInByEmail.reset(email);
+    }
+
+    /** For a browser that has signed in to the account before: only its own wrong passwords count. */
+    public boolean isKnownBrowserBlocked(String knownBrowser) {
+        return this.signInByKnownBrowser.isBlocked(knownBrowser);
+    }
+
+    public void recordFailedSignInOfKnownBrowser(String knownBrowser, String ip) {
+        this.signInByKnownBrowser.record(knownBrowser);
+        this.signInByIp.record(ip);
+    }
+
+    public void recordSuccessfulSignInOfKnownBrowser(String knownBrowser) {
+        this.signInByKnownBrowser.reset(knownBrowser);
     }
 
     /** Records a "forgot password" request and says whether it may send an email. */
