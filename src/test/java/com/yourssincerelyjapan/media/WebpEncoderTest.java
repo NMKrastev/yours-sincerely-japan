@@ -72,6 +72,40 @@ class WebpEncoderTest {
         assertThat(leftFolders()).isEqualTo(before);
     }
 
+    /** Fine detail, such as grass, hides a stronger compression; smooth pictures keep the better quality. */
+    @Test
+    void onlyDetailedPicturesAreCompressedMore() throws IOException {
+        final BufferedImage grass = new BufferedImage(600, 400, BufferedImage.TYPE_INT_RGB);
+        final java.util.Random random = new java.util.Random(7);
+        for (int y = 0; y < 400; y++) {
+            for (int x = 0; x < 600; x++) {
+                final int light = 60 + random.nextInt(120);
+                grass.setRGB(x, y, light / 2 << 16 | light << 8 | light / 3);
+            }
+        }
+        final BufferedImage sky = picture(600, 400);
+
+        final List<byte[]> usual = new WebpEncoder().encode(List.of(grass, sky));
+        final List<byte[]> better = withArguments("0.8", "0.8", "0.11").encode(List.of(grass, sky));
+        final List<byte[]> stronger = withArguments("0.72", "0.72", "0.11").encode(List.of(grass, sky));
+
+        assertThat(usual.get(0)).isEqualTo(stronger.get(0));
+        assertThat(usual.get(0).length).isLessThan(better.get(0).length);
+        assertThat(usual.get(1)).isEqualTo(better.get(1));
+    }
+
+    private static WebpEncoder withArguments(String... arguments) {
+        return new WebpEncoder() {
+            @Override
+            List<String> command(Path folder) throws IOException {
+                final List<String> command = super.command(folder);
+                final List<String> changed = new java.util.ArrayList<>(command.subList(0, command.size() - 3));
+                changed.addAll(List.of(arguments));
+                return changed;
+            }
+        };
+    }
+
     /** The point of the separate program: the site must not be able to load the library, even by accident. */
     @Test
     void theSiteItselfCannotLoadTheLibrary() {

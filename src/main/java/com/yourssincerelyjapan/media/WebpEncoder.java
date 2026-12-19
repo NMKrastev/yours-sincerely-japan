@@ -36,6 +36,13 @@ public class WebpEncoder {
 
     /** Looks like our JPEGs at 0.85, at about seven tenths of their size. */
     private static final float QUALITY = 0.8f;
+    /**
+     * For photos full of small details, such as grass or gravel. They make the biggest files, and nobody sees the
+     * stronger compression in them. Smooth ones, such as a sky, show it first, so they stay at QUALITY.
+     */
+    private static final float DETAILED_QUALITY = 0.72f;
+    /** A photo counts as detailed when its file has more bytes than this for each of its dots. */
+    private static final float DETAILED = 0.11f;
     private static final List<String> LIBRARY = List.of("webp-imageio.jar", "kotlin-stdlib.jar");
 
     private final Duration timeout;
@@ -82,7 +89,8 @@ public class WebpEncoder {
                 "-Xmx128m", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1",
                 "-XX:-CreateCoredumpOnCrash", "-Djava.awt.headless=true", "-Djava.io.tmpdir=" + folder,
                 "-cp", files + File.pathSeparator + files.resolve(LIBRARY.get(0)) + File.pathSeparator + files.resolve(LIBRARY.get(1)),
-                WebpWorker.class.getName(), String.valueOf(QUALITY));
+                WebpWorker.class.getName(),
+                String.valueOf(QUALITY), String.valueOf(DETAILED_QUALITY), String.valueOf(DETAILED));
     }
 
     /** The worker and its library, copied out of the app once (and again if the system cleaned them away). */

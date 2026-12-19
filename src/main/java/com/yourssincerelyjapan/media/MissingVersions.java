@@ -20,15 +20,25 @@ public class MissingVersions implements ApplicationRunner {
 
     private final MediaStorage storage;
     private final PictureFiles pictureFiles;
+    private final WebpCopies webpCopies;
 
-    public MissingVersions(MediaStorage storage, PictureFiles pictureFiles) {
+    public MissingVersions(MediaStorage storage, PictureFiles pictureFiles, WebpCopies webpCopies) {
         this.storage = storage;
         this.pictureFiles = pictureFiles;
+        this.webpCopies = webpCopies;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        Thread.ofVirtual().name("missing-picture-versions").start(this::addAll);
+        Thread.ofVirtual().name("missing-picture-versions").start(this::addAllThenWebp);
+    }
+
+    void addAllThenWebp() {
+        try {
+            addAll();
+        } finally {
+            this.webpCopies.start();
+        }
     }
 
     /** Returns how many pictures got new versions. */

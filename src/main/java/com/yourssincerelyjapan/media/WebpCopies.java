@@ -5,8 +5,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -19,10 +17,10 @@ import java.util.concurrent.TimeUnit;
 /**
  * Gives every story photo a WebP copy of each version, about 30% smaller than the JPEG. It looks for photos without
  * one every minute, on a thread of its own, so an upload never waits for it and can't fail because of it. Until the
- * copy is there, or if it can't be made, browsers get the JPEG.
+ * copy is there, or if it can't be made, browsers get the JPEG. {@link MissingVersions} starts it.
  */
 @Component
-public class WebpCopies implements ApplicationRunner, DisposableBean {
+public class WebpCopies implements DisposableBean {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WebpCopies.class);
     /** After this many failures in a row something is wrong with the program, not the photos: stop until the next start. */
@@ -44,8 +42,8 @@ public class WebpCopies implements ApplicationRunner, DisposableBean {
         this.enabled = enabled;
     }
 
-    @Override
-    public void run(ApplicationArguments args) {
+    /** Once all versions are there: each photo is looked at only once, so one added later would get no copy. */
+    void start() {
         if (this.enabled) {
             this.thread.scheduleWithFixedDelay(this::addAll, 30, 60, TimeUnit.SECONDS);
         }

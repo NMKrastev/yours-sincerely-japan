@@ -26,7 +26,10 @@ public class PictureFiles {
      * site never serves a file under it: every served version is a JPEG, PNG or WebP made here.
      */
     public static final Set<String> SERVABLE_IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
-    private static final String WEBP = ".webp";
+    /** Each way of making the copies has its own ending, so a change to it makes them all again. */
+    private static final String WEBP = ".v2.webp";
+    /** How the copies ended before. They are served until the new ones are there. */
+    private static final String OLD_WEBP = ".webp";
     private static final Logger LOGGER = LoggerFactory.getLogger(PictureFiles.class);
 
     private final MediaStorage storage;
@@ -109,7 +112,9 @@ public class PictureFiles {
 
     /** The WebP copy of this version, if it has been made. */
     public Optional<ImageContentDTO> loadWebp(PictureKind kind, long id, ImageSize size) {
-        return this.storage.find(kind, id, size.fileName() + WEBP).flatMap(file -> read(file, "image/webp"));
+        return this.storage.find(kind, id, size.fileName() + WEBP)
+                .or(() -> this.storage.find(kind, id, size.fileName() + OLD_WEBP))
+                .flatMap(file -> read(file, "image/webp"));
     }
 
     /**
@@ -142,6 +147,7 @@ public class PictureFiles {
             final byte[] webp = made.next();
             if (Files.exists(jpegs.get(size)) && webp.length < Files.size(jpegs.get(size))) {
                 this.storage.write(kind, id, size.fileName() + WEBP, webp);
+                this.storage.deleteFile(kind, id, size.fileName() + OLD_WEBP);
                 added = true;
             }
         }

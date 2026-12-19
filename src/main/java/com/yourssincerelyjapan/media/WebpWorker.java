@@ -27,6 +27,8 @@ public final class WebpWorker {
     public static void main(String[] args) throws Exception {
 
         final float quality = Float.parseFloat(args[0]);
+        final float detailedQuality = Float.parseFloat(args[1]);
+        final float detailed = Float.parseFloat(args[2]);
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(System.in));
              DataOutputStream out = new DataOutputStream(new BufferedOutputStream(System.out))) {
 
@@ -42,7 +44,10 @@ public final class WebpWorker {
                 final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
                 image.setRGB(0, 0, width, height, colours, 0, width);
 
-                final byte[] webp = encode(image, quality);
+                byte[] webp = encode(image, quality);
+                if (webp.length > detailed * width * height) {
+                    webp = encode(image, detailedQuality);
+                }
                 out.writeInt(webp.length);
                 out.write(webp);
             }
@@ -59,6 +64,9 @@ public final class WebpWorker {
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             param.setCompressionType("Lossy");
             param.setCompressionQuality(quality);
+            // The slowest and most thorough way: a smaller file that looks the same. The library isn't on the
+            // site's class path, so its own setting can only be found by name.
+            param.getClass().getMethod("setMethod", int.class).invoke(param, 6);
             writer.write(null, new IIOImage(image, null, null), param);
         } finally {
             writer.dispose();

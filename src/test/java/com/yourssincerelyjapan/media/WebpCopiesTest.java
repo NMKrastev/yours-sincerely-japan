@@ -55,7 +55,7 @@ class WebpCopiesTest {
     }
 
     private Path webp(long id) {
-        return this.dir.resolve("articles/" + id + "/large.webp");
+        return this.dir.resolve("articles/" + id + "/large.v2.webp");
     }
 
     private void upload(long id) {
@@ -72,6 +72,43 @@ class WebpCopiesTest {
         upload(3);
         assertThat(this.copies.addAll()).isEqualTo(1);
         assertThat(this.encoder.runs).isEqualTo(3);
+    }
+
+    /** Photos from before a change to how copies are made: the old copy is served until the new one is there. */
+    @Test
+    void oldCopiesStayUntilTheNewOnesAreThere() throws IOException {
+        upload(1);
+        final Path old = this.dir.resolve("articles/1/large.webp");
+        Files.write(old, new byte[] {9});
+        assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.LARGE).orElseThrow().data()).containsExactly(9);
+
+        this.encoder.broken = true;
+        assertThat(this.copies.addAll()).isZero();
+        assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.LARGE)).isPresent();
+
+        this.encoder.broken = false;
+        assertThat(new WebpCopies(this.storage, this.files, true).addAll()).isEqualTo(1);
+        assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.LARGE).orElseThrow().data()).containsExactly(1);
+        assertThat(old).doesNotExist();
+    }
+
+    /** Each photo is looked at once, so the copies may only start when a size added later is there too. */
+    @Test
+    void theCopiesStartAfterTheMissingVersions() throws IOException {
+        upload(1);
+        final Path wide = this.dir.resolve("articles/1/wide.jpg");
+        Files.delete(wide);
+        final java.util.concurrent.atomic.AtomicBoolean thereAtTheStart = new java.util.concurrent.atomic.AtomicBoolean();
+        final WebpCopies started = new WebpCopies(this.storage, this.files, true) {
+            @Override
+            void start() {
+                thereAtTheStart.set(Files.exists(wide));
+            }
+        };
+
+        new MissingVersions(this.storage, this.files, started).addAllThenWebp();
+
+        assertThat(thereAtTheStart).isTrue();
     }
 
     @Test

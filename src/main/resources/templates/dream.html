@@ -19,6 +19,8 @@
             <h1 th:text="|${dream.writer()}'s dream|"></h1>
 
             <img class="dream-photo" th:if="${dream.pictureId() != null}" th:alt="|Photo with ${dream.writer()}'s dream|"
+                 th:with="srcset=${@storyPhotos.srcset(dream.pictureId())}"
+                 th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes()}"
                  th:src="@{/media/articles/{id}(id=${dream.pictureId()})}"/>
             <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
             <div th:replace="~{fragments/dream.html :: me-too(${dream}, ${allNames})}"></div>

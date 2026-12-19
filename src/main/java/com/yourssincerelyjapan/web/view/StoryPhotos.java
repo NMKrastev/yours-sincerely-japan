@@ -8,11 +8,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * The versions of a story photo for the browser to pick from ({@code srcset}): a phone takes the medium or the
- * card version instead of the large one, which is two to five times smaller to download.
+ * card version instead of the large one, which is two to five times smaller to download, and a computer the wide one.
  */
 @Component("storyPhotos")
 public class StoryPhotos {
@@ -26,7 +27,11 @@ public class StoryPhotos {
     public static final String SIZES = "(max-width: 30rem) min(100vw - 5.5rem, 20.8rem), "
             + "min(42rem, 100vw - 3rem - max(2.5rem, 8vw))";
 
-    private static final List<ImageSize> SMALL_TO_LARGE = List.of(ImageSize.THUMB, ImageSize.MEDIUM, ImageSize.LARGE);
+    /** The shape of the frame that several photos share, width to height. */
+    private static final double FRAME = 1.5;
+
+    private static final List<ImageSize> SMALL_TO_LARGE = 
+            List.of(ImageSize.THUMB, ImageSize.MEDIUM, ImageSize.WIDE, ImageSize.LARGE);
 
     private final MediaService mediaService;
 
@@ -60,6 +65,27 @@ public class StoryPhotos {
 
     public String sizes() {
         return SIZES;
+    }
+
+    /**
+     * How wide this photo is in a story. Several photos share one frame, half as wide again as it is high, and one
+     * alone is at most 80% of the screen high (article.css), so a tall photo fills only a part of the width. Its
+     * smaller versions are just enough for that. On phones the place counts as 19.9rem: then the card version of a
+     * tall photo has the three dots per pixel, as with SIZES.
+     */
+    public String sizes(Long id, boolean several) {
+
+        final PictureDimensionsDTO large = this.mediaService.getArticlePictureDimensions(id).orElse(null);
+        if (large == null || large.width() <= 0 || large.height() <= 0) {
+            return SIZES;
+        }
+        final double shape = (double) large.width() / large.height();
+        if (several) {
+            return shape >= FRAME ? SIZES : String.format(Locale.ROOT, "(max-width: 30rem) calc(%1$.4f * min(100vw - 5.5rem, 19.9rem)), "
+                    + "calc(%1$.4f * min(42rem, 100vw - 3rem - max(2.5rem, 8vw)))", shape / FRAME);
+        }
+        return shape >= 1 ? SIZES : String.format(Locale.ROOT, "(max-width: 30rem) min(100vw - 5.5rem, 20.8rem, %1$.2fvh), "
+                + "min(42rem, 100vw - 3rem - max(2.5rem, 8vw), %1$.2fvh)", 80 * shape);
     }
 
     private static String address(Long id, ImageSize size) {

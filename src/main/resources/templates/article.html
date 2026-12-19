@@ -57,7 +57,7 @@
                     <div class="carousel-item" th:each="picture, iterStat : *{pictures}" th:classappend="${iterStat.first} ? 'active'">
                         <img loading="lazy" class="d-block w-100" th:src="@{/media/articles/{id}(id=${picture.id})}"
                              th:with="srcset=${@storyPhotos.srcset(picture.id)}"
-                             th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes()}"
+                             th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes(picture.id, article.pictures.size() > 1)}"
                              th:alt="|${article.title}, photo ${iterStat.count}|"/>
                     </div>
                 </div>
