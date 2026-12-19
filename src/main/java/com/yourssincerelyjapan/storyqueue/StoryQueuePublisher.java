@@ -109,7 +109,11 @@ public class StoryQueuePublisher {
             }
             LOGGER.warn("The site wasn't running at {}: posting the prepared story of that time now", missed.toLocalDateTime());
             // If this can't be saved, every restart would post another story.
-            return rememberRun(now) && publishNext();
+            if (!rememberRun(now)) {
+                LOGGER.error("It was not posted, because the time of this run could not be saved");
+                return false;
+            }
+            return publishNext();
         } catch (IOException | RuntimeException e) {
             // Never thrown: that would stop the whole site from starting.
             LOGGER.error("The prepared story that was missed could not be posted: {}", e.toString());
