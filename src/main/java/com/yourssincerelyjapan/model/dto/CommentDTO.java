@@ -20,9 +20,4 @@ public class CommentDTO {
     @NotBlank(message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = COMMENT_LENGTH)
     private String commentContent;
-
-
-    //private UserDTO user;
-
-    //private ArticleDTO article;
 }
