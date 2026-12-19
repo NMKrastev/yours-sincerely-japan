@@ -13,6 +13,11 @@ services:
     image: mysql:8.4
     logging: *logging
     restart: unless-stopped
+    # Without MySQL's log of every change, kept for 30 days. It is for copies that follow along or for going back to a
+    # chosen minute, which this site doesn't do (see Backups in README.md), and deleted data would stay in it.
+    command: ["--disable-log-bin"]
+    # Time to save everything before it stops (Docker allows 10 seconds by default).
+    stop_grace_period: 1m
     environment:
       MYSQL_DATABASE: yours_sincerely_japan
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
