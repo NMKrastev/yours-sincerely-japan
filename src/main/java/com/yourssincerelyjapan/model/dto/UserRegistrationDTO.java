@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.FieldMatch;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -27,12 +28,17 @@ public class UserRegistrationDTO {
 
     /** Spaces around the name are dropped, so a name of only spaces counts as empty. */
     public void setFullName(String fullName) {
-        this.fullName = fullName == null ? null : fullName.strip();
+        this.fullName = fullName == null ? null : FormText.cut(fullName.strip(), 30);
     }
 
     @NotEmpty(message = MANDATORY_FIELD)
+    @Size(max = 255, message = VALID_EMAIL)
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
     private String email;
+
+    public void setEmail(String email) {
+        this.email = FormText.cut(email, 255);
+    }
 
     @NotEmpty(message = MANDATORY_FIELD)
     @Size(min = 8, max = 20, message = PASSWORD_LENGTH)

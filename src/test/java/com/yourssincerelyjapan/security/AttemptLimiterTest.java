@@ -81,6 +81,17 @@ class AttemptLimiterTest {
     }
 
     @Test
+    void aVeryLongKeyIsCountedButNotKept() {
+        final String tooLong = "a".repeat(900_000) + "@test.bg";
+        for (int i = 0; i < 3; i++) {
+            limiter.record(tooLong);
+        }
+        assertThat(limiter.isBlocked(tooLong.toUpperCase())).isTrue();
+        assertThat(limiter.isBlocked("b" + tooLong)).isFalse();
+        assertThat(limiter.keys()).allMatch(key -> key.length() <= 255);
+    }
+
+    @Test
     void resetForgetsAKey() {
         limiter.record("k");
         limiter.record("k");

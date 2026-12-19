@@ -56,17 +56,26 @@ class WholePagesTest {
 
     private static final String TRACKING = "server.servlet.session.tracking-modes";
 
-    /** A first-time visitor on a missing page gets its styles: no link may carry the session in its address. */
+    /** A first-time visitor on an error page gets its styles: no link may carry the session in its address. */
     @Test
     void errorPagesKeepTheSessionOutOfTheirLinks() throws Exception {
-        HttpResponse<String> response = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/no-such-page"))
-                        .header("Accept", "text/html").build(),
-                HttpResponse.BodyHandlers.ofString());
-        assertThat(response.statusCode()).isEqualTo(404);
+        // A form without its security code.
+        final HttpResponse<String> form = firstVisit("/contacts", "POST");
+        assertThat(form.statusCode()).isEqualTo(403);
         // A session did start, so the links had the chance to carry it.
-        assertThat(response.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.startsWith("JSESSIONID="));
-        assertThat(response.body()).contains("Return to sender", "/css/base").doesNotContain("jsessionid");
+        assertThat(form.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.startsWith("JSESSIONID="));
+        assertThat(form.body()).contains("/css/base").doesNotContain("jsessionid");
+
+        final HttpResponse<String> missing = firstVisit("/no-such-page", "GET");
+        assertThat(missing.statusCode()).isEqualTo(404);
+        assertThat(missing.body()).contains("Return to sender", "/css/base").doesNotContain("jsessionid");
+        // Nothing about a page they couldn't open is kept for them.
+        assertThat(missing.headers().allValues("Set-Cookie")).noneMatch(cookie -> cookie.startsWith("JSESSIONID="));
+    }
+
+    private HttpResponse<String> firstVisit(String path, String method) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path))
+                .header("Accept", "text/html").method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

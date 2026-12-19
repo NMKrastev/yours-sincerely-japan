@@ -48,10 +48,6 @@ public class CommentController {
 
         if (bindingResult.hasErrors()) {
 
-            redirectAttributes.addFlashAttribute("commentDTO", commentDTO);
-
-            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.commentDTO", bindingResult);
-
             session.setAttribute("badCommentContent", true);
 
             modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
@@ -64,7 +60,7 @@ public class CommentController {
         final String problem = this.findProblem(commentDTO.getCommentContent(), principal);
         if (problem != null) {
             redirectAttributes.addFlashAttribute("commentProblem", problem);
-            redirectAttributes.addFlashAttribute("commentWords", commentDTO.getCommentContent());
+            redirectAttributes.addFlashAttribute("commentWords", wordsToKeep(commentDTO.getCommentContent()));
             return modelAndView;
         }
 
@@ -88,7 +84,7 @@ public class CommentController {
         if (problem != null) {
             redirectAttributes.addFlashAttribute("replyProblemTo", id);
             redirectAttributes.addFlashAttribute("replyProblem", problem);
-            redirectAttributes.addFlashAttribute("replyWords", commentContent);
+            redirectAttributes.addFlashAttribute("replyWords", wordsToKeep(commentContent));
             return new ModelAndView("redirect:" + this.commentService.findLink(id, principal));
         }
 
@@ -141,6 +137,15 @@ public class CommentController {
             return TOO_LONG;
         }
         return this.attemptLimits.tryComment(principal.getUsername()) ? null : TOO_MANY;
+    }
+
+    /**
+     * What to show again after the redirect. It waits in the server's memory until then, so a text over the limit isn't
+     * kept: the browser stops those first, and only a made-up request sends one.
+     */
+    private static String wordsToKeep(String words) {
+
+        return isTooLong(words) ? "" : words;
     }
 
     /** Browsers count a new line as one character but send two. */

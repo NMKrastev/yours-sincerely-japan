@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.security;
 
+import com.yourssincerelyjapan.utils.SecretTokens;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,6 +9,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -18,6 +21,8 @@ public class AttemptLimiter {
 
     /** Above this many keys, entries with no recent attempts are dropped, so memory stays small. */
     private static final int PRUNE_ABOVE = 10_000;
+
+    private static final int MAX_KEY_LENGTH = 255;
 
     private final int maxAttempts;
     private final Duration window;
@@ -121,11 +126,17 @@ public class AttemptLimiter {
         }));
     }
 
+    Set<String> keys() {
+        return this.attempts.keySet();
+    }
+
     int size() {
         return this.attempts.size();
     }
 
     private static String normalize(String key) {
-        return key.trim().toLowerCase(Locale.ROOT);
+        final String normal = key.trim().toLowerCase(Locale.ROOT);
+        // Longer than any real email: only its hash is kept, so made-up ones can't fill the memory.
+        return normal.length() > MAX_KEY_LENGTH ? SecretTokens.hash(normal) : normal;
     }
 }

@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.SiteEmailMatch;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -23,6 +24,7 @@ public class ContactDTO {
     private String fullName;
 
     @NotEmpty(message = MANDATORY_FIELD)
+    @Size(max = 255, message = VALID_EMAIL)
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
     @SiteEmailMatch
     private String email;
@@ -31,4 +33,16 @@ public class ContactDTO {
     @Size(min = 1, message = CONTACT_CONTENT_LENGTH)
     @Size(max = 5000, message = CONTACT_CONTENT_TOO_LONG)
     private String contactContent;
+
+    public void setFullName(String fullName) {
+        this.fullName = FormText.cut(fullName, 30);
+    }
+
+    public void setEmail(String email) {
+        this.email = FormText.cut(email, 255);
+    }
+
+    public void setContactContent(String contactContent) {
+        this.contactContent = FormText.cutLines(contactContent, 5000);
+    }
 }

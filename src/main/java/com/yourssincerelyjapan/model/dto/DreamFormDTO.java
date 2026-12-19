@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.model.entity.Dream;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -20,6 +21,6 @@ public class DreamFormDTO {
     /** Browsers send a line break as two characters but count it as one, so the limit would be off. */
     public void setWords(String words) {
 
-        this.words = words == null ? null : words.replace("\r\n", "\n").trim();
+        this.words = words == null ? null : FormText.cutLines(words.trim(), Dream.MAX_LENGTH);
     }
 }

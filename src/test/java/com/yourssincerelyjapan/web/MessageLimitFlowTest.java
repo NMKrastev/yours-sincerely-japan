@@ -116,13 +116,60 @@ class MessageLimitFlowTest {
         final Comment saved = this.commentRepository.findAll().get((int) before);
 
         final String tooLong = "x".repeat(5001);
-        assertThat(pageAfter(comment(tooLong))).contains(CommentController.TOO_LONG, tooLong);
-        assertThat(pageAfter(reply(saved, tooLong))).contains(CommentController.TOO_LONG, tooLong);
+        // The answer says why, but the text itself doesn't wait in the server's memory.
+        final MvcResult refusedComment = comment(tooLong);
+        final MvcResult refusedReply = reply(saved, tooLong);
+        assertThat(refusedComment.getFlashMap().toString()).doesNotContain(tooLong);
+        assertThat(refusedReply.getFlashMap().toString()).doesNotContain(tooLong);
+        assertThat(pageAfter(refusedComment)).contains(CommentController.TOO_LONG);
+        assertThat(pageAfter(refusedReply)).contains(CommentController.TOO_LONG);
         this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + saved.getId())
                 .param("commentContent", tooLong).with(signedIn()).with(csrf())).andExpect(status().is(413));
 
         assertThat(this.commentRepository.count()).isEqualTo(before + 1);
         assertThat(this.commentRepository.findById(saved.getId()).orElseThrow().getCommentContent()).startsWith("line");
+    }
+
+    @Test
+    void aRefusedContactMessageComesStraightBackAndLeavesNothingInTheSession() throws Exception {
+        final String tooLong = "y".repeat(5001);
+
+        final MvcResult answer = this.mockMvc.perform(post("/contacts").param("fullName", "Visitor")
+                        .param("email", "not an email").param("contactContent", tooLong).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("is-invalid")))
+                .andExpect(content().string(containsString(tooLong))).andReturn();
+
+        assertThat(answer.getFlashMap().isEmpty()).isTrue();
+        final jakarta.servlet.http.HttpSession session = answer.getRequest().getSession(false);
+        if (session != null) {
+            assertThat(java.util.Collections.list(session.getAttributeNames())).noneMatch(name -> name.contains("Flash")
+                    || name.contains("contact"));
+        }
+        verify(this.emailService, times(0)).sendSimpleEmail(any());
+    }
+
+    /** Many huge answers at once, left unread, could fill the memory. */
+    @Test
+    void aHugeRefusedTextIsNotSentBackWhole() throws Exception {
+        final String huge = "\"".repeat(900_000);
+
+        for (String path : new String[]{"/contacts", "/report/story/" + this.story.getId()}) {
+            final String page = this.mockMvc.perform(post(path).param("fullName", huge).param("email", huge)
+                            .param("contactContent", huge).param("reason", "SPAM").param("note", huge).with(csrf()))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(page).contains("&quot;&quot;").hasSizeLessThan(100_000);
+        }
+    }
+
+    @Test
+    void lineBreaksInAContactMessageCountOnce() throws Exception {
+        this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
+                        .param("contactContent", "line\r\n".repeat(1000)).with(csrf()).with(request -> {
+                            request.setRemoteAddr("203.0.113.77");
+                            return request;
+                        }))
+                .andExpect(redirectedUrl("/contacts?emailSent=true"));
     }
 
     private ResultActions contact(String ip) throws Exception {
