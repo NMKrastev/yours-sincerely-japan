@@ -9,6 +9,7 @@ import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.AccountDeletionService;
 import com.yourssincerelyjapan.service.AdminService;
 import com.yourssincerelyjapan.security.UserSignOut;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class AdminServiceImpl implements AdminService {
+
+    private static final String ADMIN_CANNOT_BE_DELETED = "An admin can't be deleted. Take the admin role away first.";
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
@@ -126,6 +129,13 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional
     public boolean deleteUser(Long id) {
+
+        // As with blocking: take the role away first, so no admin is gone by one wrong click, not even themselves.
+        this.userRepository.findById(id)
+                .filter(user -> roleNames(user.getRoles()).contains(UserRoleEnum.ADMIN))
+                .ifPresent(admin -> {
+                    throw new AccessDeniedException(ADMIN_CANNOT_BE_DELETED);
+                });
 
         this.accountDeletionService.deleteAccount(id);
 

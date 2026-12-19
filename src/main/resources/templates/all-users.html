@@ -71,6 +71,7 @@
             </td>
             <td>
                 <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteUserModal"
+                        th:if="*{roles.?[name.toString() == 'ADMIN'].isEmpty()}"
                         th:data-username="*{fullName}" th:data-id="*{id}">
                     Delete user<span class="visually-hidden" th:text="| *{fullName}|"></span>
                 </button>
