@@ -542,6 +542,25 @@ class PasswordResetAndSignInFlowTest {
                 .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
     }
 
+    @Test
+    void rightPasswordsNeverPauseAConnection() throws Exception {
+        for (int i = 0; i < 25; i++) {
+            assertThat(signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getRedirectedUrl()).isEqualTo("/");
+        }
+    }
+
+    @Test
+    void aBlockedMemberWithTheRightPasswordIsNotPaused() throws Exception {
+        this.owner.setBlockedOn(LocalDateTime.now());
+        this.userRepository.saveAndFlush(this.owner);
+
+        for (int i = 0; i < 25; i++) {
+            final MvcResult answer = signIn(this.owner.getEmail(), PASSWORD, false);
+            assertThat(answer.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
+            assertThat(paused(answer)).isFalse();
+        }
+    }
+
     /** The sign-in address written in ways that still reach Spring's sign-in. */
     private static final List<String> CODED_SIGN_IN_ADDRESSES = List.of(
             "/users/%6cogin", "/users/%6C%6F%67%69%6E", "/%75sers/login");

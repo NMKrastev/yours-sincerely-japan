@@ -97,6 +97,19 @@ public class AttemptLimiter {
         return recorded[0];
     }
 
+    /** Takes back one attempt that turned out not to count. */
+    public void giveBack(String key) {
+        if (key == null || key.isBlank()) {
+            return;
+        }
+        this.attempts.computeIfPresent(normalize(key), (k, times) -> {
+            synchronized (times) {
+                times.pollLast();
+                return times.isEmpty() ? null : times;
+            }
+        });
+    }
+
     /** Forgets the key's attempts, e.g. after a successful sign-in. */
     public void reset(String key) {
         if (key != null) {

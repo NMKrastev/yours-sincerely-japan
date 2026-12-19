@@ -12,8 +12,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * Stops a sign-in before the password is checked when the email or the IP address has had too many wrong
- * passwords recently, and shows the sign-in page with a "try again later" message instead.
+ * Counts every sign-in before its password is checked. When the email or the IP address has had too many wrong
+ * passwords recently, it stops there and shows the sign-in page with a "try again later" message instead.
  * <p>
  * A browser that has signed in to the account before is stopped only by its own wrong passwords.
  * <p>
@@ -44,7 +44,7 @@ public class SignInLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
-        if (this.signIn.matches(request) && isBlocked(request)) {
+        if (this.signIn.matches(request) && !mayTry(request)) {
             request.setAttribute(TOO_MANY_ATTEMPTS, true);
             request.getRequestDispatcher(this.loginErrorUrl).forward(request, response);
             return;
@@ -53,10 +53,10 @@ public class SignInLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private boolean isBlocked(HttpServletRequest request) {
+    private boolean mayTry(HttpServletRequest request) {
         final String email = request.getParameter("email");
         return this.knownBrowsers.find(request, email)
-                .map(this.limits::isKnownBrowserBlocked)
-                .orElseGet(() -> this.limits.isSignInBlocked(this.accountEmails.limitKey(email), request.getRemoteAddr()));
+                .map(browser -> this.limits.trySignInOfKnownBrowser(browser, request.getRemoteAddr()))
+                .orElseGet(() -> this.limits.trySignIn(this.accountEmails.limitKey(email), request.getRemoteAddr()));
     }
 }

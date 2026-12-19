@@ -96,60 +96,46 @@ public class AttemptLimits {
                 this.accountExistsByEmail);
     }
 
-    public boolean isSignInBlocked(String email, String ip) {
-        return this.signInByEmail.isBlocked(email) || this.signInByIp.isBlocked(ip);
+    /**
+     * Counts a sign-in and says whether its password may be checked. It is counted before the check, so many sent at
+     * the same moment can't all get in; {@link #signedIn} takes it back when the password was right.
+     */
+    public boolean trySignIn(String email, String ip) {
+        return tryBoth(this.signInByIp, ip, this.signInByEmail, email);
     }
 
-    public void recordFailedSignIn(String email, String ip) {
-        this.signInByEmail.record(email);
-        this.signInByIp.record(ip);
-    }
-
-    public void recordSuccessfulSignIn(String email) {
+    public void signedIn(String email, String ip) {
         this.signInByEmail.reset(email);
+        this.signInByIp.giveBack(ip);
     }
 
-    /** For a browser that has signed in to the account before: only its own wrong passwords count. */
-    public boolean isKnownBrowserBlocked(String knownBrowser) {
-        return this.signInByKnownBrowser.isBlocked(knownBrowser);
-    }
-
-    public void recordFailedSignInOfKnownBrowser(String knownBrowser, String ip) {
-        this.signInByKnownBrowser.record(knownBrowser);
+    /** For a browser that has signed in to the account before: only its own wrong passwords stop it. */
+    public boolean trySignInOfKnownBrowser(String knownBrowser, String ip) {
+        if (!this.signInByKnownBrowser.tryRecord(knownBrowser)) {
+            return false;
+        }
         this.signInByIp.record(ip);
+        return true;
     }
 
-    public void recordSuccessfulSignInOfKnownBrowser(String knownBrowser) {
+    public void signedInFromKnownBrowser(String knownBrowser, String ip) {
         this.signInByKnownBrowser.reset(knownBrowser);
+        this.signInByIp.giveBack(ip);
     }
 
     /** Records a "forgot password" request and says whether it may send an email. */
     public boolean tryResetRequest(String email, String ip) {
-        if (this.resetByEmail.isBlocked(email) || this.resetByIp.isBlocked(ip)) {
-            return false;
-        }
-        this.resetByEmail.record(email);
-        this.resetByIp.record(ip);
-        return true;
+        return tryBoth(this.resetByIp, ip, this.resetByEmail, email);
     }
 
     /** Records a report and says whether it may be saved. */
     public boolean tryReport(String ip) {
-        if (this.reportByIp.isBlocked(ip)) {
-            return false;
-        }
-        this.reportByIp.record(ip);
-        return true;
+        return tryOnce(this.reportByIp, ip);
     }
 
     /** Records a contact message and says whether it may be sent. */
     public boolean tryContact(String ip) {
-        if (this.contactByIp.isBlocked(ip) || this.contactByEveryone.isBlocked(EVERYONE)) {
-            return false;
-        }
-        this.contactByIp.record(ip);
-        this.contactByEveryone.record(EVERYONE);
-        return true;
+        return tryBoth(this.contactByIp, ip, this.contactByEveryone, EVERYONE);
     }
 
     /** Records a comment or reply and says whether it may be saved. */
@@ -187,16 +173,25 @@ public class AttemptLimits {
         return tryOnce(this.accountExistsByEmail, email);
     }
 
-    public boolean isOwnPasswordBlocked(Long memberId) {
-        return this.ownPasswordByMember.isBlocked(String.valueOf(memberId));
+    /** Counts a try at the member's own password, before it is checked, and says whether it may be. */
+    public boolean tryOwnPassword(Long memberId) {
+        return tryOnce(this.ownPasswordByMember, String.valueOf(memberId));
     }
 
-    public void recordWrongOwnPassword(Long memberId) {
-        this.ownPasswordByMember.record(String.valueOf(memberId));
-    }
-
-    public void recordRightOwnPassword(Long memberId) {
+    public void ownPasswordWasRight(Long memberId) {
         this.ownPasswordByMember.reset(String.valueOf(memberId));
+    }
+
+    /** Counts in both, or in neither when one of them has none left. */
+    private static boolean tryBoth(AttemptLimiter first, String firstKey, AttemptLimiter second, String secondKey) {
+        if (!first.tryRecord(firstKey)) {
+            return false;
+        }
+        if (!second.tryRecord(secondKey)) {
+            first.giveBack(firstKey);
+            return false;
+        }
+        return true;
     }
 
     private static boolean tryOnce(AttemptLimiter limiter, String key) {

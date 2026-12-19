@@ -101,6 +101,22 @@ class AttemptLimiterTest {
     }
 
     @Test
+    void oneAttemptCanBeTakenBack() {
+        for (int i = 0; i < 3; i++) {
+            assertThat(limiter.tryRecord("k")).isTrue();
+        }
+        limiter.giveBack("K ");
+        assertThat(limiter.tryRecord("k")).isTrue();
+        assertThat(limiter.tryRecord("k")).isFalse();
+
+        limiter.tryRecord("once");
+        limiter.giveBack("once");
+        limiter.giveBack("once");
+        limiter.giveBack(null);
+        assertThat(limiter.size()).isEqualTo(1);
+    }
+
+    @Test
     void missingKeysAreNeverBlocked() {
         limiter.record(null);
         limiter.record(" ");

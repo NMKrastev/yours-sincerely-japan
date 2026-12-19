@@ -7,9 +7,6 @@ import com.yourssincerelyjapan.service.impl.PasswordResetServiceImpl;
 import com.yourssincerelyjapan.user.AppUserDetailsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -79,15 +76,13 @@ class AccountEmailsTest {
 
     @Test
     void thePauseOfAnAccountDoesNotShowUnderAnotherSpelling() {
-        final SignInAttemptListener listener = new SignInAttemptListener(this.limits, this.accountEmails);
         for (int i = 0; i < 5; i++) {
-            listener.onFailure(new AuthenticationFailureBadCredentialsEvent(
-                    new UsernamePasswordAuthenticationToken(OWNER, "Wrong123!"), new BadCredentialsException("no")));
+            assertThat(this.limits.trySignIn(this.accountEmails.limitKey(OWNER), "10.0.0.98")).isTrue();
         }
 
         for (String spelling : SPELLINGS) {
-            assertThat(this.limits.isSignInBlocked(this.accountEmails.limitKey(spelling), "10.0.0.99"))
-                    .as(spelling).isEqualTo(spelling.equals(OWNER));
+            assertThat(this.limits.trySignIn(this.accountEmails.limitKey(spelling), "10.0.0.99"))
+                    .as(spelling).isEqualTo(!spelling.equals(OWNER));
         }
     }
 
