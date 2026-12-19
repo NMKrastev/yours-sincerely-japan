@@ -263,31 +263,98 @@ It asks for the values above, checks them, and makes the first copy. They are sa
 
 ### Restoring
 
-`./offsite.sh restore` puts the newest copy in `~/restore` without touching the live site. Add an id from `list` for an older one. On a new server, first do the setup steps at the top of this page, then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
+Which copy to use:
 
-To put the restored copy live (this **replaces** the current database):
+| What happened | Use |
+|---|---|
+| A new version damaged the database | [Going back after a bad update](#going-back-after-a-bad-update) |
+| Something was deleted or changed by mistake in the last 7 days | [The server's own copy](#from-the-servers-own-copy) |
+| The server is lost, or the mistake is older | [The off-server copy](#from-the-off-server-copy) |
+
+All of these **replace** the current database: whatever was posted or changed after the copy is lost. While the app is stopped, visitors get an error page.
+
+To be able to change your mind, first save the database as it is now. **Don't use `./backup.sh` for this:** it would replace last night's copy, which may be the one you need.
 
 ```bash
 cd ~/yours-sincerely-japan
-docker compose stop app
-docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan' < ~/restore/database/database.sql
-docker compose up -d app
-tar cf - -C ~/restore/media . | docker compose exec -T app tar xf - -C /data/media
+(umask 077; docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' | gzip > ~/before-restore.sql.gz)
+gunzip -c ~/before-restore.sql.gz | tail -1
 ```
 
-Then delete `~/restore`: it holds everyone's data unencrypted.
+The last line must say `Dump completed`.
+
+Each block of commands below stops at the first mistake, before it touches the database if the copy is missing or damaged. Paste it whole, brackets included.
+
+The database is emptied first, so tables that are newer than the copy don't stay behind and stop the app from starting. The app's database account keeps its rights, and the app brings an older copy up to date when it starts.
+
+#### From the server's own copy
+
+Choose the day (`Mon`, `Tue` and so on; the copies are made at 03:00):
+
+```bash
+(
+set -euo pipefail
+cd ~/yours-sincerely-japan
+day=Mon
+ls -l ~/backups/yours-sincerely-japan-$day.sql.gz
+gzip -t ~/backups/yours-sincerely-japan-$day.sql.gz
+docker compose stop app
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE yours_sincerely_japan; CREATE DATABASE yours_sincerely_japan"'
+gunzip -c ~/backups/yours-sincerely-japan-$day.sql.gz | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan'
+docker compose start app
+docker compose exec -T app sh -c "cd /data/media/backups/$day && tar cf - . | tar xf - --skip-old-files -C /data/media"
+docker compose exec -T app sh -c 'cd /data/media/story-queue && for story in waiting/*; do rm -rf "posted/${story#waiting/}"; done'
+)
+```
+
+The last two lines bring back the pictures deleted since, and let the prepared stories posted since that night be posted again.
+
+#### From the off-server copy
+
+`./offsite.sh restore` puts the newest copy in `~/restore` without touching the live site. Add an id from `list` for an older one.
+
+**On a new server**, first do the setup steps at the top of this page, with the values of `.env` from your password manager. Then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
+
+To put the restored copy live:
+
+```bash
+(
+set -euo pipefail
+cd ~/yours-sincerely-japan
+grep -q "Dump completed" ~/restore/database/database.sql
+docker compose stop app
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE yours_sincerely_japan; CREATE DATABASE yours_sincerely_japan"'
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan' < ~/restore/database/database.sql
+docker compose start app
+tar cf - -C ~/restore/media . | docker compose exec -T app tar xf - -C /data/media
+docker compose exec -T app sh -c 'cd /data/media/story-queue && for story in waiting/*; do rm -rf "posted/${story#waiting/}"; done'
+)
+```
+
+The last line lets the prepared stories posted after the copy be posted again.
+
+#### Afterwards
+
+Open the site, sign in, and look at the newest story with its pictures. `./check.sh show` checks the rest. Then delete the unencrypted copies, which hold everyone's data: `rm -rf ~/restore ~/before-restore.sql.gz`.
 
 ### Going back after a bad update
 
 Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest five are kept). If a new version damaged the database, put that copy back and start the version before it. Pick the copy made by the bad version's deploy: the version in its name is the bad one. This **replaces** the current database, so anything posted after the update is lost:
 
 ```bash
-cd ~/yours-sincerely-japan
 ls -t ~/backups/before-update-*.sql.gz
+```
+
+```bash
+(
+set -euo pipefail
+cd ~/yours-sincerely-japan
+gzip -t ~/backups/before-update-<date>-<version>.sql.gz
 docker compose stop app
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE yours_sincerely_japan; CREATE DATABASE yours_sincerely_japan"'
 gunzip -c ~/backups/before-update-<date>-<version>.sql.gz | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan'
 ./update.sh <the version before, the full commit SHA>
+)
 ```
 
 The database is emptied first, so tables the bad version added don't stay behind. The app's database account keeps its rights.
