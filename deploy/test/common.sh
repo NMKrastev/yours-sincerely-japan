@@ -25,7 +25,7 @@ done
 make_app() {
   docker build -q -t "$APP_IMAGE:$1" - > /dev/null <<DOCKERFILE
 FROM alpine:3
-RUN apk add --no-cache curl busybox-extras \
+RUN apk add --no-cache curl tar busybox-extras \
  && mkdir -p /www/actuator /data/media/articles/1 && echo '{"status":"UP"}' > /www/actuator/health \
  && echo $1 > /www/index.html && echo picture > /data/media/articles/1/original
 CMD $2
@@ -38,7 +38,7 @@ make_app broken 'sleep 1; exit 1'
 # Nothing is downloaded: "docker compose pull" runs $ON_PULL instead, which can put a "new version" in place.
 cat > "$HOME/bin/docker" <<'SHIM'
 #!/bin/bash
-if [ "$1 ${2:-}" = "compose pull" ]; then eval "${ON_PULL:-true}"; exit; fi
+if [[ " $* " == " compose"*" pull "* ]]; then eval "${ON_PULL:-true}"; exit; fi
 exec "$REAL_DOCKER" "$@"
 SHIM
 chmod +x "$HOME/bin/docker"
@@ -52,17 +52,27 @@ MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)
 DB_DEFAULT_ADMIN=ysj
 DB_DEFAULT_ADMIN_PASS=$(openssl rand -hex 16)
 ENV
+# The stand-in for the app needs none of these, but docker compose warns about each one that is missing.
+for name in ADMIN_FULL_NAME ADMIN_EMAIL ADMIN_PASSWORD RECAPTCHA_SITE_KEY RECAPTCHA_SECRET_KEY APIKEY \
+  EMAIL_HOST EMAIL_PORT EMAIL_USERNAME EMAIL_PASSWORD; do echo "$name=none" >> "$SITE/.env"; done
 cd "$SITE"
 export MAX_WAIT_SECONDS=60
 trap 'docker compose down -v --timeout 2 > /dev/null 2>&1 || true' EXIT
 
 start_server() {
-  docker compose up -d --wait --wait-timeout 180 2> /dev/null
-  # Enough for a backup that isn't "almost empty".
+  docker compose up -d --wait --wait-timeout 180 2> "$HOME/start" || { cat "$HOME/start"; docker compose logs; wrong "the server didn't start"; }
+  # On its very first start MySQL runs a temporary server for a moment, without a network, and then the real one.
   # shellcheck disable=SC2016
-  docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan' 2> /dev/null <<'SQL'
+  for _ in $(seq 60); do
+    docker compose exec -T db sh -c 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent' > /dev/null 2>&1 < /dev/null && break
+    sleep 1
+  done
+  # Enough stories that the scripts don't refuse the copy as almost empty.
+  # shellcheck disable=SC2016
+  docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan' 2> "$HOME/start" <<'SQL' || { cat "$HOME/start"; docker compose logs db; wrong "the stories couldn't be added"; }
 CREATE TABLE stories (id INT PRIMARY KEY, title VARCHAR(255));
-INSERT INTO stories VALUES (1, 'A story');
+INSERT INTO stories
+  WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) SELECT i, SHA2(i, 256) FROM n;
 SQL
 }
 

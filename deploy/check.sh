@@ -10,7 +10,7 @@
 # Uses the email settings of the site, from .env. It can't report that the whole server is down:
 # an outside monitoring service does that (see "Monitoring" in README.md).
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 BACKUPS="${BACKUPS:-$HOME/backups}"
 ENV_FILE="${ENV_FILE:-.env}"

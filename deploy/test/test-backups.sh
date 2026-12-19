@@ -26,6 +26,7 @@ wait
 # The "new version" of Caddy doesn't start.
 docker tag caddy:2 caddy:before
 docker build -q -t caddy:broken - > /dev/null <<< $'FROM caddy:2\nCMD ["false"]'
+needs_attention() { [[ "$(sed -n '/^Needs attention/,/^$/p' "$HOME/report")" == *"$1"* ]]; }
 services() { echo "--- $(./check.sh show | grep 'MySQL and Caddy' || true)"; }
 if ON_PULL='[ "${*: -1}" != caddy ] || "$REAL_DOCKER" tag caddy:broken caddy:2' MAX_WAIT_SECONDS=20 ./update-services.sh; then
   wrong "the broken update was not noticed"
@@ -34,16 +35,16 @@ site_answers || wrong "the site doesn't work after going back"
 [ -f "$BACKUPS/services-rolled-back" ] || wrong "going back was not written down"
 [ ! -f "$BACKUPS/services-failed" ] || wrong "going back counts as a failure"
 ./check.sh show > "$HOME/report" || true
-sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep -q "the one before runs again" || wrong "the check doesn't report it: $(services)"
+needs_attention "the one before runs again" || wrong "the check doesn't report it: $(services)"
 touch -d '4 days ago' "$BACKUPS/services-rolled-back"
 ./check.sh show > "$HOME/report" || true
-if sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep "MySQL and Caddy"; then wrong "still reported after four days"; fi
+if needs_attention "MySQL and Caddy"; then wrong "still reported after four days"; fi
 grep -q "MySQL and Caddy" "$HOME/report" || wrong "the check says nothing about MySQL and Caddy"
 ok "an update that was taken back is reported for three days"
 
 touch -d '40 days ago' "$BACKUPS/services-rolled-back"
 ./check.sh show > "$HOME/report" || true
-sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep -q "MySQL and Caddy" || wrong "no update for 40 days isn't reported"
+needs_attention "MySQL and Caddy" || wrong "no update for 40 days isn't reported"
 ok "updates that stopped running are reported"
 
 ./update-services.sh

@@ -27,8 +27,7 @@ site_works() {
 # Replaces only this service, and waits until the site works with it.
 start() {
   docker compose up -d --no-deps --wait --wait-timeout "$MAX_WAIT_SECONDS" "$1" < /dev/null || return 1
-  local i
-  for i in $(seq 12); do
+  for _ in $(seq 12); do
     if site_works; then return 0; fi
     sleep 5
   done

@@ -24,7 +24,7 @@ if ! swapon --show=NAME --noheadings | grep -qx "$FILE"; then
 fi
 
 # Still there after a restart of the server.
-grep -qE "^$FILE[[:space:]]" /etc/fstab || echo "$FILE none swap sw 0 0" >> /etc/fstab
+grep -qE "^${FILE}[[:space:]]" /etc/fstab || echo "$FILE none swap sw 0 0" >> /etc/fstab
 
 echo 'vm.swappiness = 10' > /etc/sysctl.d/99-yours-sincerely-japan-swap.conf
 sysctl -q -p /etc/sysctl.d/99-yours-sincerely-japan-swap.conf
