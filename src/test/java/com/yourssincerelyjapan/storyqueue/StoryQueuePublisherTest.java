@@ -8,6 +8,10 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.dao.QueryTimeoutException;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -17,6 +21,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -132,9 +140,120 @@ class StoryQueuePublisherTest {
         verifyNoInteractions(this.articleService);
     }
 
+    // ---------- A story due while the site was restarting ----------
+
+    private static ZonedDateTime at(String time) {
+        return LocalDateTime.parse("2026-12-" + time).atZone(ZoneId.of("Europe/Sofia"));
+    }
+
+    private void twoStories() throws IOException {
+        story("01-first", "Title: First\nCategory: Food\n\nThis story is long enough.");
+        story("02-second", "Title: Second\nCategory: Food\n\nThis story is long enough.");
+    }
+
+    @Test
+    void aStoryMissedDuringARestartIsPostedAfterItAndOnlyOnce() throws IOException {
+        twoStories();
+        story("03-third", "Title: Third\nCategory: Food\n\nThis story is long enough.");
+        assertThat(this.publisher.publishOnTime(at("18T22:00"))).isTrue();
+
+        assertThat(this.publisher.catchUp(at("19T10:00:20"))).isTrue();
+
+        assertThat(this.queue.resolve("posted/02-second")).isDirectory();
+        // Another restart a minute later posts nothing more.
+        assertThat(this.publisher.catchUp(at("19T10:01:20"))).isFalse();
+        assertThat(this.queue.resolve("waiting/03-third")).isDirectory();
+    }
+
+    @Test
+    void aRestartAtAnyOtherTimePostsNothing() throws IOException {
+        twoStories();
+        this.publisher.publishOnTime(at("19T10:00"));
+
+        assertThat(this.publisher.catchUp(at("19T10:00:01"))).isFalse();
+        assertThat(this.publisher.catchUp(at("19T21:59:59"))).isFalse();
+        assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+    }
+
+    @Test
+    void afterALongStopOneStoryIsPostedOrNoneIfTheTimeIsLongGone() throws IOException {
+        twoStories();
+        this.publisher.publishOnTime(at("10T10:00"));
+
+        // Due at 22:00 on the 11th, seven hours ago.
+        assertThat(this.publisher.catchUp(at("12T05:00"))).isFalse();
+        assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+
+        assertThat(this.publisher.catchUp(at("14T11:00"))).isTrue();
+        assertThat(this.publisher.catchUp(at("14T11:01"))).isFalse();
+        verify(this.articleService, times(2)).createArticle(any(), any());
+    }
+
+    @Test
+    void theFirstStartEverAndASwitchedOffQueueMissNothing() throws IOException {
+        twoStories();
+        assertThat(this.publisher.catchUp(at("19T10:30"))).isFalse();
+        assertThat(this.publisher.catchUp(at("19T10:31"))).isFalse();
+
+        assertThat(publisherFor("").catchUp(at("19T23:00"))).isFalse();
+        assertThat(this.publisher.catchUp(at("20T10:30"))).isFalse();
+        verifyNoInteractions(this.articleService);
+    }
+
+    @Test
+    void aTimerThatRunsAMomentEarlyMissesNothing() throws IOException {
+        twoStories();
+        assertThat(this.publisher.publishOnTime(at("19T09:59:59.998"))).isTrue();
+
+        assertThat(this.publisher.catchUp(at("19T10:20"))).isFalse();
+    }
+
+    @Test
+    void aProblemWithTheDatabaseDoesNotStopTheSiteFromStarting() throws IOException {
+        twoStories();
+        this.publisher.publishOnTime(at("19T10:00"));
+        when(this.userService.findUserByEmail(any())).thenThrow(new QueryTimeoutException("busy"));
+
+        assertThat(this.publisher.catchUp(at("19T22:01"))).isFalse();
+    }
+
+    @Test
+    void nothingIsPostedIfTheRunCannotBeSaved() throws IOException {
+        twoStories();
+        this.publisher.publishOnTime(at("18T22:00"));
+        // A folder in its place, so the file can't be written.
+        Files.createDirectories(this.queue.resolve("last-run.new/in-the-way"));
+
+        assertThat(this.publisher.catchUp(at("19T10:01"))).isFalse();
+        assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+    }
+
+    @Test
+    void springCallsItOnceTheSiteHasStarted() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(StoryQueuePublisher.class, () -> this.publisher);
+            context.refresh();
+            assertThat(this.queue.resolve("last-run")).doesNotExist();
+
+            context.publishEvent(new ApplicationReadyEvent(new SpringApplication(), new String[0], context, Duration.ZERO));
+
+            assertThat(this.queue.resolve("last-run")).isRegularFile();
+        }
+    }
+
+    @Test
+    void aDamagedLastRunFileIsReplaced() throws IOException {
+        twoStories();
+        Files.writeString(this.queue.resolve("last-run"), "");
+
+        assertThat(this.publisher.catchUp(at("19T10:01"))).isFalse();
+        assertThat(this.publisher.catchUp(at("19T22:01"))).isTrue();
+    }
+
     private StoryQueuePublisher publisherFor(String author) {
         return new StoryQueuePublisher(this.articleService, this.userService, VALIDATOR,
-                new TransactionTemplate(mock(PlatformTransactionManager.class)), this.queue, author);
+                new TransactionTemplate(mock(PlatformTransactionManager.class)), this.queue, author,
+                "0 0 10,22 * * *");
     }
 
     private void story(String folder, String text) throws IOException {

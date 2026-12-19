@@ -185,7 +185,7 @@ Send a folder of prepared stories from your computer, not right at 10:00 or 22:0
 COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'
 ```
 
-Posted stories move to `story-queue/posted`, without their photos: the site keeps those with the story. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d`.
+Posted stories move to `story-queue/posted`, without their photos: the site keeps those with the story. One that breaks the site's rules (a title over 50 characters, an unknown category) moves to `story-queue/failed`, and the app log says why. If the site is restarting at 10:00 or 22:00, the story is posted right after the start (up to 6 hours later). If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d --no-deps app`.
 
 ## Monitoring
 
