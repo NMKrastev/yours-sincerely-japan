@@ -9,7 +9,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  # A queue for each branch, so a run started on another one can't push a waiting deploy of main out of the queue.
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

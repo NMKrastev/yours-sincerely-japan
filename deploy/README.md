@@ -145,7 +145,7 @@ Under **Variables**, add:
 | `SITE_URL` | `https://` plus your hostname |
 | `DEPLOY_ENABLED` | `true` |
 
-Deploys run in the **production** environment. Let it accept only `main`: **Settings → Environments → production → Deployment branches and tags → Selected branches and tags**, then add the rule `main`.
+Deploys run in the **production** environment. Let it accept only `main`: in **Settings → Environments**, open **production** (or create it), choose **Selected branches and tags**, and add a rule for the branch `main`.
 
 ### 7. First deploy
 
