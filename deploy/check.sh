@@ -160,7 +160,21 @@ check_reboot() {
 # The monthly update of MySQL and Caddy. Before the first one there is nothing to report.
 check_services() {
   local days
-  if [ -f "$BACKUPS/services-failed" ]; then problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed")"); fi
+  if [ -f "$BACKUPS/services-failed" ]; then
+    problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed"). To try again: ./update-services.sh")
+  fi
+  # Nothing is broken, so a few days of this are enough. The update tries again by itself next month.
+  if [ -f "$BACKUPS/services-rolled-back" ]; then
+    days=$(( ($(date +%s) - $(stat -c %Y "$BACKUPS/services-rolled-back")) / 86400 ))
+    if [ "$days" -lt 3 ]; then
+      problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-rolled-back"). It tries again on the 1st")
+    elif [ "$days" -gt 35 ]; then
+      problems+=("MySQL and Caddy: the last update was tried $days days ago (see ~/backups/services.log)")
+    else
+      fine+=("MySQL and Caddy: the version before still runs, since $days days ago")
+    fi
+    return
+  fi
   [ -f "$BACKUPS/services-last-success" ] || return
   days=$(( ($(date +%s) - $(stat -c %Y "$BACKUPS/services-last-success")) / 86400 ))
   if [ "$days" -gt 35 ]; then problems+=("MySQL and Caddy: last updated $days days ago (see ~/backups/services.log)")

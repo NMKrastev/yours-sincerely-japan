@@ -163,7 +163,7 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 
 - **The app:** every merge to `main`.
 - **Ubuntu:** installs its security updates by itself.
-- **MySQL and Caddy:** `update-services.sh`, on the 1st of every month at 03:30 (the server's clock is UTC). It makes a backup first, stays on MySQL 8.4 and Caddy 2, and goes back to the version before if the site doesn't work with the new one. The morning check emails you if that happened. To run it yourself: `./update-services.sh`.
+- **MySQL and Caddy:** `update-services.sh`, on the 1st of every month at 03:30 (the server's clock is UTC). It makes a backup first, stays on MySQL 8.4 and Caddy 2, and goes back to the version before if the site doesn't work with the new one. The morning check emails you about it for three days; if an update stopped halfway, every day until one works. To run it yourself: `./update-services.sh`.
 
 ## Prepared stories
 

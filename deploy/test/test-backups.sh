@@ -1,0 +1,51 @@
+#!/bin/bash
+# Backups run one at a time, and an update of Caddy that had to be taken back is reported for three days only.
+# shellcheck source=common.sh
+. "$(dirname "$0")/common.sh"
+start_server
+
+./backup.sh
+gzip -t "$BACKUPS/yours-sincerely-japan-$(date +%a).sql.gz"
+ok "a backup runs"
+
+flock "$BACKUPS/.lock" sleep 8 &
+sleep 1
+before=$(date +%s)
+./backup.sh
+[ $(( $(date +%s) - before )) -ge 5 ] || wrong "the backup didn't wait for the one before"
+ok "a second backup waits for the first"
+wait
+
+flock "$BACKUPS/.lock" sleep 8 &
+sleep 1
+if output=$(BACKUP_WAIT_SECONDS=1 ./backup.sh 2>&1); then wrong "the backup ran beside another one"; fi
+[[ "$output" == *"Another backup is still running"* ]] || wrong "no reason given: $output"
+ok "it gives up with a reason if the other one doesn't end"
+wait
+
+# The "new version" of Caddy doesn't start.
+docker tag caddy:2 caddy:before
+docker build -q -t caddy:broken - > /dev/null <<< $'FROM caddy:2\nCMD ["false"]'
+services() { echo "--- $(./check.sh show | grep 'MySQL and Caddy' || true)"; }
+if ON_PULL='[ "${*: -1}" != caddy ] || "$REAL_DOCKER" tag caddy:broken caddy:2' MAX_WAIT_SECONDS=20 ./update-services.sh; then
+  wrong "the broken update was not noticed"
+fi
+site_answers || wrong "the site doesn't work after going back"
+[ -f "$BACKUPS/services-rolled-back" ] || wrong "going back was not written down"
+[ ! -f "$BACKUPS/services-failed" ] || wrong "going back counts as a failure"
+./check.sh show > "$HOME/report" || true
+sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep -q "the one before runs again" || wrong "the check doesn't report it: $(services)"
+touch -d '4 days ago' "$BACKUPS/services-rolled-back"
+./check.sh show > "$HOME/report" || true
+if sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep "MySQL and Caddy"; then wrong "still reported after four days"; fi
+grep -q "MySQL and Caddy" "$HOME/report" || wrong "the check says nothing about MySQL and Caddy"
+ok "an update that was taken back is reported for three days"
+
+touch -d '40 days ago' "$BACKUPS/services-rolled-back"
+./check.sh show > "$HOME/report" || true
+sed -n '/^Needs attention/,/^$/p' "$HOME/report" | grep -q "MySQL and Caddy" || wrong "no update for 40 days isn't reported"
+ok "updates that stopped running are reported"
+
+./update-services.sh
+[ ! -f "$BACKUPS/services-rolled-back" ] || wrong "the next good update didn't clear the note"
+ok "the next good update clears it"

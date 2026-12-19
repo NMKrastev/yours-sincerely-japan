@@ -8,6 +8,17 @@ umask 077
 cd ~/yours-sincerely-japan
 day=$(date +%a)
 
+# One backup at a time: the monthly update and a backup started by hand wait for the nightly one.
+mkdir -p ~/backups
+if [ -z "${BACKUP_LOCKED:-}" ]; then
+  exec 9> ~/backups/.lock
+  if ! flock -w "${BACKUP_WAIT_SECONDS:-7200}" 9; then
+    echo "$(date -Is) Another backup is still running, so this one didn't start" >&2
+    exit 1
+  fi
+  export BACKUP_LOCKED=yes   # for offsite.sh below
+fi
+
 docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
   | gzip > ~/backups/yours-sincerely-japan-$day.sql.gz.part
 mv ~/backups/yours-sincerely-japan-$day.sql.gz.part ~/backups/yours-sincerely-japan-$day.sql.gz
