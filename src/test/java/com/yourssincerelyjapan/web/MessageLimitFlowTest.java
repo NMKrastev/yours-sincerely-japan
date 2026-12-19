@@ -172,6 +172,17 @@ class MessageLimitFlowTest {
                 .andExpect(redirectedUrl("/contacts?emailSent=true"));
     }
 
+    /** The script that stops a second press needs both: itself on the page, and the mark on the form. */
+    @Test
+    void theFormsAreSentOnlyOnce() throws Exception {
+        for (String path : new String[]{"/contacts", "/report/story/" + this.story.getId(),
+                "/articles/single-article/" + this.story.getId()}) {
+            this.mockMvc.perform(get(path).with(signedIn())).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-send-once")))
+                    .andExpect(content().string(containsString("/js/sendOnce")));
+        }
+    }
+
     private ResultActions contact(String ip) throws Exception {
         return this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
                 .param("contactContent", "Hello from Nara").with(csrf()).with(request -> {

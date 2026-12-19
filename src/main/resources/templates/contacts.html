@@ -29,7 +29,7 @@
                 </th:block>
             </div>
 
-            <form class="needs-validation" id="contact-form"
+            <form class="needs-validation" id="contact-form" data-send-once
                   th:action="@{/contacts}" th:method="POST"
                   th:object="${contactDTO}"
                   novalidate>
@@ -117,6 +117,8 @@
 </div>
 
 <script th:src="@{/js/validateContactForm.js}"></script>
+
+<script th:src="@{/js/sendOnce.js}"></script>
 
 <script th:src="@{/js/formErrors.js}"></script>
 

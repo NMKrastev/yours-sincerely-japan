@@ -171,7 +171,7 @@
                     <th:block sec:authorize="hasRole('USER')">
                         <details class="reply-box" th:if="${article.user == null or !article.user.postsHidden}" th:attr="open=${emptyReplyTo == comment.id or replyProblemTo == comment.id ? 'open' : null}">
                             <summary class="btn btn-sm btn-soft">Reply<span class="visually-hidden" th:text="| to ${comment.user?.fullName}|"></span></summary>
-                            <form class="comment-form" method="post" th:action="@{/articles/single-article/comment/reply/{id}(id=${comment.id})}">
+                            <form class="comment-form" data-send-once method="post" th:action="@{/articles/single-article/comment/reply/{id}(id=${comment.id})}">
                                 <label class="form-label" th:for="|reply-${comment.id}|">Your reply</label>
                                 <textarea class="form-control" th:id="|reply-${comment.id}|" name="commentContent" rows="3" maxlength="5000"
                                           th:text="${replyProblemTo == comment.id ? replyWords : ''}"></textarea>
@@ -194,7 +194,7 @@
             <div class="sheet" sec:authorize="isAuthenticated()">
                 <form th:method="POST"
                       th:action="@{/articles/single-article/comment/{articleId}(articleId=${article.id})}"
-                      id="comment-form" class="comment-form">
+                      id="comment-form" class="comment-form" data-send-once>
                     <div class="mb-3 text-start">
                         <label for="commentContent" class="form-label">Write back</label>
                         <textarea class="form-control"
@@ -244,6 +244,8 @@
 <script th:src="@{/js/photoFullscreen.js}"></script>
 
 <script th:src="@{/js/validateCommentForm.js}"></script>
+
+<script th:src="@{/js/sendOnce.js}"></script>
 
 <script th:src="@{/js/shareArticle.js}"></script>
 
