@@ -60,7 +60,8 @@ export MAX_WAIT_SECONDS=60
 trap 'docker compose down -v --timeout 2 > /dev/null 2>&1 || true' EXIT
 
 start_server() {
-  docker compose up -d --wait --wait-timeout 180 2> "$HOME/start" || { cat "$HOME/start"; docker compose logs; wrong "the server didn't start"; }
+  # Once more if it fails: a port is sometimes still taken for a moment on GitHub's computer.
+  docker compose up -d --wait --wait-timeout 180 2> "$HOME/start" || { sleep 20; docker compose up -d --wait --wait-timeout 180 2> "$HOME/start"; } || { cat "$HOME/start"; docker compose logs; wrong "the server didn't start"; }
   # On its very first start MySQL runs a temporary server for a moment, without a network, and then the real one.
   # shellcheck disable=SC2016
   for _ in $(seq 60); do

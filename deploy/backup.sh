@@ -19,9 +19,10 @@ if [ -z "${BACKUP_LOCKED:-}" ]; then
   export BACKUP_LOCKED=yes   # for offsite.sh below
 fi
 
-# With a time limit, because a dump that hangs would keep the next backups waiting too.
+# With a time limit, because a dump that hangs would keep the next backups waiting too. Without /dev/null
+# it would stop when started by hand: timeout runs it in the background, where it may not read from the terminal.
 timeout -k 60 1800 docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
-  | gzip > ~/backups/yours-sincerely-japan-$day.sql.gz.part
+  < /dev/null | gzip > ~/backups/yours-sincerely-japan-$day.sql.gz.part
 mv ~/backups/yours-sincerely-japan-$day.sql.gz.part ~/backups/yours-sincerely-japan-$day.sql.gz
 
 # The pictures of a day are second names (hard links) for the same files, so they take almost no space: a picture's

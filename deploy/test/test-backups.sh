@@ -8,6 +8,10 @@ start_server
 gzip -t "$BACKUPS/yours-sincerely-japan-$(date +%a).sql.gz"
 ok "a backup runs"
 
+# In a terminal, as when a person starts it.
+timeout 60 script -qec ./backup.sh /dev/null < /dev/null || wrong "a backup started by hand doesn't finish"
+ok "a backup started by hand runs"
+
 flock "$BACKUPS/.lock" sleep 8 &
 sleep 1
 before=$(date +%s)
