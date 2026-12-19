@@ -42,6 +42,7 @@ public class ArticleDTO {
     private Prefecture place;
 
     /** As the writer types them, see Tags. */
+    @Size(max = 1000, message = ARTICLE_TAGS)
     @FewTags(message = ARTICLE_TAGS)
     private String tags;
 

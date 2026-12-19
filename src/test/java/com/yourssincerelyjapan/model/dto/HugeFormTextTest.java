@@ -57,6 +57,10 @@ class HugeFormTextTest {
         isRefused(ArticleDTO.class, "title", form.getTitle());
         isRefused(ArticleDTO.class, "tags", form.getTags());
 
+        // Cut in the middle of the commas, only one tag is left, but that isn't what was sent.
+        form.setTags("onsen" + ",".repeat(2000) + "a,b,c,d,e,f");
+        isRefused(ArticleDTO.class, "tags", form.getTags());
+
         // The longest story there can be, with nothing but line breaks, is kept whole.
         form.setContent("\r\n".repeat(50_000));
         assertThat(form.getContent()).hasSize(100_000);
