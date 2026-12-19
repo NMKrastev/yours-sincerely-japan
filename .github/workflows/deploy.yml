@@ -1,4 +1,5 @@
 # Every merge to main: run the tests, build and publish the image, then deploy it to the server.
+# Started by hand, it does nothing on any branch but main.
 # The deploy step runs only once the repository variable DEPLOY_ENABLED is "true" (see deploy/README.md).
 name: Deploy
 
@@ -19,6 +20,8 @@ env:
 
 jobs:
   test:
+    # "Run workflow" also offers other branches. Skipping the tests skips the image and the deploy too.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +71,7 @@ jobs:
 
   deploy:
     needs: image
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
