@@ -118,7 +118,7 @@ public class SecurityConfiguration {
                                 // Health check for Docker and the uptime monitor: only says UP or DOWN
                                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                                 // Allow anyone to see the home page, the registration page and the login form
-                                .requestMatchers("/", "/contacts", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
+                                .requestMatchers("/", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
                                 // Forgot password: asking for a link, and setting a new password with it
                                 .requestMatchers("/users/password/forgot", "/users/password/reset").permitAll()
                                 .requestMatchers("/japan/api/news", "/japan/news", "/japan/history", "/japan/regions", "/japan/seasons",
@@ -131,8 +131,7 @@ public class SecurityConfiguration {
                                         "/media/profiles/{id}", "/media/profiles/{id}/small").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}").permitAll()
                                 .requestMatchers("/categories/all", "/categories/{category}").permitAll()
-                                .requestMatchers("/articles/single-article").permitAll()
-                                .requestMatchers("/articles/single-article/{id}").permitAll()
+                                .requestMatchers("/articles/single-article", "/articles/single-article/{id}").permitAll()
                                 .requestMatchers("/articles/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/articles/single-article/comment/{articleID}").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers("/articles/single-article/comment/reply/{id}").hasRole(UserRoleEnum.USER.name())
@@ -141,7 +140,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/articles/single-article/comment/delete/{id}").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/articles/edit/{id}").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.DELETE, "/articles/delete/{id}").hasRole(UserRoleEnum.USER.name())
-                                .requestMatchers("/users/profile", "/users/profile").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers("/users/profile").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/fullName").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/email").hasRole(UserRoleEnum.USER.name())
                                 // The link in the confirmation email: the token is the proof, so any device may open it.
@@ -156,7 +155,6 @@ public class SecurityConfiguration {
                                 // Your own data: download it, or delete the account
                                 .requestMatchers(HttpMethod.GET, "/users/profile/export").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.DELETE, "/users/profile/account").hasRole(UserRoleEnum.USER.name())
-                                .requestMatchers("/pictures/delete/{id}").hasRole(UserRoleEnum.USER.name())
                                 // Every admin page and action, for every HTTP method, requires the ADMIN role
                                 .requestMatchers("/admin/**").hasRole(UserRoleEnum.ADMIN.name())
                                 // all other requests are authenticated.
@@ -172,7 +170,7 @@ public class SecurityConfiguration {
                                     // redirect here when we access something which is not allowed.
                                     // also this is the page where we perform login.
                                     .loginPage("/users/login")
-                                    // The names of the input fields (in our case in auth-login.html)
+                                    // The names of the input fields in login.html
                                     .usernameParameter("email")
                                     .passwordParameter("password")
                                     .authenticationDetailsSource((HttpServletRequest request) -> new SignInDetails(request,
@@ -203,7 +201,6 @@ public class SecurityConfiguration {
                         .tokenRepository(rememberMeTokens)
                         .userDetailsService(userDetailsService)
                         .tokenValiditySeconds((int) Duration.ofDays(REMEMBER_ME_DAYS).toSeconds()))
-                /*.csrf(AbstractHttpConfigurer::disable)*/
                 .build();
 
     }
