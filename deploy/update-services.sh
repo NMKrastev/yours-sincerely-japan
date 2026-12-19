@@ -10,6 +10,10 @@ BACKUPS="${BACKUPS:-$HOME/backups}"
 FAILED="$BACKUPS/services-failed"
 ROLLED_BACK="$BACKUPS/services-rolled-back"
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
+# Changed settings of theirs in docker-compose.yml are not applied at night, when nobody is there to look, but reported.
+# To apply them: ./update-services.sh settings
+APPLY_SETTINGS=no; if [ "${1:-}" = settings ]; then APPLY_SETTINGS=yes; fi
+waiting=""
 
 DOMAIN=$(grep -m1 '^SITE_DOMAIN=' .env | cut -d= -f2-)
 
@@ -24,9 +28,9 @@ site_works() {
   docker compose exec -T app curl -fsSk -m 10 -o /dev/null --connect-to ::caddy:443 "https://$DOMAIN/actuator/health" < /dev/null
 }
 
-# Replaces only this service, and waits until the site works with it.
+# start <service> [compose file]: replaces only this service, and waits until the site works with it.
 start() {
-  docker compose up -d --no-deps --wait --wait-timeout "$MAX_WAIT_SECONDS" "$1" < /dev/null || return 1
+  docker compose --project-directory . -f "${2:-docker-compose.yml}" up -d --no-deps --wait --wait-timeout "$MAX_WAIT_SECONDS" "$1" < /dev/null || return 1
   for _ in $(seq 12); do
     if site_works; then return 0; fi
     sleep 5
@@ -39,6 +43,20 @@ update() {
   container=$(docker compose ps -q "$service")
   name=$(docker inspect -f '{{.Config.Image}}' "$container")
   old=$(docker inspect -f '{{.Image}}' "$container")
+
+  if [ "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container")" \
+      != "$(docker compose config --hash "$service" | cut -d' ' -f2)" ]; then
+    if [ "$APPLY_SETTINGS" = no ]; then
+      waiting="$waiting $service"
+      say "$service: not updated, because its changed settings wait"
+      return
+    fi
+    if start "$service"; then say "$service: runs with its changed settings"
+    elif [ -f .services.yml ] && start "$service" .services.yml; then
+      fail "$service: doesn't work with its changed settings in docker-compose.yml, so it runs with the ones before"
+    else fail "$service: doesn't work with its changed settings in docker-compose.yml. The site may be DOWN"
+    fi
+  fi
 
   docker compose pull --quiet "$service" < /dev/null
   if [ "$(docker image inspect -f '{{.Id}}' "$name")" = "$old" ]; then say "$service: already the newest"; return; fi
@@ -53,5 +71,7 @@ update() {
 update db
 update caddy
 docker image prune -f > /dev/null
+[ -z "$waiting" ] || fail "changed settings wait for:$waiting. At a quiet time, run ./update-services.sh settings"
+cp docker-compose.yml .services.yml
 rm -f "$FAILED" "$ROLLED_BACK"
 touch "$BACKUPS/services-last-success"

@@ -161,7 +161,7 @@ check_reboot() {
 check_services() {
   local days
   if [ -f "$BACKUPS/services-failed" ]; then
-    problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed"). To try again: ./update-services.sh")
+    problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed")")
   fi
   # Nothing is broken, so a few days of this are enough. The update tries again by itself next month.
   if [ -f "$BACKUPS/services-rolled-back" ]; then
