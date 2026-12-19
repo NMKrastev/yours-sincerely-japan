@@ -93,6 +93,16 @@ class WholePagesTest {
         assertThat(open(path)).endsWith("</html>");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/about", "/contacts", "/house-rules", "/privacy-policy", "/dreams", "/places", "/tags",
+            "/japan/news", "/users/login", "/users/registration", "/users/password/forgot"})
+    void theTitleOfAPageIsItsHeading(String path) throws Exception {
+        final String page = open(path);
+        final String heading = page.replaceAll("(?s).*?<h1[^>]*>(.*?)</h1>.*", "$1").strip();
+
+        assertThat(page).contains("<title>" + heading + " ·");
+    }
+
     private String open(String path) throws Exception {
         HttpResponse<String> response = HttpClient.newHttpClient().send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path)).build(),
