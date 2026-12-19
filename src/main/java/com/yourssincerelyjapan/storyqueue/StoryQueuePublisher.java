@@ -18,10 +18,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -78,8 +78,9 @@ public class StoryQueuePublisher {
         if (this.author.isEmpty()) {
             return false;
         }
-        // First, so that a story that can't be posted isn't tried again at every start.
-        rememberRun(now);
+        // First, so that a story that can't be posted isn't tried again at every start. A second later, because the clock
+        // may say 09:59:59.999 when this runs, and then the story of 10:00 would look missed.
+        rememberRun(now.plusSeconds(1));
         return publishNext();
     }
 
@@ -107,9 +108,11 @@ public class StoryQueuePublisher {
                 return false;
             }
             LOGGER.warn("The site wasn't running at {}: posting the prepared story of that time now", missed.toLocalDateTime());
-            return publishOnTime(now);
-        } catch (IOException | DateTimeParseException e) {
-            LOGGER.error("Whether a prepared story was missed could not be checked: {}", e.toString());
+            // If this can't be saved, every restart would post another story.
+            return rememberRun(now) && publishNext();
+        } catch (IOException | RuntimeException e) {
+            // Never thrown: that would stop the whole site from starting.
+            LOGGER.error("The prepared story that was missed could not be posted: {}", e.toString());
             rememberRun(now);
             return false;
         }
@@ -132,12 +135,16 @@ public class StoryQueuePublisher {
         return missed;
     }
 
-    private void rememberRun(ZonedDateTime now) {
+    /** Returns whether it was saved. As a new file each time, because the nightly backup keeps the old one by a second name. */
+    private boolean rememberRun(ZonedDateTime now) {
         try {
             Files.createDirectories(this.queue);
-            Files.writeString(this.queue.resolve(LAST_RUN), now.toInstant().toString());
+            final Path written = Files.writeString(this.queue.resolve(LAST_RUN + ".new"), now.toInstant().toString());
+            Files.move(written, this.queue.resolve(LAST_RUN), StandardCopyOption.REPLACE_EXISTING);
+            return true;
         } catch (IOException e) {
             LOGGER.warn("The time of this run of the story queue could not be saved: {}", e.toString());
+            return false;
         }
     }
 
