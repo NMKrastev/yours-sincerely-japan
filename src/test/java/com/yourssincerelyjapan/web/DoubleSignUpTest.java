@@ -13,7 +13,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.util.Optional;
 
@@ -43,8 +42,7 @@ class DoubleSignUpTest {
 
     private ModelAndView signUp() throws Exception {
         return this.controller.userRegistration(new ModelAndView(), this.form,
-                new BeanPropertyBindingResult(this.form, "userRegistrationDTO"),
-                new RedirectAttributesModelMap(), new MockHttpServletRequest(), "token");
+                new BeanPropertyBindingResult(this.form, "userRegistrationDTO"), new MockHttpServletRequest(), "token");
     }
 
     @Test

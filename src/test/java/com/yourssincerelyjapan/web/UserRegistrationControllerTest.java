@@ -19,7 +19,10 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.mockito.Mockito.times;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -156,8 +159,8 @@ class UserRegistrationControllerTest {
         final MockMultipartFile noPicture = new MockMultipartFile("profilePicture", "a.jpg", "image/jpeg", new byte[]{1, 2, 3});
 
         for (String address : new String[]{email, newEmail()}) {
-            signUp("Stranger", address, true, noPicture).andExpect(redirectedUrl("/users/registration"))
-                    .andExpect(flash().attributeExists("pictureProblem"));
+            signUp("Stranger", address, true, noPicture).andExpect(status().isOk())
+                    .andExpect(model().attributeExists("pictureProblem"));
         }
         verify(this.emailService, never()).sendAccountExistsNotice(anyString(), anyString());
     }
@@ -175,13 +178,39 @@ class UserRegistrationControllerTest {
     }
 
     @Test
-    void aBotIsSentAwayAndNothingIsSaved() throws Exception {
+    void whenTheCheckFailsTheFormSaysWhyAndNothingIsSaved() throws Exception {
         final String email = newEmail();
 
-        signUp("Bot", email, false).andExpect(redirectedUrl("/"));
+        signUp("Maybe a person", email, false).andExpect(status().isOk())
+                .andExpect(content().string(containsString("check that you are a person")))
+                .andExpect(content().string(containsString("value=\"Maybe a person\"")))
+                .andExpect(content().string(containsString("value=\"" + email + "\"")))
+                // The password is never sent back.
+                .andExpect(content().string(not(containsString(PASSWORD))));
 
         assertThat(this.userRepository.findByEmail(email)).isEmpty();
         verify(this.emailService, never()).sendHtmlVerificationEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void withoutGooglesScriptTheFormSaysWhyToo() throws Exception {
+        final String email = newEmail();
+
+        this.mockMvc.perform(multipart("/users/registration").file(NO_PHOTO).param("fullName", "Yuki")
+                        .param("email", email).param("password", PASSWORD).param("confirmPassword", PASSWORD).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("check that you are a person")));
+
+        assertThat(this.userRepository.findByEmail(email)).isEmpty();
+        verify(this.reCaptchaService, never()).isHuman(anyString(), anyString());
+    }
+
+    @Test
+    void aRefusedFormLeavesNothingInTheSession() throws Exception {
+        final var answer = signUp("x".repeat(5000), "not an email", true).andExpect(status().isOk())
+                .andExpect(content().string(containsString("is-invalid"))).andReturn();
+
+        assertThat(answer.getFlashMap().isEmpty()).isTrue();
     }
 
     @Test

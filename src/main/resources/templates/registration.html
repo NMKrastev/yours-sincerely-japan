@@ -114,6 +114,12 @@
                     Please try again in an hour.
                 </p>
 
+                <p class="field-error mb-3" role="alert" th:if="${notChecked}">
+                    We couldn't check that you are a person, so the account was not made. Please type your password
+                    again and press "Sign up" once more. If it happens again, an ad blocker may be the reason: turn it
+                    off for this page, or <a th:href="@{/contacts}">write to us</a>.
+                </p>
+
                 <p class="editor-hint">You need to be at least 16 to sign up. Your email address is needed to sign in and
                     to reach you about your account. <a th:href="@{/privacy-policy}">Privacy policy</a></p>
 

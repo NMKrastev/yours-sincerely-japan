@@ -349,8 +349,7 @@ class SecurityGapsTest {
         for (int i = 0; i < 10; i++) {
             signUp("203.0.113.50").andExpect(redirectedUrl("/users/login?isRegistered=true"));
         }
-        signUp("203.0.113.50").andExpect(redirectedUrl("/users/registration")).andExpect(flash().attribute("tooMany", true));
-        this.mockMvc.perform(get("/users/registration").flashAttr("tooMany", true))
+        signUp("203.0.113.50").andExpect(status().isOk())
                 .andExpect(content().string(containsString("so this one was not made")));
         signUp("203.0.113.51").andExpect(redirectedUrl("/users/login?isRegistered=true"));
 
