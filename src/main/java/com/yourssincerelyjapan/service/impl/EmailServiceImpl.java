@@ -88,7 +88,7 @@ public class EmailServiceImpl implements EmailService {
                     .build());
 
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
-            LOGGER.error("Could not send the contact message from {}", contactDTO.getEmail(), e);
+            LOGGER.error("Could not send a contact message", e);
         }
     }
 
@@ -353,7 +353,7 @@ public class EmailServiceImpl implements EmailService {
                     .build());
 
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
-            LOGGER.error("Could not send \"{}\" to {}", message.subject(), emailTo, e);
+            LOGGER.error("Could not send \"{}\"", message.subject(), e);
         }
     }
 
