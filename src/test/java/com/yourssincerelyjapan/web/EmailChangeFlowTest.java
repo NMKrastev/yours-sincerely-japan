@@ -122,14 +122,43 @@ class EmailChangeFlowTest {
     }
 
     @Test
-    void invalidSameAndTakenAddressesAreRefused() throws Exception {
-        final User other = saveUser("taken-" + UUID.randomUUID() + "@test.bg");
-
+    void invalidAndSameAddressesAreRefused() throws Exception {
         requestChange("not-an-email", PASSWORD, "INVALID_EMAIL");
         requestChange(this.owner.getEmail().toUpperCase(), PASSWORD, "SAME_EMAIL");
-        requestChange(other.getEmail(), PASSWORD, "EMAIL_TAKEN");
 
         assertThat(reload().getPendingEmail()).isNull();
+    }
+
+    @Test
+    void anAddressWithAnAccountGetsTheSameAnswerAndNoLink() throws Exception {
+        final User other = saveUser("taken-" + UUID.randomUUID() + "@test.bg");
+
+        requestChange(other.getEmail().toUpperCase(), PASSWORD, "SENT");
+
+        assertThat(reload().getPendingEmail()).isEqualTo(other.getEmail());
+        verify(this.emailService, never()).sendEmailChangeConfirmation(anyString(), anyString(), anyString());
+        verify(this.emailService).sendAccountExistsNotice("Change User", other.getEmail());
+        verify(this.emailService).sendEmailChangeRequestedNotice("Change User", this.owner.getEmail(), other.getEmail());
+    }
+
+    @Test
+    void checkingAddressesCountsTowardTheDailyLimit() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            requestChange(saveUser("taken-" + UUID.randomUUID() + "@test.bg").getEmail(), PASSWORD, "SENT");
+        }
+        requestChange(this.newEmail, PASSWORD, "TOO_MANY_LINKS");
+    }
+
+    @Test
+    void deletingAnAccountKeepsTheEmailCopiesOfAnotherMemberWhoseAddressItAskedFor() throws Exception {
+        final User other = saveUser("taken-" + UUID.randomUUID() + "@test.bg");
+        this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailTo(other.getEmail()).emailSubject("Welcome").sent(true).createdOn(LocalDateTime.now()).build());
+        requestChange(other.getEmail(), PASSWORD, "SENT");
+
+        this.accountDeletionService.deleteAccount(this.owner.getId());
+
+        assertThat(this.emailRepository.findAll()).anyMatch(email -> other.getEmail().equals(email.getEmailTo()));
     }
 
     @Test
@@ -248,7 +277,7 @@ class EmailChangeFlowTest {
                         .flashAttr("emailChangeStatus", "SENT")
                         .with(user(this.owner.getEmail()).roles("USER")))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(justSent).contains("We sent a confirmation link to", this.newEmail)
+        assertThat(justSent).contains("We sent an email to", this.newEmail)
                 .doesNotContain("Waiting for you to confirm");
 
         String later = this.mockMvc.perform(get("/users/profile")

@@ -247,7 +247,7 @@ class PasswordResetAndSignInFlowTest {
     }
 
     @Test
-    void anUnconfirmedMemberWithTheRightPasswordIsToldToConfirm() throws Exception {
+    void anUnconfirmedMemberIsRemindedToConfirm() throws Exception {
         final User user = reload();
         user.setEnabled(false);
         this.userRepository.save(user);
@@ -256,12 +256,11 @@ class PasswordResetAndSignInFlowTest {
         assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
 
         this.mockMvc.perform(forwardedAfter(signIn))
-                .andExpect(content().string(containsString("Please confirm your email address first")))
-                .andExpect(content().string(not(containsString("Incorrect email or password"))));
+                .andExpect(content().string(containsString("you haven't confirmed your email address yet")));
     }
 
     @Test
-    void anUnconfirmedMemberWithAWrongPasswordLearnsNothingAboutTheAccount() throws Exception {
+    void anUnconfirmedMemberWithAWrongPasswordGetsTheSameAnswer() throws Exception {
         final User user = reload();
         user.setEnabled(false);
         this.userRepository.save(user);
@@ -270,8 +269,7 @@ class PasswordResetAndSignInFlowTest {
         assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
 
         this.mockMvc.perform(forwardedAfter(signIn))
-                .andExpect(content().string(containsString("Incorrect email or password")))
-                .andExpect(content().string(not(containsString("Please confirm your email address first"))));
+                .andExpect(content().string(containsString("Incorrect email or password")));
     }
 
     /** MockMvc doesn't follow the forward to the error page, so this repeats it with the reason Spring Security left. */
@@ -592,19 +590,21 @@ class PasswordResetAndSignInFlowTest {
 
     @Test
     @EnabledIfEnvironmentVariable(named = "SPRING_PROFILES_ACTIVE", matches = ".*mysql.*")
-    void otherSpellingsOfAnEmailShareItsSignInPause() throws Exception {
-        for (String spelling : otherSpellings()) {
-            this.ip = "10.80.0." + NEXT_IP.getAndIncrement();
-            signIn(spelling, "Wrong123!", false);
-        }
+    void otherSpellingsOfAnEmailSignInToNothingAndDoNotShowItsPause() throws Exception {
+        // MySQL finds the account by this spelling, and still the right password doesn't sign in.
+        assertThat(this.userRepository.findByEmailIgnoreCase(otherSpellings().get(0))).isPresent();
+        assertThat(signIn(otherSpellings().get(0), PASSWORD, false).getResponse().getForwardedUrl())
+                .isEqualTo("/users/login-error");
 
-        this.ip = "10.80.0." + NEXT_IP.getAndIncrement();
+        for (int i = 0; i < 5; i++) {
+            signIn(this.owner.getEmail(), "Wrong123!", false);
+        }
         this.mockMvc.perform(post("/users/login").param("email", this.owner.getEmail()).param("password", PASSWORD)
                         .with(csrf()).with(fromIp()))
                 .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
-        this.mockMvc.perform(post("/users/login").param("email", otherSpellings().get(0)).param("password", PASSWORD)
+        this.mockMvc.perform(post("/users/login").param("email", otherSpellings().get(1)).param("password", PASSWORD)
                         .with(csrf()).with(fromIp()))
-                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, true));
+                .andExpect(request().attribute(SignInLimitFilter.TOO_MANY_ATTEMPTS, nullValue()));
     }
 
     @Test

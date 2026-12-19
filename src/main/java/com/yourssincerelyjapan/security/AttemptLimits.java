@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit;
  *     work for the server and room on its disk;</li>
  *     <li>links to a new email address: 5 for one member per day;</li>
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
- *     <li>new accounts: 10 from one IP address per hour, because each one sends an email.</li>
+ *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
+ *     <li>emails that say "you already have an account": 3 to one address per day.</li>
  * </ul>
  */
 @Component
@@ -46,6 +47,7 @@ public class AttemptLimits {
     private final AttemptLimiter emailChangeByMember;
     private final AttemptLimiter ownPasswordByMember;
     private final AttemptLimiter signUpByIp;
+    private final AttemptLimiter accountExistsByEmail;
 
     public AttemptLimits(@Value("${yours.sincerely.japan.limits.sign-in-per-email:5}") int signInPerEmail,
                          @Value("${yours.sincerely.japan.limits.sign-in-per-ip:20}") int signInPerIp,
@@ -77,6 +79,7 @@ public class AttemptLimits {
         this.ownPasswordByMember = new AttemptLimiter(ownPasswordPerMember, Duration.ofMinutes(15));
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
         this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
+        this.accountExistsByEmail = new AttemptLimiter(3, Duration.ofDays(1));
     }
 
     /** IP addresses and emails are kept no longer than the limits need them, as the privacy policy says. */
@@ -89,7 +92,8 @@ public class AttemptLimits {
         return List.of(this.signInByEmail, this.signInByIp, this.signInByKnownBrowser,
                 this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
-                this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember);
+                this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember,
+                this.accountExistsByEmail);
     }
 
     public boolean isSignInBlocked(String email, String ip) {
@@ -176,6 +180,11 @@ public class AttemptLimits {
     /** Records a new account and says whether it may be made. */
     public boolean trySignUp(String ip) {
         return tryOnce(this.signUpByIp, ip);
+    }
+
+    /** Records an "you already have an account" email and says whether it may be sent. */
+    public boolean tryAccountExistsNotice(String email) {
+        return tryOnce(this.accountExistsByEmail, email);
     }
 
     public boolean isOwnPasswordBlocked(Long memberId) {

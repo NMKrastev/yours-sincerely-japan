@@ -100,7 +100,7 @@ class MemberBlockFlowTest {
         this.mockMvc.perform(forwardedAfter(signIn(PASSWORD))).andExpect(content().string(containsString(BLOCKED)));
         this.mockMvc.perform(forwardedAfter(signIn("wrong-password")))
                 .andExpect(content().string(not(containsString(BLOCKED))))
-                .andExpect(content().string(containsString("Incorrect email or password!")));
+                .andExpect(content().string(containsString("Incorrect email or password")));
         verify(this.emailService, never()).sendBlockedNotice(any(), any(), any(), anyBoolean());
     }
 

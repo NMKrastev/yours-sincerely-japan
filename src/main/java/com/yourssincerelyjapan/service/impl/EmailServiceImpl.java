@@ -165,6 +165,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     @Async
+    public void sendAccountExistsNotice(String name, String email) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+
+        this.send(email, new EmailMessage(
+                SUBJECT_ACCOUNT_EXISTS,
+                PREHEADER_ACCOUNT_EXISTS,
+                name,
+                List.of(String.format(TEXT_ACCOUNT_EXISTS, this.mailSenderConfiguration.getFromName()),
+                        TEXT_ACCOUNT_EXISTS_HOW),
+                BUTTON_CHOOSE_PASSWORD,
+                EmailUtils.siteUrl(baseUrl) + "/users/password/forgot",
+                String.format(FOOTER_ACCOUNT_EXISTS, EmailUtils.siteHost(baseUrl))));
+    }
+
+    @Override
+    @Async
     public void sendPasswordResetLink(String name, String email, String token) {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();

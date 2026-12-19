@@ -1,7 +1,9 @@
 package com.yourssincerelyjapan.security;
 
 import org.springframework.context.event.EventListener;
+import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
+import org.springframework.security.authentication.event.AuthenticationFailureDisabledEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
@@ -22,8 +24,9 @@ public class SignInAttemptListener {
         this.accountEmails = accountEmails;
     }
 
-    @EventListener
-    public void onFailure(AuthenticationFailureBadCredentialsEvent event) {
+    /** An unconfirmed account counts like a wrong password, or the limit would show which of the two it was. */
+    @EventListener({AuthenticationFailureBadCredentialsEvent.class, AuthenticationFailureDisabledEvent.class})
+    public void onFailure(AbstractAuthenticationFailureEvent event) {
         final Object details = event.getAuthentication().getDetails();
         final String ip = details instanceof WebAuthenticationDetails web ? web.getRemoteAddress() : null;
         if (details instanceof SignInDetails signIn && signIn.getKnownBrowser() != null) {

@@ -1,7 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.validation.FieldMatch;
-import com.yourssincerelyjapan.validation.UniqueUserEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -33,7 +32,6 @@ public class UserRegistrationDTO {
 
     @NotEmpty(message = MANDATORY_FIELD)
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
-    @UniqueUserEmail(message = EMAIL_ALREADY_IN_USE)
     private String email;
 
     @NotEmpty(message = MANDATORY_FIELD)

@@ -2,7 +2,6 @@ package com.yourssincerelyjapan.web;
 
 import org.springframework.security.web.WebAttributes;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
 import org.springframework.stereotype.Controller;
@@ -36,11 +35,11 @@ public class UserLoginController {
 
         if (Boolean.TRUE.equals(tooManyAttempts)) {
             modelAndView.addObject("tooManyAttempts", true);
-        } else if (reason instanceof DisabledException) {
-            modelAndView.addObject("notConfirmed", true);
         } else if (reason instanceof LockedException) {
             modelAndView.addObject("blocked", true);
         } else {
+            // An unconfirmed account gets the same answer as a wrong password. Otherwise somebody could sign up with
+            // another person's address, sign in with the password they chose, and see whether it already had an account.
             modelAndView.addObject("badCredentials", true);
         }
 

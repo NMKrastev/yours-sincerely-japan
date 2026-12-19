@@ -59,6 +59,12 @@ class UserServiceImplTest {
     private UserMapper userMapper;
 
     @Mock
+    private com.yourssincerelyjapan.security.AttemptLimits attemptLimits;
+
+    @Mock
+    private com.yourssincerelyjapan.service.EmailService emailService;
+
+    @Mock
     private UserServiceImpl userService;
 
     @BeforeEach
@@ -72,7 +78,9 @@ class UserServiceImplTest {
                         userMapper,
                         adminConfiguration,
                         passwordEncoder,
-                        eventPublisher);
+                        eventPublisher,
+                        attemptLimits,
+                        emailService);
     }
 
     @Test
@@ -126,14 +134,18 @@ class UserServiceImplTest {
     }
 
     @Test
-    void registerUser_EmailTakenInOtherCase_Rejected() throws IOException {
+    void registerUser_EmailTakenInOtherCase_LooksTheSameButSavesNothing() throws IOException {
 
         UserRegistrationDTO userDTO = createUserRegistrationDTO();
 
         when(userRepository.findByEmailIgnoreCase(userDTO.getEmail())).thenReturn(Optional.of(new User()));
 
-        assertFalse(userService.registerUser(userDTO));
+        when(attemptLimits.tryAccountExistsNotice(any())).thenReturn(true);
+
+        assertTrue(userService.registerUser(userDTO));
         verify(userRepository, never()).save(any(User.class));
+        verify(passwordEncoder).encode(userDTO.getPassword());
+        verify(emailService).sendAccountExistsNotice(any(), any());
     }
 
     @Test

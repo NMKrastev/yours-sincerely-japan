@@ -29,10 +29,20 @@ public enum EmailConstant {
     public static final String FOOTER_EMAIL_CHANGE = "You received this email because someone asked to use this address "
             + "for an account at %s. If that wasn't you, ignore it and nothing will change.";
 
+    public static final String SUBJECT_ACCOUNT_EXISTS = "You already have an account";
+    public static final String PREHEADER_ACCOUNT_EXISTS = "Someone entered your email address on our site.";
+    public static final String TEXT_ACCOUNT_EXISTS = "Someone entered your email address at %s, to sign up or to use it "
+            + "for another account. You already have an account with this address, so nothing was changed.";
+    public static final String TEXT_ACCOUNT_EXISTS_HOW = "If it was you, sign in with this address. If you don't remember "
+            + "your password or never confirmed your address, choose a new password: that does both. "
+            + "If it wasn't you, there is nothing to do.";
+    public static final String BUTTON_CHOOSE_PASSWORD = "Choose a new password";
+    public static final String FOOTER_ACCOUNT_EXISTS = "You received this because someone entered this email address at %s.";
+
     public static final String SUBJECT_EMAIL_CHANGE_REQUESTED = "Someone asked to change your email address";
     public static final String PREHEADER_EMAIL_CHANGE_REQUESTED = "If it wasn't you, change your password now.";
     public static final String TEXT_EMAIL_CHANGE_REQUESTED = "Someone signed in to your %s account asked to change "
-            + "its email address to %s. The change happens only once the link sent there is opened.";
+            + "its email address to %s. The change happens only once it is confirmed from that address.";
     public static final String TEXT_EMAIL_CHANGE_REQUESTED_NOT_YOU = "If it was you, there is nothing to do here. "
             + "If it wasn't, change your password now: that cancels the change and signs everyone else out.";
     public static final String BUTTON_CHANGE_PASSWORD = "Change my password";

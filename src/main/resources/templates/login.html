@@ -65,12 +65,6 @@
                     </div>
                 </th:block>
 
-                <div class="alert alert-danger mt-3" role="alert" th:if="${notConfirmed}">
-                    Please confirm your email address first, with the link we sent you when you signed up.
-                    If you can't find it or it has expired,
-                    <a th:href="@{/users/password/forgot}">reset your password</a>: that confirms the address too.
-                </div>
-
                 <div class="alert alert-danger mt-3" role="alert" th:if="${blocked}">
                     This account is blocked, because something posted from it went against our
                     <a th:href="@{/house-rules}">house rules</a>. If you think this is a mistake,
@@ -84,7 +78,9 @@
                             <use xlink:href="#exclamation-triangle-fill"/>
                         </svg>
                         <div>
-                            Incorrect email or password!
+                            Incorrect email or password, or you haven't confirmed your email address yet.
+                            Open the link we sent you when you signed up, or
+                            <a th:href="@{/users/password/forgot}">reset your password</a>: that confirms the address too.
                         </div>
                     </div>
                 </th:block>
@@ -107,9 +103,9 @@
                 <th:block th:if="${param.isRegistered}">
                     <div class="alert alert-success text-center" role="alert">
                         <strong>Thank you for signing up!</strong></br>
-                        A confirmation email has been sent to your email address.</br>
-                        Please check your inbox and follow the instructions to activate your account.</br>
-                        If you don't receive the email within a few minutes, please check your spam folder.
+                        We've sent you an email. Please open it to finish.</br>
+                        If it doesn't arrive within a few minutes, please check your spam folder,
+                        or <a th:href="@{/users/password/forgot}">choose a new password</a>: that confirms your address too.
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'confirmed'}">

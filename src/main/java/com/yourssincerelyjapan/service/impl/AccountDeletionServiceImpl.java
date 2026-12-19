@@ -99,8 +99,9 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
 
         this.emailRepository.deleteAllFor(user.getEmail());
         // Also the email to the new address of a change still waiting. That address isn't confirmed as theirs, so
-        // messages received from it stay.
-        if (user.getPendingEmail() != null) {
+        // messages received from it stay. If it belongs to another member, the copies are that member's.
+        if (user.getPendingEmail() != null
+                && this.userRepository.findByEmailIgnoreCase(user.getPendingEmail()).isEmpty()) {
             this.emailRepository.deleteSentTo(user.getPendingEmail());
         }
 
