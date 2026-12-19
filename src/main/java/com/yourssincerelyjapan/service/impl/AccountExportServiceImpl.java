@@ -215,7 +215,7 @@ public class AccountExportServiceImpl implements AccountExportService {
     @Override
     public void writeZip(Export export, OutputStream output) throws IOException {
 
-        // Not closed when something fails: closing would finish the zip, and one without all its photos would look whole.
+        // Closed only when all went well: closing would finish the zip, and one without all its photos would look whole.
         final ZipOutputStream zip = new ZipOutputStream(output);
         zip.putNextEntry(new ZipEntry("my-data.json"));
         zip.write(export.json());
@@ -233,7 +233,7 @@ public class AccountExportServiceImpl implements AccountExportService {
                 LOGGER.info("A photo was deleted while its owner downloaded their data");
             }
         }
-        zip.finish();
+        zip.close();
     }
 
     private Map<String, Object> photo(Map<String, Path> photos, String site, ArticlePicture picture) {
