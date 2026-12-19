@@ -41,7 +41,7 @@
         </section>
 
         <th:block th:if="${allCategories.getTotalPages() > 1}">
-            <nav th:replace="~{fragments/pagination-all-categories.html :: pagination-all-categories}"></nav>
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${allCategories}, '/categories/all')}"></nav>
         </th:block>
 
     </main>
