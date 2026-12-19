@@ -400,8 +400,12 @@ class PasswordResetAndSignInFlowTest {
         return Boolean.TRUE.equals(signIn.getRequest().getAttribute(SignInLimitFilter.TOO_MANY_ATTEMPTS));
     }
 
+    private String knownName() {
+        return "known-browser-" + this.owner.getId();
+    }
+
     private Cookie knownBrowser() throws Exception {
-        final Cookie cookie = signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getCookie("known-browser");
+        final Cookie cookie = signIn(this.owner.getEmail(), PASSWORD, false).getResponse().getCookie(knownName());
         assertThat(cookie).isNotNull();
         return cookie;
     }
@@ -452,7 +456,7 @@ class PasswordResetAndSignInFlowTest {
                 .email("other-" + UUID.randomUUID() + "@test.bg").fullName("Other User")
                 .password(this.passwordEncoder.encode(PASSWORD)).enabled(true).createdOn(LocalDateTime.now())
                 .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
-        final Cookie theirs = signIn(other.getEmail(), PASSWORD, false).getResponse().getCookie("known-browser");
+        final Cookie theirs = signIn(other.getEmail(), PASSWORD, false).getResponse().getCookie("known-browser-" + other.getId());
         aStrangerGuessesFiveTimes();
 
         final String[] parts = mine.getValue().split("\\.");
@@ -466,7 +470,7 @@ class PasswordResetAndSignInFlowTest {
                 parts[0] + "." + parts[1] + "x." + parts[2] + "." + parts[3],
                 parts[0] + "." + parts[1] + "." + parts[2] + ".",
                 parts[0] + "...", "made-up", "")) {
-            assertThat(paused(signInWith(new Cookie("known-browser", made), this.owner.getEmail(), PASSWORD)))
+            assertThat(paused(signInWith(new Cookie(knownName(), made), this.owner.getEmail(), PASSWORD)))
                     .as(made).isTrue();
         }
     }
@@ -479,17 +483,32 @@ class PasswordResetAndSignInFlowTest {
         final Cookie after = this.mockMvc.perform(post("/users/password/reset").with(csrf()).param("token", emailedToken())
                         .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
                 .andExpect(redirectedUrl("/users/login?passwordReset=true"))
-                .andReturn().getResponse().getCookie("known-browser");
+                .andReturn().getResponse().getCookie(knownName());
 
         assertThat(paused(signInWith(before, this.owner.getEmail(), NEW_PASSWORD))).isTrue();
         assertThat(signInWith(after, this.owner.getEmail(), NEW_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/");
     }
 
     @Test
+    void changingThePasswordOnMyProfileKeepsThisBrowserKnownAndEndsTheOthers() throws Exception {
+        final Cookie elsewhere = knownBrowser();
+
+        final Cookie here = this.mockMvc.perform(patch("/users/profile/password").param("currentPassword", PASSWORD)
+                        .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD)
+                        .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                .andReturn().getResponse().getCookie(knownName());
+        assertThat(here).isNotNull();
+        aStrangerGuessesFiveTimes();
+
+        assertThat(signInWith(here, this.owner.getEmail(), NEW_PASSWORD).getResponse().getRedirectedUrl()).isEqualTo("/");
+        assertThat(paused(signInWith(elsewhere, this.owner.getEmail(), NEW_PASSWORD))).isTrue();
+    }
+
+    @Test
     void aRefusedNewPasswordDoesNotMakeTheBrowserKnown() throws Exception {
         assertThat(this.mockMvc.perform(post("/users/password/reset").with(csrf()).param("token", emailedToken())
                         .param("password", "weak").param("confirmPassword", "weak"))
-                .andReturn().getResponse().getCookie("known-browser")).isNull();
+                .andReturn().getResponse().getCookie(knownName())).isNull();
     }
 
     @Test

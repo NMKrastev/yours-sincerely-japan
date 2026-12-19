@@ -15,7 +15,9 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,11 +26,13 @@ import java.util.Optional;
  * <p>
  * The cookie only changes which count is used: it never signs anyone in. It is signed with the account's stored
  * password hash, which never leaves the server, so nobody can make one up, and a new password ends the old ones.
+ * Each account has a cookie of its own, so two accounts used in one browser are both safe.
  */
 @Component
 public class KnownBrowsers {
 
-    static final String COOKIE = "known-browser";
+    /** Followed by the member's id. */
+    static final String COOKIE = "known-browser-";
     static final Duration VALIDITY = Duration.ofDays(180);
 
     private final UserRepository userRepository;
@@ -44,7 +48,7 @@ public class KnownBrowsers {
             final String text = user.getId() + "." + SecretTokens.newToken() + "."
                     + Instant.now().plus(VALIDITY).getEpochSecond();
 
-            final Cookie cookie = new Cookie(COOKIE, text + "." + sign(text, user));
+            final Cookie cookie = new Cookie(COOKIE + user.getId(), text + "." + sign(text, user));
             cookie.setPath(request.getContextPath() + "/users");
             cookie.setMaxAge((int) VALIDITY.toSeconds());
             cookie.setHttpOnly(true);
@@ -61,13 +65,16 @@ public class KnownBrowsers {
             return Optional.empty();
         }
 
-        for (Cookie cookie : request.getCookies()) {
-            if (COOKIE.equals(cookie.getName())) {
-                return this.userRepository.findByEmailIgnoreCase(email.trim())
-                        .flatMap(user -> check(cookie.getValue(), user));
-            }
+        final List<Cookie> known = Arrays.stream(request.getCookies())
+                .filter(cookie -> cookie.getName().startsWith(COOKIE)).toList();
+        if (known.isEmpty()) {
+            return Optional.empty();
         }
-        return Optional.empty();
+
+        return this.userRepository.findByEmailIgnoreCase(email.trim())
+                .flatMap(user -> known.stream()
+                        .filter(cookie -> cookie.getName().equals(COOKIE + user.getId())).findFirst()
+                        .flatMap(cookie -> check(cookie.getValue(), user)));
     }
 
     private static Optional<String> check(String value, User user) {
@@ -90,12 +97,12 @@ public class KnownBrowsers {
                 : Optional.empty();
     }
 
-    private static String sign(String text, User user) {
+    static String sign(String text, User user) {
         try {
             final Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(user.getPassword().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(mac.doFinal((COOKIE + ":" + text).getBytes(StandardCharsets.UTF_8)));
+                    .encodeToString(mac.doFinal((COOKIE + text).getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }

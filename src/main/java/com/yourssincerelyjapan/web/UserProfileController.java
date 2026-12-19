@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.security.KnownBrowsers;
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.http.MediaType;
 import com.yourssincerelyjapan.exception.UnreadablePictureException;
@@ -12,6 +13,7 @@ import com.yourssincerelyjapan.service.PasswordChangeService;
 import com.yourssincerelyjapan.service.UserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,14 +31,17 @@ public class UserProfileController {
     private final EmailChangeService emailChangeService;
     private final PasswordChangeService passwordChangeService;
     private final AttemptLimits attemptLimits;
+    private final KnownBrowsers knownBrowsers;
 
     public UserProfileController(UserService userService, EmailChangeService emailChangeService,
-                                 PasswordChangeService passwordChangeService, AttemptLimits attemptLimits) {
+                                 PasswordChangeService passwordChangeService, AttemptLimits attemptLimits,
+                                 KnownBrowsers knownBrowsers) {
 
         this.userService = userService;
         this.emailChangeService = emailChangeService;
         this.passwordChangeService = passwordChangeService;
         this.attemptLimits = attemptLimits;
+        this.knownBrowsers = knownBrowsers;
     }
 
     @GetMapping("/profile")
@@ -179,10 +184,17 @@ public class UserProfileController {
                                        @RequestParam("password") String password,
                                        @RequestParam(name = "confirmPassword", required = false) String confirmPassword,
                                        HttpSession session,
+                                       HttpServletRequest request,
+                                       HttpServletResponse response,
                                        RedirectAttributes redirectAttributes) {
 
         final PasswordChangeStatus status = this.passwordChangeService
                 .changePassword(principal, currentPassword, password, confirmPassword, session.getId());
+
+        if (status == PasswordChangeStatus.CHANGED) {
+            // The new password ended every known browser. This one is the owner's: it keeps its own tries.
+            this.knownBrowsers.remember(this.userService.getUserDtoByEmail(principal).getId(), request, response);
+        }
 
         redirectAttributes.addFlashAttribute("passwordChangeStatus", status.name());
         modelAndView.setViewName("redirect:/users/profile");
