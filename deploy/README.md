@@ -145,6 +145,8 @@ Under **Variables**, add:
 | `SITE_URL` | `https://` plus your hostname |
 | `DEPLOY_ENABLED` | `true` |
 
+Deploys run in the **production** environment. Let it accept only `main`: in **Settings → Environments**, open **production** (or create it), choose **Selected branches and tags**, and add a rule for the branch `main`.
+
 ### 7. First deploy
 
 In GitHub, go to **Actions → Deploy → Run workflow**. On the first start, MySQL creates the database, Flyway creates the tables, and the app creates the admin account from `.env`.
