@@ -57,17 +57,8 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
                     .storedOnDisk(true)
                     .build());
             saved.add(picture);
-            final int versions;
-            try {
-                versions = this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes);
-            } catch (RuntimeException e) {
-                // E.g. the site was too busy for this photo: the database forgets all of them, so must the disk.
-                saved.forEach(stored -> this.pictureFiles.delete(PictureKind.ARTICLE, stored.getId()));
-                throw e;
-            }
-            if (versions == 0) {
-                // The database forgets all of them with the exception; their files have to go too.
-                saved.forEach(stored -> this.pictureFiles.delete(PictureKind.ARTICLE, stored.getId()));
+            // With any exception the database forgets all of them, and PictureFiles deletes their files.
+            if (this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes) == 0) {
                 throw new UnreadablePictureException(image.getOriginalFilename());
             }
         }

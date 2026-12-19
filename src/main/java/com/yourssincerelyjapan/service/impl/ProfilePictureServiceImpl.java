@@ -43,15 +43,8 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
                 .type(image.getContentType())
                 .storedOnDisk(true)
                 .build());
-        final int versions;
-        try {
-            versions = this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes);
-        } catch (RuntimeException e) {
-            this.pictureFiles.delete(PictureKind.PROFILE, picture.getId());
-            throw e;
-        }
-        if (versions == 0) {
-            this.pictureFiles.delete(PictureKind.PROFILE, picture.getId());
+        // With any exception the database forgets the picture, and PictureFiles deletes its files.
+        if (this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes) == 0) {
             throw new UnreadablePictureException(image.getOriginalFilename());
         }
         return picture;

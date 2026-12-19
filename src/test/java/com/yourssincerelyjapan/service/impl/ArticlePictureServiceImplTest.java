@@ -64,28 +64,6 @@ class ArticlePictureServiceImplTest {
         verify(pictureFiles).store(PictureKind.ARTICLE, 42L, new byte[]{1, 2, 3});
     }
 
-    @Test
-    void whenALaterPhotoCantBeHandledTheEarlierOnesLeaveNoFilesBehind() throws IOException {
-
-        final java.util.concurrent.atomic.AtomicLong ids = new java.util.concurrent.atomic.AtomicLong(100);
-        when(articlePictureRepository.save(any(ArticlePicture.class))).thenAnswer(invocation -> {
-            ArticlePicture picture = invocation.getArgument(0);
-            org.springframework.test.util.ReflectionTestUtils.setField(picture, "id", ids.incrementAndGet());
-            return picture;
-        });
-        // Photos 101 and 102 are stored; photo 103 waits too long for its turn.
-        when(pictureFiles.store(eq(PictureKind.ARTICLE), eq(103L), any()))
-                .thenThrow(new com.yourssincerelyjapan.exception.PicturesBusyException());
-
-        final List<MultipartFile> photos = List.of(photo("a.jpg"), photo("b.jpg"), photo("c.jpg"));
-        assertThrows(com.yourssincerelyjapan.exception.PicturesBusyException.class,
-                () -> articlePictureService.saveArticlePictures(photos));
-
-        verify(pictureFiles).delete(PictureKind.ARTICLE, 101L);
-        verify(pictureFiles).delete(PictureKind.ARTICLE, 102L);
-        verify(pictureFiles).delete(PictureKind.ARTICLE, 103L);
-    }
-
     private static MultipartFile photo(String name) throws IOException {
         MultipartFile photo = mock(MultipartFile.class);
         when(photo.getBytes()).thenReturn(new byte[]{1, 2, 3});

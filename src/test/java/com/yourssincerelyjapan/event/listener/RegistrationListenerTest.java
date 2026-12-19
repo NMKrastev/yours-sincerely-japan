@@ -7,11 +7,14 @@ import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.UserAccountConfirmationService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class RegistrationListenerTest {
 
@@ -26,7 +29,15 @@ class RegistrationListenerTest {
         user.setFullName("John Doe");
         user.setEmail("john.doe@example.com");
 
-        this.registrationListener.onApplicationEvent(new OnRegistrationCompleteEvent(user));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            this.registrationListener.onApplicationEvent(new OnRegistrationCompleteEvent(user));
+            // Not before the account is really saved.
+            verifyNoInteractions(this.emailService);
+            TransactionSynchronizationUtils.triggerAfterCommit();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
 
         final ArgumentCaptor<UserAccountConfirmation> saved = ArgumentCaptor.forClass(UserAccountConfirmation.class);
         verify(this.confirmationService).saveVerificationToken(saved.capture());
