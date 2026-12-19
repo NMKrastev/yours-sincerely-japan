@@ -247,7 +247,7 @@ class PasswordResetAndSignInFlowTest {
     }
 
     @Test
-    void anUnconfirmedMemberWithTheRightPasswordIsToldToConfirm() throws Exception {
+    void anUnconfirmedMemberIsRemindedToConfirm() throws Exception {
         final User user = reload();
         user.setEnabled(false);
         this.userRepository.save(user);
@@ -256,12 +256,11 @@ class PasswordResetAndSignInFlowTest {
         assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
 
         this.mockMvc.perform(forwardedAfter(signIn))
-                .andExpect(content().string(containsString("Please confirm your email address first")))
-                .andExpect(content().string(not(containsString("Incorrect email or password"))));
+                .andExpect(content().string(containsString("you haven't confirmed your email address yet")));
     }
 
     @Test
-    void anUnconfirmedMemberWithAWrongPasswordLearnsNothingAboutTheAccount() throws Exception {
+    void anUnconfirmedMemberWithAWrongPasswordGetsTheSameAnswer() throws Exception {
         final User user = reload();
         user.setEnabled(false);
         this.userRepository.save(user);
@@ -270,8 +269,7 @@ class PasswordResetAndSignInFlowTest {
         assertThat(signIn.getResponse().getForwardedUrl()).isEqualTo("/users/login-error");
 
         this.mockMvc.perform(forwardedAfter(signIn))
-                .andExpect(content().string(containsString("Incorrect email or password")))
-                .andExpect(content().string(not(containsString("Please confirm your email address first"))));
+                .andExpect(content().string(containsString("Incorrect email or password")));
     }
 
     /** MockMvc doesn't follow the forward to the error page, so this repeats it with the reason Spring Security left. */

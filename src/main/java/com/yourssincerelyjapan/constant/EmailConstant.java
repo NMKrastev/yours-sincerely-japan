@@ -42,7 +42,7 @@ public enum EmailConstant {
     public static final String SUBJECT_EMAIL_CHANGE_REQUESTED = "Someone asked to change your email address";
     public static final String PREHEADER_EMAIL_CHANGE_REQUESTED = "If it wasn't you, change your password now.";
     public static final String TEXT_EMAIL_CHANGE_REQUESTED = "Someone signed in to your %s account asked to change "
-            + "its email address to %s. The change happens only once the link sent there is opened.";
+            + "its email address to %s. The change happens only once it is confirmed from that address.";
     public static final String TEXT_EMAIL_CHANGE_REQUESTED_NOT_YOU = "If it was you, there is nothing to do here. "
             + "If it wasn't, change your password now: that cancels the change and signs everyone else out.";
     public static final String BUTTON_CHANGE_PASSWORD = "Change my password";

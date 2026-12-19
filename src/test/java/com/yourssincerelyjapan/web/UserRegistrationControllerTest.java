@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.mockito.Mockito.times;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +41,7 @@ class UserRegistrationControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
+    @Autowired private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     @Autowired private com.yourssincerelyjapan.repository.ProfilePictureRepository pictures;
 
     @MockitoBean private ReCaptchaService reCaptchaService;
@@ -106,6 +109,44 @@ class UserRegistrationControllerTest {
         verify(this.emailService, times(1)).sendHtmlVerificationEmail(anyString(), anyString(), anyString());
         // At most three a day, so nobody can fill an inbox with them.
         verify(this.emailService, times(3)).sendAccountExistsNotice("Yuki", email);
+    }
+
+    /** Signs in and returns the page they see, without the parts that differ every time. */
+    private String signInPage(String email, String ip) throws Exception {
+        final org.springframework.test.web.servlet.MvcResult signIn = this.mockMvc.perform(post("/users/login")
+                .param("email", email).param("password", PASSWORD).with(csrf())
+                .with(request -> {
+                    request.setRemoteAddr(ip);
+                    return request;
+                })).andExpect(forwardedUrl("/users/login-error")).andReturn();
+        // MockMvc doesn't follow the forward, so this repeats it with what the sign-in left for the page.
+        final var page = post("/users/login-error").param("email", "same").with(csrf());
+        for (String name : new String[]{org.springframework.security.web.WebAttributes.AUTHENTICATION_EXCEPTION,
+                com.yourssincerelyjapan.security.SignInLimitFilter.TOO_MANY_ATTEMPTS}) {
+            final Object value = signIn.getRequest().getAttribute(name);
+            if (value != null) {
+                page.requestAttr(name, value);
+            }
+        }
+        return this.mockMvc.perform(page).andReturn().getResponse().getContentAsString()
+                .replaceAll("(name=\"_csrf\"[^>]*value|name=\"_csrf\"[^>]*content)=\"[^\"]*\"", "");
+    }
+
+    @Test
+    void signingInAfterSigningUpDoesNotTellWhetherTheAddressHadAnAccount() throws Exception {
+        final String taken = newEmail();
+        this.userRepository.save(User.builder().email(taken).fullName("Yuki").password(this.passwordEncoder.encode("Other123!"))
+                .enabled(true).createdOn(java.time.LocalDateTime.now()).build());
+        final String free = newEmail();
+        signUp("Stranger", taken, true).andExpect(redirectedUrl("/users/login?isRegistered=true"));
+        signUp("Stranger", free, true).andExpect(redirectedUrl("/users/login?isRegistered=true"));
+
+        // The sixth time there is a pause: at the same try for both.
+        for (int i = 1; i <= 6; i++) {
+            final String page = signInPage(taken, "10.89.1.1");
+            assertThat(signInPage(free, "10.89.1.2")).isEqualTo(page);
+            assertThat(page).contains(i < 6 ? "Incorrect email or password" : "Too many sign-in attempts");
+        }
     }
 
     @Test

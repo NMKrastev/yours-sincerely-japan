@@ -206,8 +206,8 @@ public class SecurityConfiguration {
     }
 
     /**
-     * Checks the password before saying that an email address isn't confirmed or that a member is blocked
-     * (Spring's default says so first), so nobody can find out which addresses have such accounts by trying them.
+     * Checks the password before refusing an account that isn't confirmed or is blocked (Spring's default does that
+     * first), so nobody can find out which addresses have such accounts by trying them.
      */
     @Bean
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
