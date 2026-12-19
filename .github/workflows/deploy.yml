@@ -97,7 +97,9 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
-          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh deploy/offsite.sh deploy/check.sh deploy/update.sh deploy/update-services.sh deploy/swap.sh "$TARGET:yours-sincerely-japan/"
+          # Next to the ones in use: update.sh checks them before it puts them in place.
+          ssh -i ~/.ssh/deploy_key "$TARGET" 'mkdir -p yours-sincerely-japan/.new && rm -f yours-sincerely-japan/.new/*'
+          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh deploy/offsite.sh deploy/check.sh deploy/update.sh deploy/update-services.sh deploy/swap.sh "$TARGET:yours-sincerely-japan/.new/"
 
       - name: Start the new version
         env:
@@ -114,7 +116,6 @@ jobs:
           server bash -s <<'SCRIPT'
           set -euo pipefail
           cd ~/yours-sincerely-japan
-          chmod 700 backup.sh offsite.sh check.sh update.sh update-services.sh swap.sh
           mkdir -p ~/backups && chmod 700 ~/backups
           { crontab -l 2>/dev/null || true; } | { grep -v -e 'backup-db.sh' -e 'yours-sincerely-japan/backup.sh' -e 'yours-sincerely-japan/check.sh' -e 'yours-sincerely-japan/update-services.sh' || true; } > /tmp/ysj-cron
           echo '0 3 * * * $HOME/yours-sincerely-japan/backup.sh >> $HOME/backups/backup.log 2>&1' >> /tmp/ysj-cron
@@ -128,7 +129,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | server "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
           # Goes back to the version before if the new one doesn't work, and then fails, so GitHub sends an email.
           result=0
-          server "IMAGE='$IMAGE' yours-sincerely-japan/update.sh '$TAG'" || result=$?
+          server "IMAGE='$IMAGE' bash yours-sincerely-japan/.new/update.sh '$TAG'" || result=$?
           server "docker logout ghcr.io"
           [ "$result" = 0 ] || exit "$result"
 

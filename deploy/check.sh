@@ -160,8 +160,17 @@ check_reboot() {
 # The monthly update of MySQL and Caddy. Before the first one there is nothing to report.
 check_services() {
   local days
+  local service container
+  for service in db caddy; do
+    container=$(docker compose ps -q "$service" 2> /dev/null)
+    [ -n "$container" ] || continue
+    if [ "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container")" \
+        != "$(docker compose config --hash "$service" 2> /dev/null | cut -d' ' -f2)" ]; then
+      problems+=("Changed settings of $service in docker-compose.yml wait. At a quiet time, run ./update-services.sh settings")
+    fi
+  done
   if [ -f "$BACKUPS/services-failed" ]; then
-    problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed"). To try again: ./update-services.sh")
+    problems+=("MySQL and Caddy: $(cut -d' ' -f2- "$BACKUPS/services-failed")")
   fi
   # Nothing is broken, so a few days of this are enough. The update tries again by itself next month.
   if [ -f "$BACKUPS/services-rolled-back" ]; then

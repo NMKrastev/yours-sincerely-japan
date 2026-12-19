@@ -3,10 +3,17 @@
 #
 #   ./update.sh <version>     a commit SHA of main, as in https://github.com/NMKrastev/yours-sincerely-japan/commits
 #
+# The deploy first copies the newest server files (this script, docker-compose.yml, Caddyfile and the others) to the
+# folder .new and runs the script from there. They are checked, then put in place, and the ones before come back too
+# if the new version doesn't work. Changed settings of MySQL or Caddy in docker-compose.yml wait for
+# "./update-services.sh settings", so a deploy never restarts the database.
+#
 # It can't undo what the new version already changed in the database, so it saves the database first: see
 # "Going back after a bad update" in README.md.
 set -euo pipefail
 cd "$(dirname "$0")"
+new_files=""
+if [ "$(basename "$PWD")" = .new ]; then new_files="$PWD"; cd ..; fi
 
 IMAGE="${IMAGE:-ghcr.io/nmkrastev/yours-sincerely-japan}"
 # Normally it takes about half a minute until the app answers and reaches the database.
@@ -19,10 +26,73 @@ KEEP_BEFORE_UPDATE=5
 
 new="${1:?Which version? ./update.sh <commit SHA>}"
 
-# Starts the version and waits until the app is healthy. The database and Caddy stay as they are.
+# Starts the version and waits until the app is healthy. The database and Caddy are only started if they don't run.
 start() {
   sed -i "s/^APP_TAG=.*/APP_TAG=$1/" .env
-  docker compose up -d --remove-orphans --wait --wait-timeout "$MAX_WAIT_SECONDS" < /dev/null
+  up --no-recreate db && up app && up --no-recreate caddy
+}
+up() { docker compose up -d --no-deps --wait --wait-timeout "$MAX_WAIT_SECONDS" "$@" < /dev/null; }
+
+running() { [ -f docker-compose.yml ] && [ -n "$(docker compose ps -q --status running "$1")" ]; }
+
+# Whether MySQL or Caddy runs with other settings than the ones in docker-compose.yml.
+settings_wait() {
+  local service container
+  for service in db caddy; do
+    container=$(docker compose ps -q "$service")
+    [ -n "$container" ] || continue
+    [ "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container")" \
+      = "$(docker compose config --hash "$service" | cut -d' ' -f2)" ] || return 0
+  done
+  return 1
+}
+
+# Stops the update, with nothing changed, if there is a mistake in the new docker-compose.yml or Caddyfile.
+check_new_files() {
+  docker compose --project-directory . -f "$new_files/docker-compose.yml" config --quiet
+  if running caddy; then
+    docker compose exec -T caddy caddy validate --adapter caddyfile --config - < "$new_files/Caddyfile" > /dev/null
+  fi
+}
+
+# put_in_place <folder>: the server files from there become the ones in use.
+put_in_place() {
+  local file name
+  for file in "$1"/*; do
+    [ -f "$file" ] || continue   # on a new server there are no files before
+    name=$(basename "$file")
+    case "$name" in
+      # A script that is running right now must not change under its feet: the new one gets the name instead.
+      *.sh) cp "$file" "$name.part" && chmod 700 "$name.part" && mv "$name.part" "$name" ;;
+      # Caddy sees the file itself, not its name, so it has to stay the same file.
+      *) cat "$file" > "$name" ;;
+    esac || return 1
+  done
+}
+
+# Caddy reads its file only when told to, and keeps its settings if there is a mistake in it.
+reload_caddy() {
+  if running caddy; then
+    docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
+  fi
+}
+
+# The files before the update, to go back to.
+keep_old_files() {
+  local file
+  rm -rf .previous && mkdir .previous
+  # The settings that MySQL and Caddy run with, for update-services.sh to go back to.
+  if [ -f docker-compose.yml ] && ! settings_wait; then cp docker-compose.yml .services.yml; fi
+  for file in "$new_files"/*; do
+    if [ -f "$(basename "$file")" ]; then cp -p "$(basename "$file")" .previous/; fi
+  done
+}
+
+old_files_back() {
+  [ -n "$new_files" ] || return 0
+  if ! put_in_place .previous || ! reload_caddy; then
+    echo "The server files before the update couldn't be put back. They are in ~/yours-sincerely-japan/.previous" >&2
+  fi
 }
 
 # A copy of the database as it is just before the new version starts, which may change it. Without it the only way
@@ -48,24 +118,32 @@ save_database() {
 }
 
 # What runs now, whatever .env says.
-container=$(docker compose ps -q app)
 before=""
+container=""
+# On a new server there is no docker-compose.yml yet.
+if [ -f docker-compose.yml ]; then container=$(docker compose ps -q app); fi
 if [ -n "$container" ]; then
   before=$(docker inspect -f '{{.Config.Image}}' "$container")
   before="${before##*:}"
 fi
 
 # Nothing has changed yet if one of these fails: the site keeps running.
-APP_TAG="$new" docker compose pull app < /dev/null
-# Caddy reads its file only when told to, and keeps its settings if there is a mistake in it.
-if [ -n "$(docker compose ps -q --status running caddy)" ]; then
-  docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
-fi
+if [ -n "$new_files" ]; then check_new_files; fi
+APP_TAG="$new" docker compose --project-directory . -f "${new_files:-.}/docker-compose.yml" pull app < /dev/null
 # Not on the very first start, when there is no database yet.
-if [ -n "$(docker compose ps -q --status running db)" ]; then
+if running db; then
   save_database
 else
   echo "The database isn't running, so no copy of it was made."
+fi
+
+if [ -n "$new_files" ]; then
+  keep_old_files
+  if ! put_in_place "$new_files" || ! reload_caddy; then
+    echo "The new server files couldn't be put in place, so the update stopped. The site keeps running." >&2
+    old_files_back
+    exit 1
+  fi
 fi
 
 if ! start "$new"; then
@@ -74,6 +152,7 @@ if ! start "$new"; then
   (umask 077; docker compose logs --no-color --tail 500 app > "$FAILED_LOG" 2>&1 < /dev/null) || true
   echo "Version $new doesn't work. Its log is in $FAILED_LOG on the server." >&2
 
+  old_files_back
   if [ -z "$before" ] || [ "$before" = "$new" ]; then
     echo "There is no version before it to go back to." >&2
   elif start "$before"; then
@@ -85,6 +164,7 @@ if ! start "$new"; then
   exit 1
 fi
 echo "The site runs version $new."
+if settings_wait; then echo "MySQL or Caddy has changed settings that wait. At a quiet time, run on the server: ./update-services.sh settings"; fi
 rm -f "$FAILED_LOG"
 
 # Keep this version and the one before, to go back quickly; every version also stays on GitHub.
