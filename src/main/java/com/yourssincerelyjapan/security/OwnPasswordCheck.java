@@ -23,16 +23,16 @@ public class OwnPasswordCheck {
 
     public Result check(User user, String password) {
 
-        if (this.attemptLimits.isOwnPasswordBlocked(user.getId())) {
+        // Counted before the check, so many tries sent at the same moment can't all get in.
+        if (!this.attemptLimits.tryOwnPassword(user.getId())) {
             return Result.TOO_MANY;
         }
 
         if (password == null || !this.passwordEncoder.matches(password, user.getPassword())) {
-            this.attemptLimits.recordWrongOwnPassword(user.getId());
             return Result.WRONG;
         }
 
-        this.attemptLimits.recordRightOwnPassword(user.getId());
+        this.attemptLimits.ownPasswordWasRight(user.getId());
         return Result.RIGHT;
     }
 }
