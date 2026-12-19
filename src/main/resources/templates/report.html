@@ -28,7 +28,7 @@
                 <a th:href="@{/contacts}">write to us</a>.
             </p>
 
-            <form th:action="@{/report/{type}/{id}(type=${type},id=${item.id()})}" th:method="POST" th:object="${report}">
+            <form th:action="@{/report/{type}/{id}(type=${type},id=${item.id()})}" th:method="POST" th:object="${report}" data-send-once>
                 <fieldset class="mb-4" aria-describedby="reason-error">
                     <legend class="form-label">What is wrong?</legend>
                     <div class="form-check" th:each="reason : ${T(com.yourssincerelyjapan.model.enums.ReportReason).values()}">
@@ -55,5 +55,8 @@
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
+
+<script th:src="@{/js/sendOnce.js}"></script>
+
 </body>
 </html>
