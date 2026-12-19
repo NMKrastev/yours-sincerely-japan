@@ -14,6 +14,8 @@ import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +33,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
@@ -68,6 +72,8 @@ public class UserServiceImpl implements UserService {
             // address, whoever signs up with the old one later is an ordinary member.
             if (existingAdmin.get().isEnabled() && this.isAdminOrNobodyIs(existingAdmin.get())) {
                 this.grantMissingRoles(existingAdmin.get(), roles);
+            } else {
+                LOGGER.warn("The account with ADMIN_EMAIL was not made an admin: it isn't confirmed, or the site has another admin");
             }
             return;
         }
