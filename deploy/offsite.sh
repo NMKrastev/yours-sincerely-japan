@@ -20,7 +20,7 @@ STAGING="$BACKUPS/offsite"
 DOCKER_ARGS=()
 
 restic() {
-  timeout "${RESTIC_TIMEOUT:-3600}" docker run --rm --init --memory 768m --hostname yours-sincerely-japan --env-file "$CONFIG" \
+  timeout -k 60 "${RESTIC_TIMEOUT:-3600}" docker run --rm --init --memory 768m --hostname yours-sincerely-japan --env-file "$CONFIG" \
     -v yours-sincerely-japan-restic-cache:/root/.cache/restic ${DOCKER_ARGS[@]+"${DOCKER_ARGS[@]}"} "$IMAGE" "$@"
 }
 

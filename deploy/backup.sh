@@ -19,7 +19,8 @@ if [ -z "${BACKUP_LOCKED:-}" ]; then
   export BACKUP_LOCKED=yes   # for offsite.sh below
 fi
 
-docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
+# With a time limit, because a dump that hangs would keep the next backups waiting too.
+timeout -k 60 1800 docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines yours_sincerely_japan' \
   | gzip > ~/backups/yours-sincerely-japan-$day.sql.gz.part
 mv ~/backups/yours-sincerely-japan-$day.sql.gz.part ~/backups/yours-sincerely-japan-$day.sql.gz
 
