@@ -16,6 +16,8 @@ import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,6 +35,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
@@ -70,9 +74,14 @@ public class UserServiceImpl implements UserService {
                 this.userRepository.findByEmailIgnoreCase(this.adminConfiguration.getEmail());
 
         if (existingAdmin.isPresent()) {
-            // The configured admin must always have every role. An admin created before
-            // the roles existed (e.g. data.sql not run yet) would otherwise get 403 everywhere.
-            this.grantMissingRoles(existingAdmin.get(), roles);
+            // An admin created before the roles existed (e.g. data.sql not run yet) would otherwise get 403 everywhere.
+            // But once the site has an admin, ADMIN_EMAIL alone makes nobody else one: if the admin moves to another
+            // address, whoever signs up with the old one later is an ordinary member.
+            if (existingAdmin.get().isEnabled() && this.isAdminOrNobodyIs(existingAdmin.get())) {
+                this.grantMissingRoles(existingAdmin.get(), roles);
+            } else {
+                LOGGER.warn("The account with ADMIN_EMAIL was not made an admin: it isn't confirmed, or the site has another admin");
+            }
             return;
         }
 
@@ -90,6 +99,14 @@ public class UserServiceImpl implements UserService {
 
             this.userRepository.save(admin);
         }
+    }
+
+    private boolean isAdminOrNobodyIs(User user) {
+
+        final boolean isAdmin = user.getRoles() != null
+                && user.getRoles().stream().anyMatch(role -> role.getName() == UserRoleEnum.ADMIN);
+
+        return isAdmin || !this.userRepository.existsByRolesName(UserRoleEnum.ADMIN);
     }
 
     private void grantMissingRoles(User user, List<UserRole> roles) {
