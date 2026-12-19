@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.CHOOSE_ROLE;
 
@@ -64,11 +65,18 @@ public class AdminController {
     }
 
     @PatchMapping("/edit/{id}")
-    public ModelAndView editUser(@Valid UserDTO userDTO,
+    public ModelAndView editUser(@PathVariable("id") Long id,
+                                 @Valid UserDTO userDTO,
                                  BindingResult bindingResult,
                                  @RequestParam(name = "selectedRoles", defaultValue = "") List<Long> selectedRoles) {
 
-        if (selectedRoles.isEmpty()) {
+        // The address says which user it is, whatever the form says.
+        userDTO.setId(id);
+
+        final List<UserRoleDTO> chosenRoles = this.userRoleService.getAllRoles().stream()
+                .filter(role -> selectedRoles.contains(role.getId())).toList();
+
+        if (chosenRoles.isEmpty() || chosenRoles.size() != Set.copyOf(selectedRoles).size()) {
             bindingResult.rejectValue("roles", "empty", CHOOSE_ROLE);
         }
 
@@ -81,8 +89,7 @@ public class AdminController {
         }
 
         // The form again, with what they wrote and the roles they chose still in it.
-        return new ModelAndView("edit-user", "userRoles", this.userRoleService.rolesListToRolesMap(this.userRoleService.getAllRoles().stream()
-                .filter(role -> selectedRoles.contains(role.getId())).toList()));
+        return new ModelAndView("edit-user", "userRoles", this.userRoleService.rolesListToRolesMap(chosenRoles));
     }
 
     @DeleteMapping("/delete/{id}")

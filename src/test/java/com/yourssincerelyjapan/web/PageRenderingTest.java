@@ -599,6 +599,33 @@ class PageRenderingTest {
     }
 
     @Test
+    void aRoleThatDoesNotExistIsRefusedAsARole() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+
+        editAuthor("New name", this.author.getEmail(), userRole, 999L).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Choose a role!")))
+                .andExpect(content().string(not(containsString("Another account uses this email."))));
+    }
+
+    @Test
+    void theAddressSaysWhichUserIsEdited() throws Exception {
+        final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
+        final User other = this.userRepository.save(User.builder().email("other-" + UUID.randomUUID() + "@test.bg")
+                .fullName("Other").password("x").enabled(true).createdOn(LocalDateTime.now())
+                .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
+
+        this.mockMvc.perform(post("/admin/users/edit/" + this.author.getId()).param("_method", "PATCH")
+                        .param("id", other.getId().toString()).param("fullName", "New name")
+                        .param("email", this.author.getEmail()).param("enabled", "true")
+                        .param("selectedRoles", userRole.toString())
+                        .with(user(ADMIN_EMAIL).roles("ADMIN", "USER")).with(csrf()))
+                .andExpect(redirectedUrl("/admin/users/all"));
+
+        assertEquals("Other", this.userRepository.findById(other.getId()).orElseThrow().getFullName());
+        assertEquals("New name", this.userRepository.findById(this.author.getId()).orElseThrow().getFullName());
+    }
+
+    @Test
     void spacesAroundAnEditedEmailAreDropped() throws Exception {
         final Long userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).get(0).getId();
         final String email = "edited-" + UUID.randomUUID() + "@test.bg";
