@@ -14,7 +14,6 @@ public enum AppConstants {
     public static final String MEMBER_WITH_ID_NOT_FOUND = "Member with id %d not found!";
     public static final String DREAM_WITH_ID_NOT_FOUND = "Dream with id %d not found!";
     public static final String CATEGORIES_CANNOT_BE_NULL_EMPTY = "Categories cannot be empty or null!";
-    public static final String DATABASE_INITIALIZATION_COMPLETED = "Database initialization complete!!!";
     public static final String ADMIN_CANNOT_BE_BLOCKED = "An admin cannot be blocked!";
     public static final String ARTICLE_EDIT_NOT_ALLOWED = "Only the author or an admin can edit this article!";
     public static final String ARTICLE_DELETE_NOT_ALLOWED = "Only the author or an admin can delete this article!";

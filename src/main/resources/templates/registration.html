@@ -118,10 +118,6 @@
                     to reach you about your account. <a th:href="@{/privacy-policy}">Privacy policy</a></p>
 
                 <div class="button-holder">
-                    <!--<button type="submit"
-                            class="btn btn-lg btn-primary mt-3">
-                        Sign up
-                    </button>-->
                     <button class="g-recaptcha btn btn-lg btn-primary mt-3"
                             th:attr="data-sitekey=${reCaptchaSiteKey}"
                             data-callback ='validateRegistrationForm'
@@ -143,33 +139,7 @@
 
 <script th:src="@{/js/enterSendsForm.js}"></script>
 
-<!-- SO reCAPTCHA -->
-
 <script src="https://www.google.com/recaptcha/api.js"></script>
-
-<!-- EO reCAPTCHA -->
-
-<!--<script>
-    // Example starter JavaScript for disabling form submissions if there are invalid fields
-    (() => {
-        'use strict'
-
-        // Fetch all the forms we want to apply custom Bootstrap validation styles to
-        const forms = registrationForm.querySelectorAll('.needs-validation')
-
-        // Loop over them and prevent submission
-        Array.from(forms).forEach(form => {
-            form.addEventListener('submit', event => {
-                if (!form.checkValidity()) {
-                    event.preventDefault()
-                    event.stopPropagation()
-                }
-
-                form.classList.add('was-validated')
-            }, false)
-        })
-    })()
-</script>-->
 
 </body>
 </html>

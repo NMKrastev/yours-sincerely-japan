@@ -54,17 +54,13 @@ public class NewsDataServiceImpl implements NewsDataService {
                             .append(API_KEY)
                             .append(WORDS_IN_TITLE_PARAM)
                             .append(EXCLUDE_CATEGORY_PARAM)
-                            .append(LANGUAGE_PARAM)
-                            /*.append(IMAGE_PARAM)*/
-                            /*.append(TIMEFRAME_IN_HOURS_PARAM)*/;
+                            .append(LANGUAGE_PARAM);
 
             final Map<String, String> requestParams = Map.of(
                     "apikey", this.newsDataConfiguration.getApikey(),
                     "words", String.join(" OR ", this.newsDataConfiguration.getWords()),
                     "excludeCategories", this.newsDataConfiguration.getExcludeCategories(),
                     "language", this.newsDataConfiguration.getLanguage()
-                    /*"image", this.newsDataConfiguration.getImage(),*/
-                    /*"timeframe", this.newsDataConfiguration.getTimeframe()*/
             );
 
             final FetchNewsDataWrapperDTO newsDataWrapperDTO = this.restClient

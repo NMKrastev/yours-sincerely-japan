@@ -23,6 +23,4 @@ public interface UserMapper {
     UserDTO userToUserDto(User user);
 
     GetUserDTO userToGetUserDto(User user);
-
-    //User userDtoToUserEntity(UserDTO userDTO);
 }

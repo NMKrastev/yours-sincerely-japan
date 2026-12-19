@@ -23,8 +23,6 @@ public class NewsDataConfiguration {
     private List<String> words = List.of();
     private String excludeCategories;
     private String language;
-    private String image;
-    private String timeframe;
     private boolean enabled;
     /** News older than this many days (by publication date) is not saved, and is deleted after each fetch. */
     private int keepDays = 30;

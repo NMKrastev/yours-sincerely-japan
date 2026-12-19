@@ -47,7 +47,6 @@ public class UserProfileController {
     @GetMapping("/profile")
     public ModelAndView getUserProfile(ModelAndView modelAndView,
                                        @AuthenticationPrincipal UserDetails principal,
-                                       /*@SessionAttribute(name = "username") String username,*/
                                        @SessionAttribute(name = "badNameData", required = false) boolean badNameData,
                                        @SessionAttribute(name = "badProfilePictureData", required = false) boolean badProfilePictureData,
                                        @SessionAttribute(name = "badProfilePictureDelete", required = false) boolean badProfilePictureDelete,
