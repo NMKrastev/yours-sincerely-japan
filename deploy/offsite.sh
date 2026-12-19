@@ -20,7 +20,7 @@ STAGING="$BACKUPS/offsite"
 DOCKER_ARGS=()
 
 restic() {
-  timeout "${RESTIC_TIMEOUT:-3600}" docker run --rm --init --memory 768m --hostname yours-sincerely-japan --env-file "$CONFIG" \
+  timeout -k 60 "${RESTIC_TIMEOUT:-3600}" docker run --rm --init --memory 768m --hostname yours-sincerely-japan --env-file "$CONFIG" \
     -v yours-sincerely-japan-restic-cache:/root/.cache/restic ${DOCKER_ARGS[@]+"${DOCKER_ARGS[@]}"} "$IMAGE" "$@"
 }
 
@@ -88,8 +88,20 @@ setup() {
   backup
 }
 
+# One backup at a time (backup.sh may already hold the lock).
+lock() {
+  [ -z "${BACKUP_LOCKED:-}" ] || return 0
+  mkdir -p "$BACKUPS"
+  exec 9> "$BACKUPS/.lock"
+  if ! flock -w "${BACKUP_WAIT_SECONDS:-7200}" 9; then
+    echo "$(date -Is) Another backup is still running, so this one didn't start" >&2
+    exit 1
+  fi
+}
+
 backup() {
   need_config
+  lock
   local newest
   newest=$(ls -t "$BACKUPS"/yours-sincerely-japan-*.sql.gz 2>/dev/null | head -1 || true)
   if [ -z "$newest" ]; then echo "No database backup in $BACKUPS; run ./backup.sh first" >&2; exit 1; fi
