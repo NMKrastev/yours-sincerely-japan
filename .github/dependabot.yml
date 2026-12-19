@@ -1,0 +1,11 @@
+# The workflows use GitHub actions by their exact version (a commit, not a tag somebody could move).
+# Once a month Dependabot opens one pull request with the newer versions, if there are any. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
