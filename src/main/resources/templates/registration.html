@@ -104,7 +104,9 @@
                         <label for="formFile">Profile picture (optional)</label>
                     </div>
                     <div class="mb-3">
-                        <input class="form-control" type="file" id="formFile" name="profilePicture" accept="image/png, image/jpeg">
+                        <input class="form-control" type="file" id="formFile" name="profilePicture" accept="image/png,image/jpeg,image/webp"
+                               aria-describedby="photo-error">
+                        <p class="field-error" id="photo-error" role="alert"></p>
                         <p class="field-error" role="alert" th:if="${pictureProblem}" th:text="${pictureProblem}"></p>
                     </div>
                 </div>
@@ -144,6 +146,9 @@
 <script th:src="@{/js/formErrors.js}"></script>
 
 <script th:src="@{/js/enterSendsForm.js}"></script>
+
+<script th:src="@{/js/smallerPhoto.js}"></script>
+<script th:src="@{/js/profilePhoto.js}"></script>
 
 <script src="https://www.google.com/recaptcha/api.js"></script>
 
