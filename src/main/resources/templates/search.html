@@ -36,7 +36,9 @@
                 <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${stories}, ${'/search?q=' + #uris.escapeQueryParam(searched)})}"></nav>
             </th:block>
 
-            <div class="empty-state" th:if="${!searched.isEmpty() and stories.getTotalElements() == 0}">
+            <p class="search-hint" th:if="${busy}">Many people are searching right now. Please try again in a moment.</p>
+
+            <div class="empty-state" th:if="${!busy and !searched.isEmpty() and stories.getTotalElements() == 0}">
                 <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
                 <h2 class="empty-state-title" th:text="|Nothing found for “${searched}”|"></h2>
                 <p class="empty-state-text">Try fewer words, or another spelling.</p>
