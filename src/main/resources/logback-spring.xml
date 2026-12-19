@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring Boot's usual log on the console. The only difference: no email address is ever written in full. -->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <conversionRule conversionWord="m" class="com.yourssincerelyjapan.logging.MaskedMessageConverter"/>
+    <conversionRule conversionWord="wEx" class="com.yourssincerelyjapan.logging.MaskedErrorConverter"/>
+
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
