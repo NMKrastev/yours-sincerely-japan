@@ -66,6 +66,8 @@ public class SecurityConfiguration {
                 .addFilterBefore(new SignInLimitFilter(attemptLimits, accountEmails, knownBrowsers, paths,
                                 "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
+                // A sign-in always ends on the home page, so the page that asked for it isn't kept in the session.
+                .requestCache(cache -> cache.disable())
                 // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
                 .headers(headers -> headers
                         .contentSecurityPolicy(policy -> policy.policyDirectives(BrowserRules.CONTENT_SECURITY_POLICY))
