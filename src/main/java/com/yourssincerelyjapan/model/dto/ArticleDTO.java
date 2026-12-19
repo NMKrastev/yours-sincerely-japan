@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.validation.FewTags;
 import jakarta.validation.constraints.NotBlank;
@@ -43,5 +44,18 @@ public class ArticleDTO {
     /** As the writer types them, see Tags. */
     @FewTags(message = ARTICLE_TAGS)
     private String tags;
+
+    public void setTitle(String title) {
+        this.title = FormText.cut(title, 50);
+    }
+
+    /** At most 50,000 characters, where a line break arrives as two (see ArticleController). */
+    public void setContent(String content) {
+        this.content = FormText.cut(content, 100_000);
+    }
+
+    public void setTags(String tags) {
+        this.tags = FormText.cut(tags, 1000);
+    }
 
 }

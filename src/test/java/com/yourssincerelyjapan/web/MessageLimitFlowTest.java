@@ -149,6 +149,29 @@ class MessageLimitFlowTest {
         verify(this.emailService, times(0)).sendSimpleEmail(any());
     }
 
+    /** Many huge answers at once, left unread, could fill the memory. */
+    @Test
+    void aHugeRefusedTextIsNotSentBackWhole() throws Exception {
+        final String huge = "\"".repeat(900_000);
+
+        for (String path : new String[]{"/contacts", "/report/story/" + this.story.getId()}) {
+            final String page = this.mockMvc.perform(post(path).param("fullName", huge).param("email", huge)
+                            .param("contactContent", huge).param("reason", "SPAM").param("note", huge).with(csrf()))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(page).contains("&quot;&quot;").hasSizeLessThan(100_000);
+        }
+    }
+
+    @Test
+    void lineBreaksInAContactMessageCountOnce() throws Exception {
+        this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
+                        .param("contactContent", "line\r\n".repeat(1000)).with(csrf()).with(request -> {
+                            request.setRemoteAddr("203.0.113.77");
+                            return request;
+                        }))
+                .andExpect(redirectedUrl("/contacts?emailSent=true"));
+    }
+
     private ResultActions contact(String ip) throws Exception {
         return this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
                 .param("contactContent", "Hello from Nara").with(csrf()).with(request -> {
