@@ -29,7 +29,7 @@
 
         <!--/* th:replace runs before th:if, so the conditions sit on wrappers. */-->
         <th:block th:if="${allArticlesFromCategory.getTotalPages() > 1}">
-            <nav th:replace="~{fragments/paginaiton-category-articles.html :: paginaiton-category-articles}"></nav>
+            <nav th:replace="~{fragments/pagination-stories.html :: pagination-stories(${allArticlesFromCategory}, ${'/categories/' + categoryName})}"></nav>
         </th:block>
 
         <th:block th:if="${#lists.isEmpty(allArticlesFromCategory.getContent())}">
