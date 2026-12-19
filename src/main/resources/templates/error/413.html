@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head.html :: head(title='Too big to send', noindex=true)}"></head>
+<body>
+
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+        <div class="sheet sheet-narrow error-page">
+            <span th:replace="~{fragments/story-card.html :: stamp(null, 'stamp-large')}"></span>
+            <h1>Too big to send</h1>
+            <p>Sorry, what you sent is too big, so it was not saved. A photo can have up to 10 MB. Please go back and
+                choose a smaller photo, or shorten your text.</p>
+            <a th:href="@{/}" class="btn btn-primary">Back to the home page</a>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+</body>
+</html>
