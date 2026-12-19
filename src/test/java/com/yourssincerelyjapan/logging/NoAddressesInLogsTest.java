@@ -29,6 +29,7 @@ class NoAddressesInLogsTest {
     void onlyAddressesAreMasked() {
 
         assertThat(EmailMask.mask("a@b.bg, (o'brien@x.com) \"юки@пример.бг\"")).isEqualTo("***@b.bg, (***@x.com) \"***@пример.бг\"");
+        assertThat(EmailMask.mask("\"yuki\"@b.bg yuki@[10.0.0.1]")).isEqualTo("***@b.bg ***@[10.0.0.1]");
         for (String same : new String[]{"com.example.Foo@1a2b3c", "jdbc:mysql://db:3306/x", "@Transactional", "user @ home", ""}) {
             assertThat(EmailMask.mask(same)).isEqualTo(same);
         }
