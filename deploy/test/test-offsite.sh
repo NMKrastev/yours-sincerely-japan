@@ -39,13 +39,18 @@ if output=$(setup server-key server-secret); then wrong "set up without lifecycl
 [ ! -f .offsite.env ] || wrong "settings were saved all the same"
 ok "setup insists on versioning and the rules that delete old copies"
 
-mc ilm rule add s/copies --expire-days 22 --noncurrent-expire-days 7 > /dev/null
+mc ilm rule add s/copies --expire-days 7 --noncurrent-expire-days 6 > /dev/null
+if output=$(setup server-key server-secret); then wrong "set up with copies that are deleted too early"; fi
+mc ilm rule remove --all --force s/copies > /dev/null
+mc ilm rule add s/copies --expire-days 21 --noncurrent-expire-days 6 > /dev/null
+if output=$(setup owner-key owner-secret); then wrong "set up with keys that can delete in a container that deletes by age"; fi
+[[ "$output" == *"deletes files by age"* ]] || wrong "no word about the keys: $output"
 if output=$(setup server-key wrong); then wrong "a wrong key was accepted"; fi
 [ ! -f .offsite.env ] || wrong "wrong settings were saved"
 ok "a wrong key is refused"
 
 output=$(setup server-key server-secret) || wrong "setup: $output"
-[[ "$output" == *"can't delete copies"*"after 22 days"*"7 days later"* ]] || wrong "setup says: $output"
+[[ "$output" == *"can't delete copies"*"after 21 days"*"6 days later"* ]] || wrong "setup says: $output"
 ./offsite.sh backup
 ./offsite.sh list | tee "$HOME/list"
 grep -q "2 snapshots" "$HOME/list" || wrong "there should be two copies"
@@ -96,6 +101,18 @@ grep -q version-at "$HOME/rescue.sh" || wrong "the steps were not found in READM
 printf '%s\n' owner-key owner-secret copies a-long-backup-password | bash -euo pipefail "$HOME/rescue.sh"
 grep -q "one more" "$HOME/restore/database/database.sql" || wrong "the rescue didn't bring back the newest copy"
 ok "copies that were overwritten can be rescued with the README's steps"
+
+# The connection broke while this week's set was being started: only its key is there.
+week=$(date +week-%G-%V)
+mc rm --recursive --force --versions s/copies > /dev/null
+echo '{}' | mc pipe "s/copies/$week/keys/$(printf '%064d' 1)" > /dev/null
+./offsite.sh backup
+./offsite.sh backup
+./offsite.sh list > "$HOME/list"
+grep -q "^== ${week}b" "$HOME/list" && grep -q "2 snapshots" "$HOME/list" || wrong "no second set: $(cat "$HOME/list")"
+rm -rf "$HOME/restore"
+./offsite.sh restore
+ok "a set that was only half started doesn't stop the copies"
 
 # Keys that can delete, as before: one set, and the script removes old copies itself.
 mc mb s/simple > /dev/null

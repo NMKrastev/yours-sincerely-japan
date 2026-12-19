@@ -10,7 +10,7 @@
 # leaves, so without the backup password nobody, OVHcloud included, can read it. Copies are kept for up to 30 days.
 #
 # With keys that can't delete (see README.md), someone who breaks into the server can't remove the copies. The server
-# can't remove old ones either, so it starts a new set every week, and the storage deletes each file after 22 days.
+# can't remove old ones either, so it starts a new set every week, and the storage deletes each file after 21 days.
 # With keys that can delete, there is one set, and this script removes what is older than 30 days.
 set -euo pipefail
 umask 077
@@ -36,8 +36,17 @@ setting() { sed -n "s/^$1=//p" "$CONFIG"; }
 add_only() { [ "$(setting OFFSITE_ADD_ONLY)" = yes ]; }
 
 this_week() { date +week-%G-%V; }
-# The sets that may still be there, the newest first.
-weeks() { local ago; for ago in 0 7 14 21 28; do date -d "-$ago days" +week-%G-%V; done; }
+# The sets that may still be there, the newest first. One with a "b" was made because the first couldn't be started.
+weeks() { local ago; for ago in 0 7 14 21; do date -d "-$ago days" +week-%G-%V; date -d "-$ago days" +week-%G-%Vb; done; }
+
+# Finds or starts this week's set. If the connection breaks while a set is being started, a part of it stays behind and
+# it can't be started again, and these keys can't remove that part. Then the week gets a second set.
+open_week() {
+  for WEEK in "$(this_week)" "$(this_week)b"; do if set_exists; then return 0; fi; done
+  for WEEK in "$(this_week)" "$(this_week)b"; do if restic init --quiet; then return 0; fi; done
+  echo "This week's set of copies couldn't be started" >&2
+  return 1
+}
 
 # Whether the set in WEEK exists. Stops if the storage can't be reached, which must not look like "no copies".
 set_exists() {
@@ -46,7 +55,7 @@ set_exists() {
   case $code in
     0)  return 0 ;;
     10) return 1 ;;
-    12) echo "This container holds copies made with a different password." >&2; exit 1 ;;
+    12) echo "These copies were made with a different password (or they are just being deleted, if they are three weeks old)." >&2; exit 1 ;;
     *)  echo "Couldn't open the storage. Check the endpoint, container name and both keys." >&2
         grep -v '^$' <<< "$output" | tail -3 >&2; exit 1 ;;
   esac
@@ -98,7 +107,12 @@ setup() {
   answer_code=$(s3 DELETE "/$(this_week)/data/can-this-be-deleted" | tail -1)
   case "$answer_code" in
     403) add_only=yes; check_storage_deletes ;;
-    2??) echo "These keys can delete copies, so someone who breaks into this server could too. See README.md for keys that can't." ;;
+    2??)
+      echo "These keys can delete copies, so someone who breaks into this server could too. See README.md for keys that can't."
+      # Then there is one set, with files as old as the first copy: deleting by age would make every copy unreadable.
+      if s3 GET "/?lifecycle=" | grep "<Days>" > /dev/null; then
+        echo "Nothing saved: this container deletes files by age, so it needs the keys that can't delete (the second user in README.md)." >&2; exit 1
+      fi ;;
     *)   echo "Nothing saved: an unexpected answer from the storage ($answer_code)." >&2; exit 1 ;;
   esac
 
@@ -140,11 +154,12 @@ check_storage_deletes() {
     echo "Nothing saved: turn on Versioning for this container first (see README.md)." >&2; exit 1
   fi
   rules=$(s3 GET "/?lifecycle=")
-  if ! grep -q "<NoncurrentDays>" <<< "$rules" || ! grep -q "<Days>" <<< "$rules"; then
-    echo "Nothing saved: the container needs the lifecycle rules that delete old copies first (see README.md)." >&2; exit 1
+  # Other numbers could delete copies too early, or keep them too long.
+  if ! grep -q "<Days>21</Days>" <<< "$rules" || ! grep -q "<NoncurrentDays>6</NoncurrentDays>" <<< "$rules" \
+      || grep -qE "<Status>Disabled|<Prefix>[^<]" <<< "$rules"; then
+    echo "Nothing saved: the container first needs the lifecycle rules in README.md, switched on and for all files: 21 and 6 days." >&2; exit 1
   fi
-  echo "These keys can't delete copies. The storage does it: files after $(grep -o '<Days>[0-9]*' <<< "$rules" | head -1 | tr -dc 0-9) days," \
-    "replaced or deleted ones $(grep -o '<NoncurrentDays>[0-9]*' <<< "$rules" | head -1 | tr -dc 0-9) days later."
+  echo "These keys can't delete copies. The storage does it: files after 21 days, replaced or deleted ones 6 days later."
 }
 
 # One backup at a time (backup.sh may already hold the lock).
@@ -173,8 +188,7 @@ backup() {
   gunzip -c "$newest" > "$STAGING/database.sql"
 
   if add_only; then
-    WEEK=$(this_week)
-    if ! set_exists; then restic init --quiet; fi
+    open_week
   fi
   restic unlock --quiet   # only clears locks left behind by an interrupted run
   DOCKER_ARGS=(-v "$STAGING:/backup/database:ro" -v "$MEDIA_VOLUME:/backup/media:ro")
@@ -194,7 +208,8 @@ backup() {
 list() {
   need_config
   if ! add_only; then restic snapshots; return; fi
-  for WEEK in $(weeks); do if set_exists; then echo "== $WEEK"; restic snapshots; fi; done
+  # One set that can't be read (the oldest is being deleted) must not hide the others.
+  for WEEK in $(weeks); do if (set_exists); then echo "== $WEEK"; restic snapshots || true; fi; done
 }
 
 # Finds the set that has the copy: the one with this id, or the newest.
@@ -203,8 +218,13 @@ find_set() {
   add_only || return 0
   for WEEK in $(weeks); do
     if ! set_exists; then continue; fi
-    found=$(restic snapshots --quiet "${1:-latest}" 2> /dev/null) || continue
-    if [ -n "$found" ]; then return 0; fi
+    # For the newest copy, a set that can't be read stops this: an older copy must not pass for the newest.
+    if ! found=$(restic snapshots --quiet "${1:-latest}" 2>&1); then
+      if [ -n "${1:-}" ] || grep -qi "no snapshot found" <<< "$found"; then continue; fi
+      echo "The copies of $WEEK couldn't be read, so nothing was restored: $found" >&2
+      exit 1
+    fi
+    if grep -q "yours-sincerely-japan" <<< "$found"; then echo "From $WEEK:"; echo "$found"; return 0; fi
   done
   echo "No such copy. See ./offsite.sh list" >&2
   exit 1
