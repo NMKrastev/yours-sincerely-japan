@@ -112,6 +112,9 @@
         let across = 0;
         let upDown = 0;
         let done = false;
+        // The photo changes while the slide is still getting faster, so its slowest step counts only after the fastest.
+        let fastest = 0;
+        let speedingUp = false;
         let slowest = 0;
 
         photos.addEventListener('slide.bs.carousel', () => fadeFrom = performance.now());
@@ -144,7 +147,9 @@
             if (done) {
                 // A step straight up or down in between says nothing about how fast the slide still is.
                 if (speed > climb) {
-                    slowest = Math.min(slowest, speed);
+                    fastest = Math.max(fastest, speed);
+                    speedingUp &&= speed > 0.6 * fastest;
+                    slowest = speedingUp ? fastest : Math.min(slowest, speed);
                 }
                 return;
             }
@@ -154,6 +159,8 @@
             // Clearly sideways, not a scroll that curves a little.
             if (Math.abs(across) >= ENOUGH && Math.abs(across) > 2 * upDown && now - fadeFrom > FADE) {
                 done = true;
+                fastest = speed;
+                speedingUp = true;
                 slowest = speed;
                 const carousel = bootstrap.Carousel.getOrCreateInstance(photos);
                 across > 0 ? carousel.next() : carousel.prev();
