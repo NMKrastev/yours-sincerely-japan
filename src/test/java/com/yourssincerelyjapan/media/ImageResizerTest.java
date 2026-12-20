@@ -18,7 +18,7 @@ class ImageResizerTest {
     void articlePhotosGetALargeAMediumAndACardVersion() {
         final Map<ImageSize, EncodedImage> versions = resizer.resize(TestImages.jpeg(3000, 2000), PictureKind.ARTICLE);
 
-        assertThat(versions).containsOnlyKeys(ImageSize.LARGE, ImageSize.MEDIUM, ImageSize.THUMB);
+        assertThat(versions).containsOnlyKeys(ImageSize.LARGE, ImageSize.WIDE, ImageSize.MEDIUM, ImageSize.THUMB);
         assertThat(TestImages.read(versions.get(ImageSize.MEDIUM).bytes()).getWidth()).isEqualTo(1000);
         final BufferedImage large = TestImages.read(versions.get(ImageSize.LARGE).bytes());
         final BufferedImage thumb = TestImages.read(versions.get(ImageSize.THUMB).bytes());
@@ -76,7 +76,7 @@ class ImageResizerTest {
             }
             for (var result : results) {
                 assertThat(result.get(60, java.util.concurrent.TimeUnit.SECONDS))
-                        .containsOnlyKeys(ImageSize.LARGE, ImageSize.MEDIUM, ImageSize.THUMB);
+                        .containsOnlyKeys(ImageSize.LARGE, ImageSize.WIDE, ImageSize.MEDIUM, ImageSize.THUMB);
             }
         } finally {
             pool.shutdownNow();
@@ -122,6 +122,44 @@ class ImageResizerTest {
 
         assertThat(small.contentType()).isEqualTo("image/png");
         assertThat(TestImages.read(small.bytes()).getColorModel().hasAlpha()).isTrue();
+    }
+
+    /** Many programs save photos as PNG with room for transparency that nothing in the photo uses. */
+    @Test
+    void aPngWithoutTransparentPartsBecomesAJpeg() throws java.io.IOException {
+        for (int type : new int[] {BufferedImage.TYPE_INT_ARGB, BufferedImage.TYPE_4BYTE_ABGR}) {
+            final BufferedImage photo = new BufferedImage(700, 500, type);
+            for (int y = 0; y < 500; y++) {
+                for (int x = 0; x < 700; x++) {
+                    photo.setRGB(x, y, 0xFF000000 | x / 3 << 16 | y / 2 << 8 | 90);
+                }
+            }
+            final java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(photo, "png", png);
+
+            final EncodedImage thumb = resizer.resize(png.toByteArray(), PictureKind.ARTICLE).get(ImageSize.THUMB);
+
+            assertThat(thumb.contentType()).isEqualTo("image/jpeg");
+            final java.awt.Color middle = new java.awt.Color(TestImages.read(thumb.bytes()).getRGB(320, 228));
+            assertThat(middle.getRed()).isBetween(110, 124);
+            assertThat(middle.getGreen()).isBetween(118, 132);
+            assertThat(middle.getBlue()).isBetween(82, 98);
+        }
+    }
+
+    /** One see-through corner is enough to keep it. */
+    @Test
+    void aPngWithOneTransparentPartStaysPng() throws java.io.IOException {
+        final BufferedImage logo = new BufferedImage(300, 300, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 300; y++) {
+            for (int x = 0; x < 300; x++) {
+                logo.setRGB(x, y, x > 290 && y > 290 ? 0 : 0xFF3366AA);
+            }
+        }
+        final java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(logo, "png", png);
+
+        assertThat(resizer.resize(png.toByteArray(), PictureKind.ARTICLE).get(ImageSize.LARGE).contentType()).isEqualTo("image/png");
     }
 
     @Test

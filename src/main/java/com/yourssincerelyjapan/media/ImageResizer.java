@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Makes the served versions of an uploaded picture: turned the right way up (phones store photos sideways and
  * note the rotation separately), scaled down, and re-encoded, which also drops hidden data such as the GPS
- * position of the photo. Pictures with transparency stay PNG; everything else becomes JPEG.
+ * position of the photo. Pictures with transparent parts stay PNG; everything else becomes JPEG.
  * <p>
  * A small file can hold a huge picture (a 200 KB file can open as 7000 × 7000 pixels, about 200 MB in memory).
  * So a picture is read only at about twice the size the largest version needs, and at most two are worked on at
@@ -115,10 +115,31 @@ public class ImageResizer {
         if (decoded.isEmpty()) {
             return Map.of();
         }
-        final BufferedImage upright = applyOrientation(decoded.get(), orientationOf(data));
+        final BufferedImage upright = applyOrientation(withoutUnusedTransparency(decoded.get()), orientationOf(data));
         final Map<ImageSize, BufferedImage> scaled = new EnumMap<>(ImageSize.class);
         sizes.forEach((size, side) -> scaled.put(size, scaleDown(upright, side)));
         return scaled;
+    }
+
+    /**
+     * Many programs save photos as PNG with room for transparency and use none of it. As PNG such a photo is up to
+     * nine times heavier, so it is treated as what it is: a photo.
+     */
+    static BufferedImage withoutUnusedTransparency(BufferedImage image) {
+
+        if (!image.getColorModel().hasAlpha()) {
+            return image;
+        }
+        final int[] row = new int[image.getWidth()];
+        for (int y = 0; y < image.getHeight(); y++) {
+            image.getRGB(0, y, row.length, 1, row, 0, row.length);
+            for (int colour : row) {
+                if (colour >>> 24 != 255) {
+                    return image;
+                }
+            }
+        }
+        return copy(image, image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
     }
 
     static Optional<BufferedImage> decode(byte[] data) {

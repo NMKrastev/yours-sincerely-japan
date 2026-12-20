@@ -5,6 +5,8 @@ public enum ImageSize {
 
     /** Article pages and the profile page. */
     LARGE("large"),
+    /** Article pages on sharp screens of computers. */
+    WIDE("wide"),
     /** Article pages on phones and small screens. */
     MEDIUM("medium"),
     /** Article cards in lists. */

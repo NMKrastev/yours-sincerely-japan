@@ -64,6 +64,15 @@ public class MediaStorage {
         return Optional.empty();
     }
 
+    /** Deletes one file of a picture, if it's there. */
+    public void deleteFile(PictureKind kind, long id, String fileName) {
+        try {
+            Files.deleteIfExists(folderOf(kind, id).resolve(fileName));
+        } catch (IOException e) {
+            LOGGER.warn("Could not delete {} of picture {}/{}: {}", fileName, kind.folder(), id, e.getMessage());
+        }
+    }
+
     /** Deletes the picture's folder once the database change that removed it is committed. */
     public void deleteAfterCommit(PictureKind kind, long id) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

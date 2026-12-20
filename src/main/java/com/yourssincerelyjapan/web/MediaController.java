@@ -39,6 +39,13 @@ public class MediaController {
         return this.articlePicture(id, ImageSize.LARGE, request);
     }
 
+    /** The wide version (1344 px): article pages on sharp screens of computers, twice the 672 px of the photo there. */
+    @GetMapping("/articles/{id}/wide")
+    public ResponseEntity<byte[]> articleWidePicture(@PathVariable("id") Long id, HttpServletRequest request) {
+
+        return this.articlePicture(id, ImageSize.WIDE, request);
+    }
+
     /** The medium version (1000 px): article pages on phones and small screens. */
     @GetMapping("/articles/{id}/medium")
     public ResponseEntity<byte[]> articleMediumPicture(@PathVariable("id") Long id, HttpServletRequest request) {

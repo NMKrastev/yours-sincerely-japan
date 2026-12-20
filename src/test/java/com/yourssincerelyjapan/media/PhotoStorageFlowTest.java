@@ -121,9 +121,9 @@ class PhotoStorageFlowTest {
 
         assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isTrue();
 
-        final int[] widths = {1600, 1000, 640};
-        final String[] sizes = {"", "/medium", "/thumb"};
-        for (int i = 0; i < 3; i++) {
+        final int[] widths = {1600, 1344, 1000, 640};
+        final String[] sizes = {"", "/wide", "/medium", "/thumb"};
+        for (int i = 0; i < 4; i++) {
             final String url = "/media/articles/" + id + sizes[i];
             final var webp = this.mockMvc.perform(get(url).header("Accept", safari)).andExpect(status().isOk())
                     .andExpect(content().contentType("image/webp"))
@@ -152,7 +152,7 @@ class PhotoStorageFlowTest {
         final long id = this.articlePictureService.saveArticlePictures(List.of(
                 new MockMultipartFile("uploadImages", "phone.jpg", "image/jpeg", TestImages.jpegWithOrientation(1200, 800, 6)))).get(0).getId();
         this.pictureFiles.addWebp(PictureKind.ARTICLE, id);
-        final var webp = TestImages.read(Files.readAllBytes(folder("articles", id).resolve("large.webp")));
+        final var webp = TestImages.read(Files.readAllBytes(folder("articles", id).resolve("large.v2.webp")));
         assertThat(webp.getWidth()).isEqualTo(800);
         assertThat(webp.getHeight()).isEqualTo(1200);
     }
@@ -164,7 +164,7 @@ class PhotoStorageFlowTest {
         this.pictureFiles.store(PictureKind.ARTICLE, 9_000_002L, "not a picture".getBytes());
         for (long id : new long[]{saved.get(0).getId(), 9_000_002L}) {
             assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isFalse();
-            assertThat(folder("articles", id).resolve("large.webp")).doesNotExist();
+            assertThat(folder("articles", id).resolve("large.v2.webp")).doesNotExist();
         }
     }
 
@@ -175,8 +175,10 @@ class PhotoStorageFlowTest {
         final long id = picture.getId();
 
         assertThat(this.storyPhotos.srcset(id)).isEqualTo(
-                "/media/articles/" + id + "/thumb 640w, /media/articles/" + id + "/medium 1000w, /media/articles/" + id + " 1600w");
+                "/media/articles/" + id + "/thumb 640w, /media/articles/" + id + "/medium 1000w, "
+                        + "/media/articles/" + id + "/wide 1344w, /media/articles/" + id + " 1600w");
         this.mockMvc.perform(head("/media/articles/" + id + "/medium")).andExpect(status().isOk());
+        this.mockMvc.perform(head("/media/articles/" + id + "/wide")).andExpect(status().isOk());
     }
 
     @Test
