@@ -99,9 +99,22 @@
                         We have had many messages in a short time, so this one was not sent. Please try again later.
                     </p>
 
+                    <p class="field-error mb-3" role="alert" th:if="${notChecked}">
+                        We couldn't check that you are a person, so your message was not sent. Please press "Submit" once
+                        more. If it happens again, an ad blocker may be the reason: turn it off for this page, or write
+                        to yourssincerelyjapan@gmail.com.
+                    </p>
+
+                    <p class="editor-hint">This site is protected by reCAPTCHA and the Google
+                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
+                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
+
                     <div class="button-holder">
                         <button type="submit"
-                                class="btn btn-lg btn-primary mt-3">
+                                class="g-recaptcha btn btn-lg btn-primary mt-3"
+                                th:attr="data-sitekey=${reCaptchaSiteKey}"
+                                data-callback="sendContactForm"
+                                data-action="contact">
                             Submit
                         </button>
                     </div>
@@ -121,6 +134,8 @@
 <script th:src="@{/js/sendOnce.js}"></script>
 
 <script th:src="@{/js/formErrors.js}"></script>
+
+<script src="https://www.google.com/recaptcha/api.js"></script>
 
 </body>
 </html>

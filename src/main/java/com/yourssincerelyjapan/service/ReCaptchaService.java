@@ -11,6 +11,11 @@ public interface ReCaptchaService {
      */
     String REGISTER_ACTION = "register";
 
+    /**
+     * The action name the contact form's button sends.
+     */
+    String CONTACT_ACTION = "contact";
+
     Optional<ReCaptchaResponseDTO> verify(String token);
 
     /**

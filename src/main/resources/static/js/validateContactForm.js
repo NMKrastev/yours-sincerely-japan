@@ -74,3 +74,12 @@ if (!emailRegex.test(emailValue)) {
 }
 
 document.getElementById('contact-form')?.addEventListener('submit', validateRegistrationForm);
+
+// reCAPTCHA calls this when it has checked the visitor. It can call twice, but the message is sent once:
+// sendOnce.js turns the button off while the first is on its way.
+function sendContactForm() {
+    const form = document.getElementById('contact-form');
+    if (!form.querySelector('button[type="submit"]').disabled) {
+        form.requestSubmit();
+    }
+}
