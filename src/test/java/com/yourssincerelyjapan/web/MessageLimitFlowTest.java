@@ -10,6 +10,7 @@ import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -50,12 +54,14 @@ class MessageLimitFlowTest {
     @Autowired private ArticleRepository articleRepository;
     @Autowired private CommentRepository commentRepository;
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User member;
     private Article story;
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.CONTACT_ACTION)).thenReturn(true);
         this.member = this.userRepository.save(User.builder().email("limits-" + UUID.randomUUID() + "@test.bg").fullName("Limits")
                 .password("x").enabled(true).createdOn(LocalDateTime.now())
                 .roles(new ArrayList<>(this.userRoleRepository.findByName(UserRoleEnum.USER))).build());
@@ -165,7 +171,7 @@ class MessageLimitFlowTest {
     @Test
     void lineBreaksInAContactMessageCountOnce() throws Exception {
         this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
-                        .param("contactContent", "line\r\n".repeat(1000)).with(csrf()).with(request -> {
+                        .param("contactContent", "line\r\n".repeat(1000)).param("g-recaptcha-response", "person").with(csrf()).with(request -> {
                             request.setRemoteAddr("203.0.113.77");
                             return request;
                         }))
@@ -183,9 +189,39 @@ class MessageLimitFlowTest {
         }
     }
 
+    /** Refused ones come back with their words, and don't use up the messages of a real person. */
+    @Test
+    void aContactMessageFromAProgramIsNotSent() throws Exception {
+        for (String answer : new String[]{"program", "program", "program", "program", "program", ""}) {
+            contact("203.0.113.9", answer).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("your message was not sent")))
+                    .andExpect(content().string(containsString("Hello from Nara")));
+        }
+        verify(this.emailService, never()).sendSimpleEmail(any());
+        verify(this.reCaptchaService, times(5)).isHuman(anyString(), anyString());
+
+        contact("203.0.113.9").andExpect(redirectedUrl("/contacts?emailSent=true"));
+        verify(this.emailService).sendSimpleEmail(any());
+    }
+
+    /** The button must ask Google for the action the server expects, and the script with the callback must be there. */
+    @Test
+    void theContactFormAsksWhetherAPersonWritesIt() throws Exception {
+        this.mockMvc.perform(get("/contacts")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.CONTACT_ACTION + "\"")))
+                .andExpect(content().string(containsString("data-callback=\"sendContactForm\"")))
+                .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
+                .andExpect(content().string(containsString("https://www.google.com/recaptcha/api.js")));
+    }
+
     private ResultActions contact(String ip) throws Exception {
+        return contact(ip, "person");
+    }
+
+    private ResultActions contact(String ip, String reCaptchaAnswer) throws Exception {
         return this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
-                .param("contactContent", "Hello from Nara").with(csrf()).with(request -> {
+                .param("contactContent", "Hello from Nara")
+                .param("g-recaptcha-response", reCaptchaAnswer).with(csrf()).with(request -> {
                     request.setRemoteAddr(ip);
                     return request;
                 }));

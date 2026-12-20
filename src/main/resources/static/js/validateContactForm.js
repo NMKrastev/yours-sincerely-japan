@@ -74,3 +74,38 @@ if (!emailRegex.test(emailValue)) {
 }
 
 document.getElementById('contact-form')?.addEventListener('submit', validateRegistrationForm);
+
+// reCAPTCHA's check starts with a press of the button. It turns the button off while it checks, calls
+// sendContactForm, and only then turns the button on again.
+(() => {
+    const form = document.getElementById('contact-form');
+    const button = form?.querySelector('button[type="submit"]');
+    if (!button) {
+        return;
+    }
+    let noAnswer;
+
+    window.sendContactForm = () => {
+        clearTimeout(noAnswer);
+        // After reCAPTCHA has turned the button on again, it is off only while the message is on its way (sendOnce.js).
+        setTimeout(() => {
+            if (!button.disabled) {
+                form.requestSubmit();
+            }
+        });
+    };
+
+    // No answer, for example when the connection broke: the form goes without one, and the site's reply says what to do.
+    // For v3 keys only: with v2 keys a puzzle can take longer.
+    form.addEventListener('click', event => {
+        if (event.target !== button) {
+            return;
+        }
+        clearTimeout(noAnswer);
+        noAnswer = setTimeout(() => {
+            button.disabled = false;
+            form.requestSubmit();
+        }, 15_000);
+    }, true);
+    form.addEventListener('submit', () => clearTimeout(noAnswer));
+})();
