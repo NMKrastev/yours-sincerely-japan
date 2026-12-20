@@ -98,49 +98,62 @@
         slideWithTrackpad();
     }
 
-    // A slide on the trackpad arrives as many small sideways steps, which go on for up to a second after the fingers
-    // are gone. One slide changes one photo: the next one counts after a pause, or when the steps clearly grow again.
+    // A slide on the trackpad arrives as many small steps, which go on for up to a second after the fingers are gone.
+    // Steps without a pause between them belong together, and one slide changes one photo. A new slide can also begin
+    // without a pause: then the steps clearly grow again.
     function slideWithTrackpad() {
         const ENOUGH = 40;
         const PAUSE = 150;
-        const SHOWN = 650;
+        // As long as one photo fades into the next: Bootstrap doesn't listen until then.
+        const FADE = 650;
 
-        let travelled = 0;
-        let changedAt = null;
         let last = -Infinity;
+        let fadeFrom = -Infinity;
+        let across = 0;
+        let upDown = 0;
+        let done = false;
         let slowest = 0;
 
+        photos.addEventListener('slide.bs.carousel', () => fadeFrom = performance.now());
+
         photos.addEventListener('wheel', event => {
-            // Up and down scrolls the page, and with Ctrl it is a zoom.
-            if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)
-                    || photos.classList.contains('is-zoomed')) {
+            // With Ctrl it is a zoom.
+            if (event.ctrlKey || photos.classList.contains('is-zoomed')) {
                 return;
             }
-            // Otherwise the browser would go back a page.
-            event.preventDefault();
-
             // Some mice and browsers count in lines, not in dots.
-            const step = event.deltaX * (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 20);
+            const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 20;
+            const step = event.deltaX * unit;
             const speed = Math.abs(step);
+            const climb = Math.abs(event.deltaY) * unit;
             const now = event.timeStamp;
 
-            const growsAgain = changedAt !== null && now - changedAt > SHOWN && speed > 2 * slowest + 8;
-            if (now - last > PAUSE || growsAgain || changedAt === null && step * travelled < 0) {
-                travelled = 0;
-                changedAt = null;
+            // Otherwise the browser would go back a page. Up and down still scrolls this one.
+            if (speed > 0 && speed >= climb) {
+                event.preventDefault();
+            }
+
+            const grows = speed > 3 * climb && (done ? now - fadeFrom > FADE && speed > 2 * slowest + 8
+                    : upDown > Math.abs(across) && speed >= 20);
+            if (now - last > PAUSE || grows || !done && step * across < 0) {
+                across = 0;
+                upDown = 0;
+                done = false;
             }
             last = now;
-            if (changedAt !== null) {
+            if (done) {
                 slowest = Math.min(slowest, speed);
                 return;
             }
 
-            travelled += step;
-            if (Math.abs(travelled) >= ENOUGH) {
-                changedAt = now;
+            across += step;
+            upDown += climb;
+            // Clearly sideways, not a scroll that curves a little.
+            if (Math.abs(across) >= ENOUGH && Math.abs(across) > 2 * upDown && now - fadeFrom > FADE) {
+                done = true;
                 slowest = speed;
                 const carousel = bootstrap.Carousel.getOrCreateInstance(photos);
-                travelled > 0 ? carousel.next() : carousel.prev();
+                across > 0 ? carousel.next() : carousel.prev();
             }
         }, {passive: false});
     }
