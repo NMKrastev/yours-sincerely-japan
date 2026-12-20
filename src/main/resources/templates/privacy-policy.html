@@ -67,8 +67,10 @@
                          deleted. Contact messages are kept for 90 days the same way.</li>
                      <li><strong>Error logs:</strong> when something goes wrong, for example an email can't be
                          sent, the server's log says what happened. It hides the name in email addresses (only the part
-                         after the @ stays). The log is overwritten as it grows, and
-                         cleared whenever the site is updated.</li>
+                         after the @ stays). That log is overwritten as it grows, and
+                         cleared whenever the site is updated. The web server in front of the site has a log of its
+                         own, which is overwritten as it grows. It notes which page a failed visit asked for, but nothing about
+                         your browser and normally no IP address: only the text of an error may now and then contain one.</li>
                      <li><strong>Visit counts:</strong> how many times the site's pages and each story are opened a day, and by how
                          many different visitors. So that we don't count you twice, the server turns your IP address and
                          your browser's name into a code. It keeps the code only in its memory, never saves it and
