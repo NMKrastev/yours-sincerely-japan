@@ -8,6 +8,15 @@ start_server
 gzip -t "$BACKUPS/yours-sincerely-japan-$(date +%a).sql.gz"
 ok "a backup runs"
 
+touch -d '30 days ago' "$BACKUPS/before-update-old.sql.gz" "$BACKUPS/failed-update.log" "$BACKUPS/other-old.log"
+touch -d '28 days ago' "$BACKUPS/before-update-new.sql.gz"
+./backup.sh
+[ ! -f "$BACKUPS/before-update-old.sql.gz" ] || wrong "a copy from before an update stays longer than a month"
+[ ! -f "$BACKUPS/failed-update.log" ] || wrong "the log of a failed update stays longer than a month"
+[ -f "$BACKUPS/before-update-new.sql.gz" ] && [ -f "$BACKUPS/other-old.log" ] || wrong "the backup deleted too much"
+rm "$BACKUPS/before-update-new.sql.gz" "$BACKUPS/other-old.log"
+ok "copies from before an update are deleted after a month"
+
 # In a terminal, as when a person starts it.
 timeout 60 script -qec ./backup.sh /dev/null < /dev/null || wrong "a backup started by hand doesn't finish"
 ok "a backup started by hand runs"
