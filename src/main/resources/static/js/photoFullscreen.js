@@ -1,5 +1,6 @@
 // Story photos: click one to see it full screen, click again (or Esc) to come back. The left and right
-// arrow keys change the photo, in full screen and on the page while the photos are in view. On a phone, swipe.
+// arrow keys change the photo, in full screen and on the page while the photos are in view. On a phone, swipe; on a
+// laptop, slide two fingers sideways on the trackpad.
 (() => {
     const photos = document.getElementById('articlePicturesCarousel');
     if (!photos) {
@@ -91,6 +92,80 @@
             },
             close: () => viewer.close()
         };
+    }
+
+    if (images.length > 1) {
+        slideWithTrackpad();
+    }
+
+    // A slide on the trackpad arrives as many small steps, which go on for up to a second after the fingers are gone.
+    // Steps without a pause between them belong together, and one slide changes one photo. A new slide can also begin
+    // without a pause: then the steps clearly grow again.
+    function slideWithTrackpad() {
+        const ENOUGH = 40;
+        const PAUSE = 150;
+        // As long as one photo fades into the next: Bootstrap doesn't listen until then.
+        const FADE = 650;
+
+        let last = -Infinity;
+        let fadeFrom = -Infinity;
+        let across = 0;
+        let upDown = 0;
+        let done = false;
+        // The photo changes while the slide is still getting faster, so its slowest step counts only after the fastest.
+        let fastest = 0;
+        let speedingUp = false;
+        let slowest = 0;
+
+        photos.addEventListener('slide.bs.carousel', () => fadeFrom = performance.now());
+
+        photos.addEventListener('wheel', event => {
+            // With Ctrl it is a zoom.
+            if (event.ctrlKey || photos.classList.contains('is-zoomed')) {
+                return;
+            }
+            // Some mice and browsers count in lines, not in dots.
+            const unit = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 20;
+            const step = event.deltaX * unit;
+            const speed = Math.abs(step);
+            const climb = Math.abs(event.deltaY) * unit;
+            const now = event.timeStamp;
+
+            // Otherwise the browser would go back a page. Up and down still scrolls this one.
+            if (speed > 0 && speed >= climb) {
+                event.preventDefault();
+            }
+
+            const grows = speed > 3 * climb && (done ? now - fadeFrom > FADE && speed > 2 * slowest + 8
+                    : upDown > Math.abs(across) && speed >= 20);
+            if (now - last > PAUSE || grows || !done && step * across < 0) {
+                across = 0;
+                upDown = 0;
+                done = false;
+            }
+            last = now;
+            if (done) {
+                // A step straight up or down in between says nothing about how fast the slide still is.
+                if (speed > climb) {
+                    fastest = Math.max(fastest, speed);
+                    speedingUp &&= speed > 0.6 * fastest;
+                    slowest = speedingUp ? fastest : Math.min(slowest, speed);
+                }
+                return;
+            }
+
+            across += step;
+            upDown += climb;
+            // Clearly sideways, not a scroll that curves a little.
+            if (Math.abs(across) >= ENOUGH && Math.abs(across) > 2 * upDown && now - fadeFrom > FADE) {
+                done = true;
+                fastest = speed;
+                speedingUp = true;
+                slowest = speed;
+                const carousel = bootstrap.Carousel.getOrCreateInstance(photos);
+                across > 0 ? carousel.next() : carousel.prev();
+            }
+        }, {passive: false});
     }
 
     const count = document.getElementById('photo-count');
