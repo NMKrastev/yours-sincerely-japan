@@ -371,6 +371,49 @@ class EmailChangeFlowTest {
         assertThat(reload().getEmail()).isEqualTo(corrected);
     }
 
+    /** A "forgot password" link may lie in an inbox that no longer belongs to the account. */
+    @Test
+    void aNewEmailOrPasswordEndsAnOlderForgotPasswordLink() throws Exception {
+        final List<Long> userRole = this.userRoleRepository.findByName(UserRoleEnum.USER).stream()
+                .map(role -> role.getId()).toList();
+
+        String link = forgotPasswordLink();
+        requestChange(this.newEmail, PASSWORD, "SENT");
+        assertThat(this.passwordResetService.isLinkValid(link)).isTrue();
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()));
+        assertThat(reload().getEmail()).isEqualTo(this.newEmail);
+        assertForgotPasswordLinkIsGone(link);
+
+        this.owner = reload();
+        link = forgotPasswordLink();
+        this.mockMvc.perform(patch("/users/profile/password")
+                        .param("currentPassword", PASSWORD).param("password", "Other456!").param("confirmPassword", "Other456!")
+                        .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(flash().attribute("passwordChangeStatus", "CHANGED"));
+        assertForgotPasswordLinkIsGone(link);
+
+        link = forgotPasswordLink();
+        assertThat(this.adminService.saveEditedUser(adminEdit(this.owner.getEmail(), true), userRole)).isTrue();
+        assertThat(this.passwordResetService.isLinkValid(link)).isTrue();
+        assertThat(this.adminService.saveEditedUser(
+                adminEdit("fixed-" + UUID.randomUUID() + "@test.bg", true), userRole)).isTrue();
+        assertForgotPasswordLinkIsGone(link);
+    }
+
+    private String forgotPasswordLink() {
+        org.mockito.Mockito.clearInvocations(this.emailService);
+        this.passwordResetService.requestReset(this.owner.getEmail(), "10.90.0.2");
+        final ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
+        verify(this.emailService).sendPasswordResetLink(anyString(), eq(this.owner.getEmail()), link.capture());
+        return link.getValue();
+    }
+
+    private void assertForgotPasswordLinkIsGone(String link) {
+        assertThat(this.passwordResetService.isLinkValid(link)).isFalse();
+        assertThat(reload().getPasswordResetTokenHash()).isNull();
+        assertThat(reload().getPasswordResetRequestedOn()).isNull();
+    }
+
     private UserDTO adminEdit(String email, boolean enabled) {
         final UserDTO edit = new UserDTO();
         edit.setId(this.owner.getId());

@@ -110,9 +110,10 @@ public class AdminServiceImpl implements AdminService {
             this.emailRepository.deleteAllFor(originalEmail);
         }
 
-        // An admin's new email, or a switched-off account, must not be undone by an older link to another address.
+        // An admin's new email, or a switched-off account, must not be undone by an older link.
         if (emailChanged || (enabledChanged && !user.isEnabled())) {
             user.cancelPendingEmailChange();
+            user.cancelPasswordReset();
         }
 
         if (emailChanged || rolesChanged || enabledChanged) {
