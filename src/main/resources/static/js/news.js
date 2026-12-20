@@ -17,6 +17,8 @@ function newsCard(news) {
     img.classList.add('story-card-photo');
     img.alt = '';
     img.loading = 'lazy';
+    // The picture comes from the news site itself, which needn't learn that its visitor is here (see the privacy policy).
+    img.referrerPolicy = 'no-referrer';
     img.src = news.imageUrl ? news.imageUrl : '/images/news.svg';
     // News sites sometimes remove or block their pictures: show ours instead of a broken one.
     img.addEventListener('error', () => { img.src = '/images/news.svg'; }, {once: true});
