@@ -62,7 +62,7 @@ class BrowserRulesTest {
         assertThat(blocked).isEmpty();
     }
 
-    /** Only Google's robot check on the sign-up form comes from another site. */
+    /** Only Google's robot check on the sign-up and contact forms comes from another site. */
     @Test
     void pagesLoadNoScriptsOrStylesFromOtherSites() throws IOException {
         final Pattern outside = Pattern.compile("<(script|link rel=\"(stylesheet|preconnect)\")[^>]*https?://[^>]*>");

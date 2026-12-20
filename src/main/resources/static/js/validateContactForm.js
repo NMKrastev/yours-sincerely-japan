@@ -75,11 +75,36 @@ if (!emailRegex.test(emailValue)) {
 
 document.getElementById('contact-form')?.addEventListener('submit', validateRegistrationForm);
 
-// reCAPTCHA calls this when it has checked the visitor. It can call twice, but the message is sent once:
-// sendOnce.js turns the button off while the first is on its way.
-function sendContactForm() {
+// reCAPTCHA's check starts with a press of the button. It turns the button off while it checks, calls
+// sendContactForm, and only then turns the button on again.
+(() => {
     const form = document.getElementById('contact-form');
-    if (!form.querySelector('button[type="submit"]').disabled) {
-        form.requestSubmit();
+    const button = form?.querySelector('button[type="submit"]');
+    if (!button) {
+        return;
     }
-}
+    let noAnswer;
+
+    window.sendContactForm = () => {
+        clearTimeout(noAnswer);
+        // After reCAPTCHA has turned the button on again, it is off only while the message is on its way (sendOnce.js).
+        setTimeout(() => {
+            if (!button.disabled) {
+                form.requestSubmit();
+            }
+        });
+    };
+
+    // No answer, for example when the connection broke: the form goes without one, and the site's reply says what to do.
+    form.addEventListener('click', event => {
+        if (event.target !== button) {
+            return;
+        }
+        clearTimeout(noAnswer);
+        noAnswer = setTimeout(() => {
+            button.disabled = false;
+            form.requestSubmit();
+        }, 15_000);
+    }, true);
+    form.addEventListener('submit', () => clearTimeout(noAnswer));
+})();
