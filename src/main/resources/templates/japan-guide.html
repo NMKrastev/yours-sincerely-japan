@@ -20,7 +20,10 @@
             </div>
 
             <figure class="guide-photo">
-                <img th:src="@{|/images/guide-${page}.jpg|}" width="1280" th:height="${photoHeight}" th:alt="${photoAlt}"/>
+                <picture th:with="photo=|/images/guide-${page}.jpg|, sizes=${@storyPhotos.sizes()}">
+                    <source th:replace="~{fragments/webp.html :: webp(${photo}, 1280, ${sizes})}"/>
+                    <img th:src="@{|/images/guide-${page}.jpg|}" width="1280" th:height="${photoHeight}" th:alt="${photoAlt}"/>
+                </picture>
                 <figcaption><th:block th:text="${photoCaption}"></th:block> <span class="guide-credit" th:text="|Photo: ${photoBy}, Wikimedia Commons|"></span></figcaption>
             </figure>
 
