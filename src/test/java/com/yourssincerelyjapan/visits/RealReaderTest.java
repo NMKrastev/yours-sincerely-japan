@@ -15,6 +15,7 @@ class RealReaderTest {
         final MockHttpServletRequest request = new MockHttpServletRequest(method, "/articles/single-article/1");
         request.addHeader("User-Agent", browser);
         request.addHeader("Accept-Language", "en-GB,en;q=0.9");
+        request.addHeader("Sec-Fetch-Dest", "document");
         return request;
     }
 
@@ -43,8 +44,8 @@ class RealReaderTest {
     @Test
     void aRequestWithoutLanguagesOrNameIsAProgram() {
 
-        final MockHttpServletRequest noLanguage = new MockHttpServletRequest("GET", "/");
-        noLanguage.addHeader("User-Agent", CHROME);
+        final MockHttpServletRequest noLanguage = request("GET", CHROME);
+        noLanguage.removeHeader("Accept-Language");
 
         assertThat(RealReader.opens(noLanguage)).isFalse();
         assertThat(RealReader.opens(new MockHttpServletRequest("GET", "/"))).isFalse();
@@ -53,14 +54,16 @@ class RealReaderTest {
     @Test
     void onlyOpeningThePageItselfCounts() {
 
-        final MockHttpServletRequest opened = request("GET", CHROME);
-        opened.addHeader("Sec-Fetch-Dest", "document");
+        final MockHttpServletRequest saysNothing = request("GET", CHROME);
+        saysNothing.removeHeader("Sec-Fetch-Dest");
         final MockHttpServletRequest inTheBackground = request("GET", CHROME);
+        inTheBackground.removeHeader("Sec-Fetch-Dest");
         inTheBackground.addHeader("Sec-Fetch-Dest", "empty");
         final MockHttpServletRequest ahead = request("GET", CHROME);
         ahead.addHeader("Sec-Purpose", "prefetch;prerender");
 
-        assertThat(RealReader.opens(opened)).isTrue();
+        assertThat(RealReader.opens(request("GET", CHROME))).isTrue();
+        assertThat(RealReader.opens(saysNothing)).isFalse();
         assertThat(RealReader.opens(inTheBackground)).isFalse();
         assertThat(RealReader.opens(ahead)).isFalse();
         assertThat(RealReader.opens(request("HEAD", CHROME))).isFalse();

@@ -27,15 +27,11 @@ final class RealReader {
                 && browser != null && browser.startsWith("Mozilla/") && !PROGRAM.matcher(browser).find()
                 // Every browser says which languages its owner reads; most programs don't.
                 && request.getHeader(HttpHeaders.ACCEPT_LANGUAGE) != null
-                // The page is loaded in the background, for "Save" and "I want to go" (inPlace.js).
-                && isPageItself(request.getHeader("Sec-Fetch-Dest"))
+                // Browsers since 2023 say what they load: "document" is a page somebody opens, "empty" one loaded in the
+                // background, for example for "Save" (inPlace.js). Simple programs, and older browsers, say nothing.
+                && "document".equals(request.getHeader("Sec-Fetch-Dest"))
                 // The browser loads a page ahead, in case somebody opens it.
                 && !isAhead(request.getHeader("Sec-Purpose")) && !isAhead(request.getHeader("Purpose"));
-    }
-
-    /** Older browsers don't say. */
-    private static boolean isPageItself(String destination) {
-        return destination == null || destination.equals("document");
     }
 
     private static boolean isAhead(String purpose) {

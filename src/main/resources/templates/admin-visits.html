@@ -77,7 +77,9 @@
 
         <p class="editor-hint">A visitor is one browser on one day, so somebody who comes back the next day, or also reads on their
             phone, counts again. <th:block th:if="${storyId == null}">Readers are the visitors who opened at least one story. </th:block>Opened
-            counts every time a page is loaded. Your own visits as an admin and search engines are left out.</p>
+            counts every time a page is loaded. Your own visits as an admin and search engines are left out. Programs that pretend
+            to be a browser can still count, and people with a browser from before 2023 may not. One person can count twice on
+            a day, for example after changing from Wi-Fi to mobile data, or when the site was updated in between.</p>
     </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
