@@ -206,6 +206,17 @@ class UserRegistrationControllerTest {
     }
 
     @Test
+    void aNameWithALinkIsRefusedAndNoEmailIsSent() throws Exception {
+        final String email = newEmail();
+
+        signUp("win bit.ly/x", email, true).andExpect(status().isOk())
+                .andExpect(content().string(containsString("write your name without a web address")));
+
+        assertThat(this.userRepository.findByEmail(email)).isEmpty();
+        verify(this.emailService, never()).sendHtmlVerificationEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
     void aRefusedFormLeavesNothingInTheSession() throws Exception {
         final var answer = signUp("x".repeat(5000), "not an email", true).andExpect(status().isOk())
                 .andExpect(content().string(containsString("is-invalid"))).andReturn();

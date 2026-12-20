@@ -89,8 +89,8 @@ class UserProfileControllerTest {
     }
 
     @Test
-    void aBlankOrTooLongNameIsRefusedAndTheOldOneKept() throws Exception {
-        for (String bad : new String[]{"   ", "x".repeat(31)}) {
+    void aBlankTooLongOrLinkNameIsRefusedAndTheOldOneKept() throws Exception {
+        for (String bad : new String[]{"   ", "x".repeat(31), "win bit.ly/x"}) {
             this.mockMvc.perform(patch("/users/profile/fullName").param("fullName", bad).with(asMember()).with(csrf()))
                     .andExpect(redirectedUrl("/users/profile"))
                     .andExpect(request().sessionAttribute("badNameData", true));

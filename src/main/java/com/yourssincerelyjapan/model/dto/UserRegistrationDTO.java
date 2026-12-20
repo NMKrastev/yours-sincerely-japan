@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.FieldMatch;
+import com.yourssincerelyjapan.validation.NoLink;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -24,6 +25,7 @@ public class UserRegistrationDTO {
 
     @NotBlank(message = MANDATORY_FIELD)
     @Size(min = 1, max = 30, message = FULL_NAME_LENGTH)
+    @NoLink(message = NAME_WITHOUT_LINK)
     private String fullName;
 
     /** Spaces around the name are dropped, so a name of only spaces counts as empty. */
