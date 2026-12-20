@@ -398,6 +398,20 @@ class EmailChangeFlowTest {
         assertThat(this.adminService.saveEditedUser(
                 adminEdit("fixed-" + UUID.randomUUID() + "@test.bg", true), userRole)).isTrue();
         assertForgotPasswordLinkIsGone(link);
+
+        this.owner = reload();
+        link = forgotPasswordLink();
+        assertThat(this.adminService.saveEditedUser(adminEdit(this.owner.getEmail(), false), userRole)).isTrue();
+        assertForgotPasswordLinkIsGone(link);
+    }
+
+    @Test
+    void blockingTheMemberEndsAnOlderForgotPasswordLink() {
+        final String link = forgotPasswordLink();
+
+        this.memberBlockService.block(this.owner.getId(), ReportReason.UNKIND, false, false);
+
+        assertForgotPasswordLinkIsGone(link);
     }
 
     private String forgotPasswordLink() {
