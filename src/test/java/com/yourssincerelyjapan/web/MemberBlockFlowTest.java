@@ -150,6 +150,7 @@ class MemberBlockFlowTest {
         this.mockMvc.perform(get("/report/story/" + this.story.getId())).andExpect(status().isNotFound());
         this.mockMvc.perform(get("/media/articles/" + this.pictureId)).andExpect(status().isNotFound());
         this.mockMvc.perform(get("/media/articles/" + this.pictureId + "/thumb")).andExpect(status().isNotFound());
+        this.mockMvc.perform(get("/media/articles/" + this.pictureId + "/wide")).andExpect(status().isNotFound());
 
         this.mockMvc.perform(get(url(this.story)).with(admin())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Only admins can see this story")))

@@ -44,7 +44,8 @@ public class WebpCopies implements DisposableBean {
 
     /** Once all versions are there: each photo is looked at only once, so one added later would get no copy. */
     void start() {
-        if (this.enabled) {
+        // The site may be stopping already.
+        if (this.enabled && !this.thread.isShutdown()) {
             this.thread.scheduleWithFixedDelay(this::addAll, 30, 60, TimeUnit.SECONDS);
         }
     }

@@ -103,6 +103,11 @@ public class PictureFiles {
             final Map<ImageSize, EncodedImage> versions = this.resizer.resize(Files.readAllBytes(original.get()), missing);
             versions.forEach((size, image) ->
                     this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
+            // Deleted while they were made: don't bring its folder back.
+            if (!Files.exists(original.get())) {
+                this.storage.delete(kind, id);
+                return false;
+            }
             return !versions.isEmpty();
         } catch (IOException e) {
             LOGGER.warn("Could not read picture {}/{}: {}", kind.folder(), id, e.getMessage());
@@ -110,11 +115,30 @@ public class PictureFiles {
         }
     }
 
-    /** The WebP copy of this version, if it has been made. */
+    /**
+     * The WebP copy of this version, or of the large one meanwhile if that is lighter than this version's
+     * JPEG: browsers keep for a year what they get first.
+     */
     public Optional<ImageContentDTO> loadWebp(PictureKind kind, long id, ImageSize size) {
-        return this.storage.find(kind, id, size.fileName() + WEBP)
-                .or(() -> this.storage.find(kind, id, size.fileName() + OLD_WEBP))
+        return this.webpFile(kind, id, size)
+                .or(() -> this.webpFile(kind, id, ImageSize.LARGE)
+                        .filter(large -> this.storage.find(kind, id, size.fileName())
+                                .map(jpeg -> sizeOf(large) < sizeOf(jpeg)).orElse(true)))
                 .flatMap(file -> read(file, "image/webp"));
+    }
+
+    /** Counts as endless when it was deleted at this moment. */
+    private static long sizeOf(Path file) {
+        try {
+            return Files.size(file);
+        } catch (IOException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private Optional<Path> webpFile(PictureKind kind, long id, ImageSize size) {
+        return this.storage.find(kind, id, size.fileName() + WEBP)
+                .or(() -> this.storage.find(kind, id, size.fileName() + OLD_WEBP));
     }
 
     /**

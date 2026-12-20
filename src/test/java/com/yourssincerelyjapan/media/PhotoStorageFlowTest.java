@@ -178,6 +178,7 @@ class PhotoStorageFlowTest {
                 "/media/articles/" + id + "/thumb 640w, /media/articles/" + id + "/medium 1000w, "
                         + "/media/articles/" + id + "/wide 1344w, /media/articles/" + id + " 1600w");
         this.mockMvc.perform(head("/media/articles/" + id + "/medium")).andExpect(status().isOk());
+        this.mockMvc.perform(head("/media/articles/" + id + "/wide")).andExpect(status().isOk());
     }
 
     @Test

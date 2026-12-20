@@ -92,6 +92,43 @@ class WebpCopiesTest {
         assertThat(old).doesNotExist();
     }
 
+    /** A size added later has no copy at first: the large one's is served, not the heavier JPEG. */
+    @Test
+    void aSizeWithoutACopyYetGetsTheLargeOnes() throws IOException {
+        upload(1);
+        Files.write(this.dir.resolve("articles/1/large.webp"), new byte[] {9});
+
+        assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.WIDE).orElseThrow().data()).containsExactly(9);
+
+        // Heavier than the size's own JPEG: then that one is served.
+        Files.write(this.dir.resolve("articles/1/large.webp"), new byte[100_000]);
+        assertThat(this.files.loadWebp(PictureKind.ARTICLE, 1, ImageSize.WIDE)).isEmpty();
+    }
+
+    @Test
+    void aPhotoDeletedWhileItsMissingVersionIsMadeStaysDeleted() throws IOException {
+        upload(1);
+        Files.delete(this.dir.resolve("articles/1/wide.jpg"));
+        final PictureFiles slow = new PictureFiles(this.storage, new ImageResizer() {
+            @Override
+            public java.util.Map<ImageSize, EncodedImage> resize(byte[] data, java.util.Map<ImageSize, Integer> sizes) {
+                final java.util.Map<ImageSize, EncodedImage> made = super.resize(data, sizes);
+                WebpCopiesTest.this.storage.delete(PictureKind.ARTICLE, 1);
+                return made;
+            }
+        }, this.encoder);
+
+        assertThat(slow.addMissingVersions(PictureKind.ARTICLE, 1)).isFalse();
+
+        assertThat(this.dir.resolve("articles/1")).doesNotExist();
+    }
+
+    @Test
+    void startingWhileTheSiteStopsIsNoError() {
+        this.copies.destroy();
+        org.assertj.core.api.Assertions.assertThatCode(this.copies::start).doesNotThrowAnyException();
+    }
+
     /** Each photo is looked at once, so the copies may only start when a size added later is there too. */
     @Test
     void theCopiesStartAfterTheMissingVersions() throws IOException {

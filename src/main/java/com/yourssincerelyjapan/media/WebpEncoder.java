@@ -38,7 +38,8 @@ public class WebpEncoder {
     private static final float QUALITY = 0.8f;
     /**
      * For photos full of small details, such as grass or gravel. They make the biggest files, and nobody sees the
-     * stronger compression in them. Smooth ones, such as a sky, show it first, so they stay at QUALITY.
+     * stronger compression in them. Smooth ones, such as a sky, show it first, so they stay at QUALITY. Each size is
+     * judged alone: a smaller one has more detail in each dot, so it is detailed more often.
      */
     private static final float DETAILED_QUALITY = 0.72f;
     /** A photo counts as detailed when its file has more bytes than this for each of its dots. */
