@@ -1,3 +1,19 @@
+# Caddy logs a request only when something went wrong with it. The log keeps what was asked for, but not who asked:
+# no IP address and nothing their browser sent, and no secrets from the links in our emails (what comes after the "?").
+{
+	log {
+		format filter {
+			wrap json
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			request>uri regexp "[?].*" "?..."
+			error regexp "->[^ ]+" "->(visitor)"
+		}
+	}
+}
+
 # HTTPS for the site. Caddy gets and renews the certificates from Let's Encrypt by itself.
 {$SITE_DOMAIN} {
 	encode gzip
