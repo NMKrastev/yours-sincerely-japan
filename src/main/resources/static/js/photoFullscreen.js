@@ -142,7 +142,10 @@
             }
             last = now;
             if (done) {
-                slowest = Math.min(slowest, speed);
+                // A step straight up or down in between says nothing about how fast the slide still is.
+                if (speed > climb) {
+                    slowest = Math.min(slowest, speed);
+                }
                 return;
             }
 
