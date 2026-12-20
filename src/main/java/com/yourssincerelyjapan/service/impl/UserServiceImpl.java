@@ -16,6 +16,7 @@ import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.service.UserService;
+import com.yourssincerelyjapan.utils.NameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -231,7 +232,7 @@ public class UserServiceImpl implements UserService {
     public boolean updateFullName(UserDetails principal, String fullName) {
 
         fullName = fullName == null ? null : fullName.strip();
-        if (fullName == null || fullName.isBlank() || fullName.length() > 30) {
+        if (fullName == null || fullName.isBlank() || fullName.length() > 30 || NameRules.hasLink(fullName)) {
             return false;
         }
 

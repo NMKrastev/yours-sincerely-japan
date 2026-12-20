@@ -24,6 +24,22 @@ class UserRegistrationDTOTest {
     }
 
     @Test
+    void aNameWithAWebOrEmailAddressIsRefused() {
+        for (String bad : new String[]{"win bit.ly/x", "Prize at evil.com", "www.evil.com", "http://1.2.3.4", "1.2.3.4",
+                "me@evil.com", "evil．com", "evil。com", "例え.テスト", "evil.\u200bcom", "evil\u2024com"}) {
+            assertThat(nameAccepted(bad)).as(bad).isFalse();
+        }
+    }
+
+    @Test
+    void usualNamesAreAccepted() {
+        for (String good : new String[]{"J. R. Smith", "J.R. Smith", "Dr. Ana Petrova", "Martin King Jr.",
+                "Mary-Jane O'Neil", "Никола Кръстев", "山田 花子", "Yuki (ゆき)", "Ana & Leo", "Yuki..."}) {
+            assertThat(nameAccepted(good)).as(good).isTrue();
+        }
+    }
+
+    @Test
     void spacesAroundTheNameAreDropped() {
         final UserRegistrationDTO form = new UserRegistrationDTO();
         form.setFullName("  Yuki Tanaka  ");

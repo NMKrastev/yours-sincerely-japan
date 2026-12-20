@@ -20,6 +20,12 @@ function validateRegistrationForm(token) {
         smallFullName.textContent = 'Full name must be between 1 and 30 characters.';
         fullNameInput.classList.add('is-invalid');
         fullNameAlert.appendChild(smallFullName);
+    } else if (/[/@]|[.。](?:\p{N}|[\p{L}\p{M}]{2})/u.test(fullNameValue.normalize('NFKC').replace(/\p{Cf}/gu, ''))) {
+        // The same check as in NameRules.java
+        isValid = false;
+        smallFullName.textContent = 'Please write your name without a web or email address. After a dot, leave a space.';
+        fullNameInput.classList.add('is-invalid');
+        fullNameAlert.appendChild(smallFullName);
     }
 
     let emailInput = document.getElementById('email');
