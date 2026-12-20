@@ -22,6 +22,7 @@ class CountPagesTest {
         final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.addHeader("User-Agent", "Mozilla/5.0 Firefox/145.0");
         request.addHeader("Accept-Language", "en");
+        request.addHeader("Sec-Fetch-Dest", "document");
         request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/");
 
         assertThatCode(() -> new CountPages(broken).postHandle(request, new MockHttpServletResponse(), this,

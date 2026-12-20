@@ -71,7 +71,8 @@ class VisitCountFlowTest {
     }
 
     private void open(URI url, ResultMatcher expected, RequestPostProcessor... who) throws Exception {
-        var request = get(url).header("User-Agent", "Mozilla/5.0 Firefox/145.0").header("Accept-Language", "en");
+        var request = get(url).header("User-Agent", "Mozilla/5.0 Firefox/145.0").header("Accept-Language", "en")
+                .header("Sec-Fetch-Dest", "document");
         for (final RequestPostProcessor one : who) {
             request = request.with(one);
         }
@@ -150,7 +151,7 @@ class VisitCountFlowTest {
         open("/articles/single-article", status().is3xxRedirection(), visitor);
         open("/", status().isOk(), visitor, ADMIN);
         this.mockMvc.perform(get("/error").with(visitor).accept("text/html").header("User-Agent", "Mozilla/5.0 Firefox/145.0")
-                .header("Accept-Language", "en").requestAttr("jakarta.servlet.error.status_code", 404));
+                .header("Accept-Language", "en").header("Sec-Fetch-Dest", "document").requestAttr("jakarta.servlet.error.status_code", 404));
 
         assertThat(today(VisitedPart.SITE)).isEqualTo(site);
     }
