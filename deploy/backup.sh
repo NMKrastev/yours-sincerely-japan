@@ -27,7 +27,8 @@ mv ~/backups/yours-sincerely-japan-$day.sql.gz.part ~/backups/yours-sincerely-ja
 
 # An update keeps the five newest copies of the database from before it, but without updates they would stay for good.
 # The privacy policy says that backups are gone after 31 days, and the log of a failed update may name members too.
-find ~/backups -maxdepth 1 -type f \( -name 'before-update-*' -o -name failed-update.log \) -mtime +29 -delete
+find ~/backups -maxdepth 1 -type f \( -name 'before-update-*' -o -name failed-update.log \) -mtime +29 -delete \
+  || echo "$(date -Is) Old copies from before an update couldn't be deleted" >&2
 
 # The pictures of a day are second names (hard links) for the same files, so they take almost no space: a picture's
 # file never changes, and it stays on the disk until no day has a name for it any more. This is for a picture deleted

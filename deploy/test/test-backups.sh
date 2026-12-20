@@ -8,7 +8,7 @@ start_server
 gzip -t "$BACKUPS/yours-sincerely-japan-$(date +%a).sql.gz"
 ok "a backup runs"
 
-touch -d '31 days ago' "$BACKUPS/before-update-old.sql.gz" "$BACKUPS/failed-update.log" "$BACKUPS/other-old.log"
+touch -d '30 days ago' "$BACKUPS/before-update-old.sql.gz" "$BACKUPS/failed-update.log" "$BACKUPS/other-old.log"
 touch -d '28 days ago' "$BACKUPS/before-update-new.sql.gz"
 ./backup.sh
 [ ! -f "$BACKUPS/before-update-old.sql.gz" ] || wrong "a copy from before an update stays longer than a month"
