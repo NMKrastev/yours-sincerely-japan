@@ -105,8 +105,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         final User user = found.get();
         user.setPassword(this.passwordEncoder.encode(newPassword));
-        user.setPasswordResetTokenHash(null);
-        user.setPasswordResetRequestedOn(null);
+        user.cancelPasswordReset();
         // Whoever asked to move the account to another address must not finish it with an old link.
         user.cancelPendingEmailChange();
         // The link reached this inbox, which proves the address, just like the sign-up confirmation link.

@@ -130,6 +130,8 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         }
 
         user.setEmail(newEmail);
+        // A "forgot password" link in the old inbox must not open the account any more.
+        user.cancelPasswordReset();
         user.setModifiedOn(LocalDateTime.now());
         this.userRepository.save(user);
 

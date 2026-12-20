@@ -106,4 +106,14 @@ public class User extends BaseEntity {
         this.pendingEmailToken = null;
         this.pendingEmailRequestedOn = null;
     }
+
+    /**
+     * Forgets the latest "forgot password" link, so it stops working. Called when it has been used, and when the
+     * password or the email address changes: the link may lie in an inbox that no longer belongs to the account.
+     * Also when the member is blocked or an admin switches the account off.
+     */
+    public void cancelPasswordReset() {
+        this.passwordResetTokenHash = null;
+        this.passwordResetRequestedOn = null;
+    }
 }

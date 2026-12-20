@@ -50,6 +50,7 @@ public class MemberBlockServiceImpl implements MemberBlockService {
         user.setBlockedReason(reason);
         user.setPostsHidden(hidePosts);
         user.cancelPendingEmailChange();
+        user.cancelPasswordReset();
         this.userRepository.saveAndFlush(user);
 
         this.userSignOut.everywhere(user.getEmail());
