@@ -96,6 +96,7 @@ document.getElementById('contact-form')?.addEventListener('submit', validateRegi
     };
 
     // No answer, for example when the connection broke: the form goes without one, and the site's reply says what to do.
+    // For v3 keys only: with v2 keys a puzzle can take longer.
     form.addEventListener('click', event => {
         if (event.target !== button) {
             return;
