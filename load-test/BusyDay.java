@@ -222,7 +222,7 @@ public class BusyDay {
             final HttpRequest request = HttpRequest.newBuilder(URI.create(this.site + path))
                     .timeout(Duration.ofSeconds(30)).header("Accept", "text/html,image/webp,*/*")
                     // Like a browser, so the site counts these visits as it counts readers'.
-                    .header("Accept-Language", "en").header("User-Agent", "Mozilla/5.0 (busy day)").build();
+                    .header("Accept-Language", "en").header("Sec-Fetch-Dest", "document").header("User-Agent", "Mozilla/5.0 (busy day)").build();
             return browser.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).handle((answer, error) -> {
                 times.add((System.nanoTime() - start) / 1_000_000);
                 if (error != null) {

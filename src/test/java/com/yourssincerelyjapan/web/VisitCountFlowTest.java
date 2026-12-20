@@ -151,7 +151,8 @@ class VisitCountFlowTest {
         open("/articles/single-article", status().is3xxRedirection(), visitor);
         open("/", status().isOk(), visitor, ADMIN);
         this.mockMvc.perform(get("/error").with(visitor).accept("text/html").header("User-Agent", "Mozilla/5.0 Firefox/145.0")
-                .header("Accept-Language", "en").header("Sec-Fetch-Dest", "document").requestAttr("jakarta.servlet.error.status_code", 404));
+                .header("Accept-Language", "en").header("Sec-Fetch-Dest", "document")
+                .requestAttr("jakarta.servlet.error.status_code", 404));
 
         assertThat(today(VisitedPart.SITE)).isEqualTo(site);
     }
