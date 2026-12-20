@@ -21,10 +21,10 @@ function validateFullName(event) {
         fullNameInput.classList.add('is-invalid');
         fullNameAlert.appendChild(smallFullName);
         event.preventDefault();
-    } else if (/[/@]|[.。](?:\p{N}|[\p{L}\p{M}]{2})/u.test(fullNameValue.normalize('NFKC').replace(/\p{Cf}/gu, ''))) {
+    } else if (/\/\/|[@:]|[.。](?:\p{N}|[\p{L}\p{M}]{2})|\p{N}(?:[^\p{L}\p{N}]*\p{N}){4}/u.test(fullNameValue.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, ''))) {
         // The same check as in NameRules.java
         isValid = false;
-        smallFullName.textContent = 'Please write your name without a web or email address. After a dot, leave a space.';
+        smallFullName.textContent = 'Please write your name without a web address, email address or phone number. After a dot, leave a space.';
         fullNameInput.classList.add('is-invalid');
         fullNameAlert.appendChild(smallFullName);
         event.preventDefault();

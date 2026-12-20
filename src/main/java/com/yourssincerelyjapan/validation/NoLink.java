@@ -8,7 +8,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** No web or email address, as {@link com.yourssincerelyjapan.utils.NameRules} finds them. */
+/** No web address, email address or phone number, as {@link com.yourssincerelyjapan.utils.NameRules} finds them. */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = NoLinkValidator.class)

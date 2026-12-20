@@ -10,12 +10,15 @@ import java.util.regex.Pattern;
 public final class NameRules {
 
     /**
-     * What mail programs turn into a link: a web or email address. Every address has a dot with the next letters right
-     * after it, so "J. R. Smith" and "J.R. Smith" are fine, but "J.R.Smith" needs a space. "。" works as a dot in
-     * Japanese addresses. The same check is in validateRegistrationForm.js and validateEditUserProfile.js.
+     * What mail programs turn into a link: a web address, an email address or a phone number. A web address has a dot
+     * with the next letters right after it, so "J. R. Smith" and "J.R. Smith" are fine, but "J.R.Smith" needs a space.
+     * "。" works as a dot in Japanese addresses. Five digits without a letter between them count as a phone number, so
+     * "Yuki1995" is fine. One "/" is too: "Ravi s/o Kumar" is a real name. The same check is in
+     * validateRegistrationForm.js and validateEditUserProfile.js.
      */
-    private static final Pattern LINK = Pattern.compile("[/@]|[.。](?:\\p{N}|[\\p{L}\\p{M}]{2})");
-    private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}");
+    private static final Pattern LINK = Pattern.compile("//|[@:]|[.。](?:\\p{N}|[\\p{L}\\p{M}]{2})"
+            + "|\\p{N}(?:[^\\p{L}\\p{N}]*\\p{N}){4}");
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}]");
 
     private NameRules() {
     }
