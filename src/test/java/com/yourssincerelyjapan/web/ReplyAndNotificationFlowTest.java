@@ -146,6 +146,13 @@ class ReplyAndNotificationFlowTest {
         this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + start.getId())
                         .param("commentContent", "The first one, better").with(as(this.first)).with(csrf()))
                 .andExpect(redirectedUrl(storyPage() + "?page=1#comment-" + start.getId()));
+
+        // A member whose posts are hidden can still edit, and goes back to the story's comments.
+        this.first.setPostsHidden(true);
+        this.userRepository.save(this.first);
+        this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + start.getId())
+                        .param("commentContent", "Edited once more").with(as(this.first)).with(csrf()))
+                .andExpect(redirectedUrl(storyPage() + "#comments"));
     }
 
     @Test

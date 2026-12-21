@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.CommentDTO;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.CommentService;
@@ -105,7 +106,7 @@ public class CommentController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, TOO_LONG);
         }
 
-        this.commentService.editComment(id, commentContent, principal);
+        final Long articleId = this.commentService.editComment(id, commentContent, principal);
 
         if (commentContent.isBlank()) {
 
@@ -113,8 +114,15 @@ public class CommentController {
             session.setAttribute("commentId", id);
         }
 
-        // Back to the comment itself, on whichever page of comments it is.
-        modelAndView.setViewName("redirect:" + this.commentService.findLink(id, principal));
+        // Back to the comment itself, on whichever page of comments it is. A member whose posts are hidden still sees
+        // their own story, but not the comment's link: they go back to the story's comments, as before.
+        String link;
+        try {
+            link = this.commentService.findLink(id, principal);
+        } catch (ResourceNotFoundException e) {
+            link = String.format("/articles/single-article/%d#comments", articleId);
+        }
+        modelAndView.setViewName("redirect:" + link);
 
         return modelAndView;
     }
