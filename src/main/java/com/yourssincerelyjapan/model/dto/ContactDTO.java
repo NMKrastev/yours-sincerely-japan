@@ -38,8 +38,9 @@ public class ContactDTO {
         this.fullName = FormText.cut(fullName, 30);
     }
 
+    /** Phone keyboards often add a space after an address. */
     public void setEmail(String email) {
-        this.email = FormText.cut(email, 255);
+        this.email = email == null ? null : FormText.cut(email.strip(), 255);
     }
 
     public void setContactContent(String contactContent) {

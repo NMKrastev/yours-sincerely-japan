@@ -98,6 +98,18 @@ class UserRegistrationControllerTest {
     }
 
     @Test
+    void aSpaceAfterTheEmailAddressIsDropped() throws Exception {
+        final String email = newEmail();
+
+        signUp("Yuki", email + " ", true).andExpect(redirectedUrl("/users/login?isRegistered=true"));
+        assertThat(this.userRepository.findByEmail(email)).isPresent();
+
+        final String wide = newEmail();
+        signUp("Yuki", wide + "\u3000", true).andExpect(redirectedUrl("/users/login?isRegistered=true"));
+        assertThat(this.userRepository.findByEmail(wide)).isPresent();
+    }
+
+    @Test
     void anAddressThatHasAnAccountGetsTheSameAnswerAndOnlyItsOwnerHearsOfIt() throws Exception {
         final String email = newEmail();
         signUp("Yuki", email, true);

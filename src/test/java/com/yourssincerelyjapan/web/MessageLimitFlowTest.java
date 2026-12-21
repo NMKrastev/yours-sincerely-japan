@@ -169,6 +169,17 @@ class MessageLimitFlowTest {
     }
 
     @Test
+    void aSpaceAfterTheEmailAddressIsDropped() throws Exception {
+        this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", " visitor@test.bg ")
+                        .param("contactContent", "Hello from Nara").param("g-recaptcha-response", "person").with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr("203.0.113.78");
+                            return request;
+                        }))
+                .andExpect(redirectedUrl("/contacts?emailSent=true"));
+    }
+
+    @Test
     void lineBreaksInAContactMessageCountOnce() throws Exception {
         this.mockMvc.perform(post("/contacts").param("fullName", "Visitor").param("email", "visitor@test.bg")
                         .param("contactContent", "line\r\n".repeat(1000)).param("g-recaptcha-response", "person").with(csrf()).with(request -> {
