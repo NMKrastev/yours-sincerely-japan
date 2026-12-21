@@ -17,14 +17,9 @@
 
             <div class="mt-3">
                 <th:block th:if="${param.emailSent}">
-                    <div class="alert alert-success text-center" role="alert">
-                        Dear <span th:text="${fullName}"></span>,</br></br>
-                        We appreciate you taking the time to reach out to us. Your message has been successfully received, and we will get back to you as soon as possible.</br>
-                        Our team is dedicated to providing excellent service, and we look forward to addressing your inquiry.</br>
-                        In the meantime, feel free to explore our website for more information.</br>
-                        Thank you once again for choosing us. We value your interest and will make every effort to assist you promptly.</br></br>
-                        Best Regards,
-                        Yours sincerely, Japan!
+                    <div class="alert alert-success text-center" role="status">
+                        <strong>Thank you<th:block th:if="${fullName}" th:text="|, ${fullName}|"></th:block>!</strong><br/>
+                        Your message has arrived. We'll answer you by email as soon as we can.
                     </div>
                 </th:block>
             </div>

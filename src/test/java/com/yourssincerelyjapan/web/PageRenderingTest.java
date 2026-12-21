@@ -119,6 +119,14 @@ class PageRenderingTest {
     }
 
     @Test
+    void theContactPageThanksByName() throws Exception {
+        this.mockMvc.perform(get("/contacts").param("emailSent", "true").sessionAttr("fullName", "Yuki"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thank you, Yuki!")))
+                .andExpect(content().string(containsString("answer you by email")));
+    }
+
+    @Test
     void signUpFormGivesTheMinimumAgeAndLinksThePrivacyPolicy() throws Exception {
         mockMvc.perform(get("/users/registration"))
                 .andExpect(content().string(containsString("at least 16")))

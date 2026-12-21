@@ -102,22 +102,22 @@
             <div class="mt-3">
                 <th:block th:if="${param.isRegistered}">
                     <div class="alert alert-success text-center" role="alert">
-                        <strong>Thank you for signing up!</strong></br>
-                        We've sent you an email. Please open it to finish.</br>
+                        <strong>Thank you for signing up!</strong><br/>
+                        We've sent you an email. Please open it to finish.<br/>
                         If it doesn't arrive within a few minutes, please check your spam folder,
                         or <a th:href="@{/users/password/forgot}">choose a new password</a>: that confirms your address too.
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'confirmed'}">
                     <div class="alert alert-success text-center" role="alert">
-                        <strong>Your email address has been changed.</strong></br>
+                        <strong>Your email address has been changed.</strong><br/>
                         Please sign in with your new email address.
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'link_invalid'}">
                     <div class="alert alert-danger text-center" role="alert">
-                        This email change link is invalid, already used or older than 24 hours.</br>
-                        Sign in with your current email and request the change again from My account.
+                        This email change link is invalid, already used or older than 24 hours.<br/>
+                        Sign in with your current email and request the change again in Account settings.
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'email_taken'}">
@@ -133,7 +133,7 @@
                 </th:block>
                 <th:block th:if="${param.isInvalidToken}">
                     <div class="alert alert-danger text-center" role="alert">
-                        This confirmation link is invalid, already used or older than 7 days.</br>
+                        This confirmation link is invalid, already used or older than 7 days.<br/>
                         If you can't sign in, <a th:href="@{/users/password/forgot}">choose a new password</a>: that confirms your email too.
                     </div>
                 </th:block>
