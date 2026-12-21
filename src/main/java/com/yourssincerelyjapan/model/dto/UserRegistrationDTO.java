@@ -38,8 +38,9 @@ public class UserRegistrationDTO {
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
     private String email;
 
+    /** Phone keyboards often add a space after an address. */
     public void setEmail(String email) {
-        this.email = FormText.cut(email, 255);
+        this.email = email == null ? null : FormText.cut(email.strip(), 255);
     }
 
     @NotEmpty(message = MANDATORY_FIELD)
