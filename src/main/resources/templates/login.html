@@ -125,6 +125,12 @@
                         That email address is now used by another account, so your email was not changed.
                     </div>
                 </th:block>
+                <th:block th:if="${param.emailConfirmed}">
+                    <div class="alert alert-success text-center" role="status">
+                        <strong>Your email address is confirmed.</strong><br/>
+                        You can sign in now.
+                    </div>
+                </th:block>
                 <th:block th:if="${param.passwordReset}">
                     <div class="alert alert-success text-center" role="status">
                         <strong>Your password has been changed.</strong><br/>

@@ -414,7 +414,8 @@ class SecurityGapsTest {
     void signUpLinksWorkForSevenDays() throws Exception {
         this.owner.setEnabled(false);
         this.stranger.setEnabled(false);
-        openSignUpLink(this.owner, LocalDateTime.now().minusDays(6)).andExpect(redirectedUrl("/users/login"));
+        openSignUpLink(this.owner, LocalDateTime.now().minusDays(6))
+                .andExpect(redirectedUrl("/users/login?emailConfirmed=true"));
         openSignUpLink(this.stranger, LocalDateTime.now().minusDays(8)).andExpect(redirectedUrl("/users/login?isInvalidToken=true"));
 
         assertThat(this.userRepository.findById(this.owner.getId()).orElseThrow().isEnabled()).isTrue();
