@@ -50,7 +50,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return false;
         }
 
-        final String address = email == null ? "" : email.trim();
+        final String address = email == null ? "" : email.strip();
         if (address.isEmpty()) {
             return true;
         }

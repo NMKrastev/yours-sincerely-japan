@@ -65,7 +65,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
             case RIGHT -> { }
         }
 
-        final String email = newEmail == null ? "" : newEmail.trim().toLowerCase();
+        final String email = newEmail == null ? "" : newEmail.strip().toLowerCase();
 
         if (!EMAIL_PATTERN.matcher(email).matches()) {
             return EmailChangeStatus.INVALID_EMAIL;

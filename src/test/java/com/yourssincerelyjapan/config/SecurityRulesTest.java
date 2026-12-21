@@ -153,6 +153,16 @@ class SecurityRulesTest {
     }
 
     @Test
+    void aSpaceAfterTheEmailAddressDoesNotStopSigningIn() throws Exception {
+        // Also the wide space of a Japanese keyboard, which sign-up drops too.
+        for (String space : new String[]{" ", "\u3000"}) {
+            this.mockMvc.perform(formLogin("/users/login").userParameter("email")
+                            .user(this.owner.getEmail() + space).password(PASSWORD))
+                    .andExpect(redirectedUrl("/"));
+        }
+    }
+
+    @Test
     void signInWithAWrongPasswordFails() throws Exception {
         this.mockMvc.perform(formLogin("/users/login").userParameter("email")
                         .user(this.owner.getEmail()).password("wrong-password"))

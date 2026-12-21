@@ -71,7 +71,7 @@ public class KnownBrowsers {
             return Optional.empty();
         }
 
-        return this.userRepository.findByEmailIgnoreCase(email.trim())
+        return this.userRepository.findByEmailIgnoreCase(email.strip())
                 .flatMap(user -> known.stream()
                         .filter(cookie -> cookie.getName().equals(COOKIE + user.getId())).findFirst()
                         .flatMap(cookie -> check(cookie.getValue(), user)));

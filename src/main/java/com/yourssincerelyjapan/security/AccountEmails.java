@@ -30,7 +30,7 @@ public class AccountEmails {
         if (typed == null || typed.isBlank()) {
             return typed;
         }
-        final String email = typed.trim();
+        final String email = typed.strip();
         return isPlain(email)
                 ? this.userRepository.findByEmailIgnoreCase(email).map(User::getEmail).orElse(email)
                 : email;

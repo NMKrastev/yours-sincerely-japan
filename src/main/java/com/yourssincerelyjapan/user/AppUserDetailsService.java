@@ -28,7 +28,8 @@ public class AppUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(final String email) throws UsernameNotFoundException {
 
         // MySQL would also find the account by an accented spelling of its email (see AccountEmails).
-        return Optional.of(email)
+        // strip(), like sign-up: a phone keyboard may add a space after the address, also a wide one.
+        return Optional.of(email.strip())
                 .filter(AccountEmails::isPlain)
                 .flatMap(this.userRepository::findByEmailIgnoreCase)
                 .map(AppUserDetailsService::getUserDetails)
