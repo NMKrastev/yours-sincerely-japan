@@ -2,7 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.SiteEmailMatch;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -30,7 +30,9 @@ public class ContactDTO {
     @SiteEmailMatch
     private String email;
 
-    @NotBlank(message = FIELD_MUST_NOT_BE_EMPTY)
+    @NotNull(message = FIELD_MUST_NOT_BE_EMPTY)
+    // Something besides spaces, also the wide space of a Japanese keyboard, which @NotBlank lets through.
+    @Pattern(regexp = "(?s).*[^\\s\\p{Z}].*", message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = CONTACT_CONTENT_LENGTH)
     @Size(max = 5000, message = CONTACT_CONTENT_TOO_LONG)
     private String contactContent;
