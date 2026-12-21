@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
@@ -124,6 +125,19 @@ class PageRenderingTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Thank you, Yuki!")))
                 .andExpect(content().string(containsString("answer you by email")));
+        // A name the template could take for "false" is still shown.
+        this.mockMvc.perform(get("/contacts").param("emailSent", "true").sessionAttr("fullName", "No"))
+                .andExpect(content().string(containsString("Thank you, No!")));
+    }
+
+    @Test
+    void theThankYouNameIsShownOnlyOnce() throws Exception {
+        final MockHttpSession session = new MockHttpSession();
+        session.setAttribute("fullName", "Yuki");
+        this.mockMvc.perform(get("/contacts").param("emailSent", "true").session(session))
+                .andExpect(content().string(containsString("Thank you, Yuki!")));
+        this.mockMvc.perform(get("/contacts").param("emailSent", "true").session(session))
+                .andExpect(content().string(not(containsString("Yuki"))));
     }
 
     @Test

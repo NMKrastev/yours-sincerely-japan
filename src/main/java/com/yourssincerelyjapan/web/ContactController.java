@@ -52,7 +52,7 @@ public class ContactController {
 
         if (fullName != null) {
             modelAndView.addObject("fullName", fullName);
-            session.removeAttribute("name");
+            session.removeAttribute("fullName");
         }
 
         modelAndView.setViewName("contacts");

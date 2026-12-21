@@ -101,7 +101,7 @@
 
             <div class="mt-3">
                 <th:block th:if="${param.isRegistered}">
-                    <div class="alert alert-success text-center" role="alert">
+                    <div class="alert alert-success text-center" role="status">
                         <strong>Thank you for signing up!</strong><br/>
                         We've sent you an email. Please open it to finish.<br/>
                         If it doesn't arrive within a few minutes, please check your spam folder,
@@ -109,7 +109,7 @@
                     </div>
                 </th:block>
                 <th:block th:if="${param.emailChange != null and param.emailChange[0] == 'confirmed'}">
-                    <div class="alert alert-success text-center" role="alert">
+                    <div class="alert alert-success text-center" role="status">
                         <strong>Your email address has been changed.</strong><br/>
                         Please sign in with your new email address.
                     </div>

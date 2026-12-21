@@ -18,7 +18,7 @@
             <div class="mt-3">
                 <th:block th:if="${param.emailSent}">
                     <div class="alert alert-success text-center" role="status">
-                        <strong>Thank you<th:block th:if="${fullName}" th:text="|, ${fullName}|"></th:block>!</strong><br/>
+                        <strong>Thank you<th:block th:if="${fullName != null}" th:text="|, ${fullName}|"></th:block>!</strong><br/>
                         Your message has arrived. We'll answer you by email as soon as we can.
                     </div>
                 </th:block>
