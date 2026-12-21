@@ -173,6 +173,17 @@ class PageRenderingTest {
     }
 
     @Test
+    void aPagePastTheEndGoesToTheLastPage() throws Exception {
+        this.mockMvc.perform(get("/categories/travel").param("page", "999"))
+                .andExpect(redirectedUrlPattern("/categories/travel?page=*"));
+        this.mockMvc.perform(get("/categories/travel").param("page", "0")).andExpect(status().isOk());
+        this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()).param("page", "50"))
+                .andExpect(redirectedUrlPattern("/articles/single-article/" + this.travelArticle.getId() + "*"));
+        this.mockMvc.perform(get("/users/want-to-go").param("page", "50").with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(redirectedUrlPattern("/users/want-to-go*"));
+    }
+
+    @Test
     void categoryWithStoriesShowsNoEmptyState() throws Exception {
         this.mockMvc.perform(get("/categories/travel"))
                 .andExpect(status().isOk())
