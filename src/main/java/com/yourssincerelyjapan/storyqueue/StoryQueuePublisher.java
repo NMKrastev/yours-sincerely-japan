@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -224,10 +225,22 @@ public class StoryQueuePublisher {
         }
     }
 
+    /**
+     * If {@code to} already has a folder of that name, from an earlier story, this one gets "-2", "-3" and so on.
+     * Otherwise it couldn't move, and would stay first in the queue for good.
+     */
     private Path move(Path folder, String to) throws IOException {
 
-        final Path target = this.queue.resolve(to).resolve(folder.getFileName());
-        Files.createDirectories(target.getParent());
-        return Files.move(folder, target);
+        final Path into = Files.createDirectories(this.queue.resolve(to));
+        final String name = folder.getFileName().toString();
+        for (int copy = 1; ; copy++) {
+            try {
+                return Files.move(folder, into.resolve(copy == 1 ? name : name + "-" + copy));
+            } catch (FileAlreadyExistsException e) {
+                if (copy == 1000) {
+                    throw e;
+                }
+            }
+        }
     }
 }
