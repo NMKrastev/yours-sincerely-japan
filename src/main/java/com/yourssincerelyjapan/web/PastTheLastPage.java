@@ -69,7 +69,8 @@ public class PastTheLastPage implements WebMvcConfigurer, HandlerInterceptor {
         return address.build(true).toUriString();
     }
 
+    /** A "+" is written out too: Tomcat reads it as a space, so a search for "c++" would come back as "c  ". */
     private static String encode(String text) {
-        return UriUtils.encodeQueryParam(text, StandardCharsets.UTF_8);
+        return UriUtils.encodeQueryParam(text, StandardCharsets.UTF_8).replace("+", "%2B");
     }
 }

@@ -185,6 +185,10 @@ class PageRenderingTest {
                         }))
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
                         .matches("/categories/travel\\?x=a%20b&page=\\d+"));
+        // A "+" in a word stays a "+".
+        this.mockMvc.perform(get("/categories/travel").param("page", "999").param("q", "c++"))
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
+                        .matches("/categories/travel\\?q=c%2B%2B&page=\\d+"));
         this.mockMvc.perform(get("/categories/travel").param("page", "0")).andExpect(status().isOk());
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()).param("page", "50"))
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
