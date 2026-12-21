@@ -75,8 +75,9 @@ class PageAddressesTest {
                 final MvcResult result = this.mockMvc.perform(get(address).with(user(this.writer.getEmail()).roles("USER")))
                         .andReturn();
                 // A page past the end goes on to the last page of the same list.
-                if (result.getResponse().getStatus() == 302) {
-                    assertThat(result.getResponse().getRedirectedUrl()).as(address).startsWith(page.split("\\?")[0]);
+                if (result.getResponse().getStatus() == 302 && ending.contains("page=") && !ending.contains("page=-")) {
+                    assertThat(result.getResponse().getRedirectedUrl()).as(address)
+                            .startsWith(page.split("\\?")[0]).doesNotContain("page=99999").doesNotContain("page=1&");
                 } else {
                     assertThat(result.getResponse().getStatus()).as(address).isEqualTo(200);
                 }

@@ -9,6 +9,9 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
+
+import java.nio.charset.StandardCharsets;
 
 /**
  * A page number past the end of a list, from an old link or a typed address, goes to the last page there is. Otherwise
@@ -26,25 +29,47 @@ public class PastTheLastPage implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler, ModelAndView page) {
 
+        // Only an ordinary page: a "busy, try again" page stays as it is, so the browser doesn't search again at once.
         if (page == null || !"GET".equals(request.getMethod()) || request.getParameter("page") == null
+                || (page.getStatus() != null && !page.getStatus().is2xxSuccessful())
                 || page.getViewName() == null || page.getViewName().startsWith("redirect:")) {
+            return;
+        }
+        // The address is sent back to the browser, so it must stay on this site.
+        final String path = request.getRequestURI();
+        if (!path.startsWith("/") || path.startsWith("//") || path.contains("\\")) {
             return;
         }
         for (final Object value : page.getModel().values()) {
             if (value instanceof Page<?> list && list.getNumber() > 0 && list.getNumber() >= list.getTotalPages()) {
                 page.clear();
-                page.setViewName("redirect:" + lastPage(request, list.getTotalPages()));
+                page.setViewName("redirect:" + lastPage(request, path, list.getTotalPages()));
                 return;
             }
         }
     }
 
-    /** The same address with the last page, or without a page number when the list is empty. */
-    private static String lastPage(HttpServletRequest request, int pages) {
+    /**
+     * The same address with the last page, or without a page number when the list is empty. Built from the decoded
+     * parameters, so a page number written in another way (pa%67e) is replaced too and the browser isn't sent round.
+     */
+    private static String lastPage(HttpServletRequest request, String path, int pages) {
 
-        final UriComponentsBuilder address = UriComponentsBuilder.fromPath(request.getRequestURI())
-                .query(request.getQueryString());
-        return (pages == 0 ? address.replaceQueryParam("page") : address.replaceQueryParam("page", pages - 1))
-                .build().toUriString();
+        final UriComponentsBuilder address = UriComponentsBuilder.fromPath(path);
+        request.getParameterMap().forEach((name, values) -> {
+            if (!"page".equals(name)) {
+                for (final String value : values) {
+                    address.queryParam(encode(name), encode(value));
+                }
+            }
+        });
+        if (pages > 0) {
+            address.queryParam("page", pages - 1);
+        }
+        return address.build(true).toUriString();
+    }
+
+    private static String encode(String text) {
+        return UriUtils.encodeQueryParam(text, StandardCharsets.UTF_8);
     }
 }

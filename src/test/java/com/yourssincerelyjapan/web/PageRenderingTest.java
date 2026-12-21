@@ -175,12 +175,22 @@ class PageRenderingTest {
     @Test
     void aPagePastTheEndGoesToTheLastPage() throws Exception {
         this.mockMvc.perform(get("/categories/travel").param("page", "999"))
-                .andExpect(redirectedUrlPattern("/categories/travel?page=*"));
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl()).matches("/categories/travel\\?page=\\d+"));
+        // The page number written in another way is replaced too, so the browser isn't sent round and round.
+        // (Tomcat decodes the name; MockMvc doesn't, so the request is built as Tomcat would hand it on.)
+        this.mockMvc.perform(get("/categories/travel").param("page", "999").param("x", "a b")
+                        .with(request -> {
+                            request.setQueryString("pa%67e=999&x=a%20b");
+                            return request;
+                        }))
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
+                        .matches("/categories/travel\\?x=a%20b&page=\\d+"));
         this.mockMvc.perform(get("/categories/travel").param("page", "0")).andExpect(status().isOk());
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()).param("page", "50"))
-                .andExpect(redirectedUrlPattern("/articles/single-article/" + this.travelArticle.getId() + "*"));
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
+                        .matches("/articles/single-article/" + this.travelArticle.getId() + "\\?page=\\d+"));
         this.mockMvc.perform(get("/users/want-to-go").param("page", "50").with(user(this.author.getEmail()).roles("USER")))
-                .andExpect(redirectedUrlPattern("/users/want-to-go*"));
+                .andExpect(redirectedUrl("/users/want-to-go"));
     }
 
     @Test
