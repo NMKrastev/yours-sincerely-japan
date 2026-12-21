@@ -121,6 +121,26 @@ class StoryQueuePublisherTest {
     }
 
     @Test
+    void aFolderNameUsedBeforeDoesNotStopTheQueue() throws IOException {
+        story("01-story", "Title: First\nCategory: Food\n\nThis story is long enough.");
+        assertThat(this.publisher.publishNext()).isTrue();
+        story("01-story", "Title: Second\nCategory: Food\n\nThis story is long enough.");
+        story("02-story", "Title: Third\nCategory: Food\n\nThis story is long enough.");
+
+        assertThat(this.publisher.publishNext()).isTrue();
+        assertThat(this.queue.resolve("posted/01-story-2/story.txt")).content().contains("Second");
+
+        // The same for one that is set aside.
+        story("03-story", "Title: Fine\n\nNo category this time.");
+        Files.createDirectories(this.queue.resolve("failed/03-story"));
+        assertThat(this.publisher.publishNext()).isTrue();
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.queue.resolve("failed/03-story-2/story.txt")).content().contains("No category");
+        assertThat(this.queue.resolve("waiting")).isEmptyDirectory();
+        verify(this.articleService, times(3)).createArticle(any(), any());
+    }
+
+    @Test
     void doesNothingWithoutAnAuthorOrAQueue() throws IOException {
         assertThat(this.publisher.publishNext()).isFalse();
 
