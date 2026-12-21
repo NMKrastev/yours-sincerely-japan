@@ -98,6 +98,13 @@ class PageRenderingTest {
     }
 
     @Test
+    void theSignInPageSaysThatTheEmailIsConfirmed() throws Exception {
+        this.mockMvc.perform(get("/users/login").param("emailConfirmed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Your email address is confirmed.")));
+    }
+
+    @Test
     void registrationPageShowsReCaptchaSiteKey() throws Exception {
         this.mockMvc.perform(get("/users/registration"))
                 .andExpect(status().isOk())

@@ -148,7 +148,7 @@ public class UserRegistrationController {
             return modelAndView;
         }
 
-        modelAndView.setViewName("redirect:/users/login");
+        modelAndView.setViewName("redirect:/users/login?emailConfirmed=true");
 
         return modelAndView;
 
