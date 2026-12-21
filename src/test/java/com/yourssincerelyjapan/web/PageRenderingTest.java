@@ -849,7 +849,7 @@ class PageRenderingTest {
 
         this.mockMvc.perform(patch(comment + "edit/" + commentId).param("commentContent", "  ")
                         .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
-                .andExpect(redirectedUrl(story + "#comments"));
+                .andExpect(redirectedUrl(story + "?page=0#comment-" + commentId));
         assertEquals(this.commentText, this.commentRepository.findById(commentId).orElseThrow().getCommentContent());
 
         this.mockMvc.perform(delete(comment + "delete/" + commentId)
