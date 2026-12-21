@@ -105,7 +105,7 @@ public class CommentController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, TOO_LONG);
         }
 
-        final Long articleId = this.commentService.editComment(id, commentContent, principal);
+        this.commentService.editComment(id, commentContent, principal);
 
         if (commentContent.isBlank()) {
 
@@ -113,7 +113,8 @@ public class CommentController {
             session.setAttribute("commentId", id);
         }
 
-        modelAndView.setViewName(String.format("redirect:/articles/single-article/%d#comments", articleId));
+        // Back to the comment itself, on whichever page of comments it is.
+        modelAndView.setViewName("redirect:" + this.commentService.findLink(id, principal));
 
         return modelAndView;
     }

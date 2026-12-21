@@ -30,6 +30,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -133,6 +134,18 @@ class ReplyAndNotificationFlowTest {
         this.mockMvc.perform(get("/comments/" + answer.getId()))
                 .andExpect(redirectedUrl(storyPage() + "?page=1#comment-" + answer.getId()));
         this.mockMvc.perform(get(storyPage()).param("page", "1")).andExpect(content().string(containsString("An answer")));
+    }
+
+    @Test
+    void editingACommentOnALaterPageGoesBackToIt() throws Exception {
+        final Comment start = comment(this.first, "The first one");
+        for (int i = 0; i < CommentService.COMMENTS_PER_PAGE; i++) {
+            comment(this.second, "Newer " + i);
+        }
+
+        this.mockMvc.perform(patch("/articles/single-article/comment/edit/" + start.getId())
+                        .param("commentContent", "The first one, better").with(as(this.first)).with(csrf()))
+                .andExpect(redirectedUrl(storyPage() + "?page=1#comment-" + start.getId()));
     }
 
     @Test
