@@ -31,6 +31,7 @@
                                class="form-control"
                                id="fullName" aria-labelledby="editUserFullNameLabel"
                                name="fullName"
+                               maxlength="30"
                                th:value="*{fullName}"/>
                         <div class="invalid-feedback alert alert-danger" id="full-name-alert"></div>
                     </div>
@@ -64,6 +65,7 @@
                                class="form-control"
                                id="email" aria-labelledby="editUserEmailLabel"
                                name="email"
+                               maxlength="255"
                                th:field="*{email}"/>
                         <div class="invalid-feedback alert alert-danger" id="email-alert"></div>
                         <label class="form-label mt-3" for="emailCurrentPassword">Current password</label>
