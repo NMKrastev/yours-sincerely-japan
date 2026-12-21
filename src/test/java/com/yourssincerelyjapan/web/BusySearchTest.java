@@ -103,6 +103,9 @@ class BusySearchTest {
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(content().string(containsString("Many people are searching right now.")))
                     .andExpect(content().string(not(containsString("Nothing found"))));
+            // Also on a later page: it isn't sent on to the first, which would search again at once.
+            this.mockMvc.perform(get("/search").param("q", "kyoto").param("page", "3"))
+                    .andExpect(status().isServiceUnavailable());
             // The search page itself, without words, doesn't need a turn.
             this.mockMvc.perform(get("/search")).andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("Many people"))));

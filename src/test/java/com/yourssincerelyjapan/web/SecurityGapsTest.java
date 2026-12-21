@@ -436,7 +436,8 @@ class SecurityGapsTest {
     void pageNumbersBeyondCountingAreNotFound(String address) throws Exception {
         final String page = address + (address.contains("?") ? "&" : "?") + "page=";
         this.mockMvc.perform(get(page + "2147483647")).andExpect(status().isNotFound());
-        this.mockMvc.perform(get(page + "1000000")).andExpect(status().isOk());
+        // Past the end of the list, so on to its last page.
+        this.mockMvc.perform(get(page + "1000000")).andExpect(status().is3xxRedirection());
     }
 
     @Test
