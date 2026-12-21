@@ -130,10 +130,10 @@ class StoryQueuePublisherTest {
         assertThat(this.publisher.publishNext()).isTrue();
         assertThat(this.queue.resolve("posted/01-story-2/story.txt")).content().contains("Second");
 
-        // The same for one that is set aside.
         story("03-story", "Title: Fine\n\nNo category this time.");
         Files.createDirectories(this.queue.resolve("failed/03-story"));
         assertThat(this.publisher.publishNext()).isTrue();
+        // The same for one that is set aside.
         assertThat(this.publisher.publishNext()).isFalse();
         assertThat(this.queue.resolve("failed/03-story-2/story.txt")).content().contains("No category");
         assertThat(this.queue.resolve("waiting")).isEmptyDirectory();
