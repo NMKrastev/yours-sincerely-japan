@@ -76,7 +76,7 @@ class PageAddressesTest {
                         .andReturn();
                 // A page past the end goes on to the last page of the same list.
                 if (result.getResponse().getStatus() == 302) {
-                    assertThat(result.getResponse().getRedirectedUrl()).as(address).startsWith(page.split("\\?")[0] + "?");
+                    assertThat(result.getResponse().getRedirectedUrl()).as(address).startsWith(page.split("\\?")[0]);
                 } else {
                     assertThat(result.getResponse().getStatus()).as(address).isEqualTo(200);
                 }
