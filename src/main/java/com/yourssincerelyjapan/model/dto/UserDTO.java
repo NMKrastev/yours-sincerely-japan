@@ -25,6 +25,7 @@ public class UserDTO {
     private String fullName;
 
     @NotEmpty(message = MANDATORY_FIELD)
+    @Size(max = 255, message = VALID_EMAIL)
     @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
     private String email;
 

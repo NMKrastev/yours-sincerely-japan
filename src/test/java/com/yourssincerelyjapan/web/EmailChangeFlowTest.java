@@ -124,6 +124,7 @@ class EmailChangeFlowTest {
     @Test
     void invalidAndSameAddressesAreRefused() throws Exception {
         requestChange("not-an-email", PASSWORD, "INVALID_EMAIL");
+        requestChange("a".repeat(250) + "@test.bg", PASSWORD, "INVALID_EMAIL");
         requestChange(this.owner.getEmail().toUpperCase(), PASSWORD, "SAME_EMAIL");
 
         assertThat(reload().getPendingEmail()).isNull();

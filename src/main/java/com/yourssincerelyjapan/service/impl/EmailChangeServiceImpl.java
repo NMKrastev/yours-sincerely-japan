@@ -67,7 +67,8 @@ public class EmailChangeServiceImpl implements EmailChangeService {
 
         final String email = newEmail == null ? "" : newEmail.strip().toLowerCase();
 
-        if (!EMAIL_PATTERN.matcher(email).matches()) {
+        // The database keeps at most 255 characters.
+        if (email.length() > 255 || !EMAIL_PATTERN.matcher(email).matches()) {
             return EmailChangeStatus.INVALID_EMAIL;
         }
 

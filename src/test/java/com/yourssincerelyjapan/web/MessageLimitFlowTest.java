@@ -200,6 +200,20 @@ class MessageLimitFlowTest {
         }
     }
 
+    @Test
+    void aNameOrMessageOfOnlySpacesIsRefused() throws Exception {
+        for (String[] form : new String[][]{{"   ", "Hello from Nara"}, {"Visitor", "   \r\n  "}, {"Visitor", "\u3000\u3000\u00a0"}}) {
+            this.mockMvc.perform(post("/contacts").param("fullName", form[0]).param("email", "visitor@test.bg")
+                            .param("contactContent", form[1]).param("g-recaptcha-response", "person").with(csrf())
+                            .with(request -> {
+                                request.setRemoteAddr("203.0.113.79");
+                                return request;
+                            }))
+                    .andExpect(status().isOk());
+        }
+        verify(this.emailService, times(0)).sendSimpleEmail(any());
+    }
+
     /** Refused ones come back with their words, and don't use up the messages of a real person. */
     @Test
     void aContactMessageFromAProgramIsNotSent() throws Exception {
