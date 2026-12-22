@@ -166,6 +166,17 @@ All of these run on the server, in `~/yours-sincerely-japan`.
 - **MySQL and Caddy:** `update-services.sh`, on the 1st of every month at 03:30 (the server's clock is UTC). It makes a backup first, stays on MySQL 8.4 and Caddy 2, and goes back to the version before if the site doesn't work with the new one. The morning check emails you about it for three days; if an update stopped halfway, every day until one works. To run it yourself: `./update-services.sh`.
 - **Settings of MySQL and Caddy in `docker-compose.yml`:** a deploy never restarts these two, so a change to their settings waits. The deploy and the morning check say so. To apply it, at a quiet time: `./update-services.sh settings`. If the site doesn't work with the new settings, it goes back to the ones before. After an update of Docker itself the check may say this although nothing was changed; the same command settles it.
 
+## Another site on this server
+
+Caddy also reads the files `/data/sites/*.caddy` in its volume. They stay there through deploys, and are not in this repository. To add or change one, in `~/yours-sincerely-japan`:
+
+1. `docker compose exec caddy mkdir -p /data/sites`
+2. `docker compose cp name.caddy caddy:/data/sites/name.caddy`
+3. `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`. If it reports a mistake, fix or remove the file right away: with a mistake in it, deploys stop and Caddy can't restart.
+4. `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`
+
+The other site runs in its own containers, with a memory limit, on the network `yours-sincerely-japan_default`, where Caddy can reach it.
+
 ## Prepared stories
 
 The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
