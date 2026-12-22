@@ -241,13 +241,15 @@ class MessageLimitFlowTest {
         for (Map.Entry<String, String> form : forms.entrySet()) {
             this.mockMvc.perform(get(form.getKey()).with(signedIn())).andExpect(status().isOk())
                     .andExpect(content().string(containsString("data-action=\"" + form.getValue() + "\"")))
-                    .andExpect(content().string(containsString("data-callback=\"sendCheckedForm\"")))
                     .andExpect(content().string(containsString("/js/checkedForm")))
                     .andExpect(content().string(containsString("/js/sendOnce")))
                     .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
                     .andExpect(content().string(containsString("protected by reCAPTCHA")))
                     .andExpect(content().string(containsString("https://www.google.com/recaptcha/api.js")));
         }
+        this.mockMvc.perform(get("/users/profile").with(signedIn()))
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.PASSWORD_CHANGE_ACTION + "\"")))
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.ACCOUNT_DELETION_ACTION + "\"")));
         this.mockMvc.perform(get("/users/registration")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.REGISTER_ACTION + "\"")))
                 .andExpect(content().string(containsString("protected by reCAPTCHA")));

@@ -68,6 +68,7 @@ class MemberBlockFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.PASSWORD_RESET_ACTION)).thenReturn(true);
         when(this.reCaptchaService.isHuman("person", ReCaptchaService.FORGOT_PASSWORD_ACTION)).thenReturn(true);
         when(this.reCaptchaService.isHuman("person", ReCaptchaService.REPORT_ACTION)).thenReturn(true);
         this.member = saveUser("Member", UserRoleEnum.USER);
@@ -121,7 +122,7 @@ class MemberBlockFlowTest {
                 }));
         final ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
         verify(this.emailService).sendPasswordResetLink(any(), eq(this.member.getEmail()), token.capture());
-        this.mockMvc.perform(post("/users/password/reset").param("token", token.getValue())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").param("token", token.getValue())
                         .param("password", "Another1!").param("confirmPassword", "Another1!").with(csrf()))
                 .andExpect(redirectedUrl("/users/login?passwordReset=true"));
 

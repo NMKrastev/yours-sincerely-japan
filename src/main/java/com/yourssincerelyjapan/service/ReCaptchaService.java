@@ -31,12 +31,26 @@ public interface ReCaptchaService {
      */
     String EMAIL_CHANGE_ACTION = "email_change";
 
+    /**
+     * The action name the button for a new password on the account page sends.
+     */
+    String PASSWORD_CHANGE_ACTION = "password_change";
+
+    /**
+     * The action name the form behind an emailed "forgot password" link sends.
+     */
+    String PASSWORD_RESET_ACTION = "password_reset";
+
+    /**
+     * The action name the "Delete my account" button sends.
+     */
+    String ACCOUNT_DELETION_ACTION = "account_deletion";
+
     Optional<ReCaptchaResponseDTO> verify(String token);
 
     /**
      * Asks Google about the token and decides whether the visitor may go on with the given action. Every form that makes
-     * the site send an email for a visitor, or to an address somebody typed, needs this check: the email service asks
-     * for it.
+     * the site send an email needs this check, except those for admins: the email service asks for it.
      */
     boolean isHuman(String token, String expectedAction);
 }

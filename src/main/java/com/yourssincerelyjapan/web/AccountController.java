@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.model.enums.AccountDeletionStatus;
 import com.yourssincerelyjapan.service.AccountDeletionService;
 import com.yourssincerelyjapan.service.AccountExportService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,10 +29,13 @@ public class AccountController {
 
     private final AccountDeletionService accountDeletionService;
     private final AccountExportService accountExportService;
+    private final ReCaptchaService reCaptchaService;
 
-    public AccountController(AccountDeletionService accountDeletionService, AccountExportService accountExportService) {
+    public AccountController(AccountDeletionService accountDeletionService, AccountExportService accountExportService,
+                             ReCaptchaService reCaptchaService) {
         this.accountDeletionService = accountDeletionService;
         this.accountExportService = accountExportService;
+        this.reCaptchaService = reCaptchaService;
     }
 
     @GetMapping("/export")
@@ -52,11 +56,14 @@ public class AccountController {
                                       @AuthenticationPrincipal UserDetails principal,
                                       @RequestParam(name = "currentPassword", required = false) String currentPassword,
                                       @RequestParam(name = "confirmDeletion", required = false) boolean confirmDeletion,
+                                      @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                       HttpServletRequest request,
                                       RedirectAttributes redirectAttributes) throws ServletException {
 
         final AccountDeletionStatus status =
-                this.accountDeletionService.deleteOwnAccount(principal, currentPassword, confirmDeletion);
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.ACCOUNT_DELETION_ACTION)
+                        ? this.accountDeletionService.deleteOwnAccount(principal, currentPassword, confirmDeletion)
+                        : AccountDeletionStatus.NOT_CHECKED;
 
         if (status == AccountDeletionStatus.DELETED) {
             request.logout();

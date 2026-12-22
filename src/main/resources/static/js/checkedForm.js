@@ -1,11 +1,10 @@
-// reCAPTCHA's check starts with a press of the button. It turns the button off while it checks, calls
-// sendCheckedForm, and only then turns the button on again. One such button on a page; sign-up has its own way.
-(() => {
-    const button = document.querySelector('button.g-recaptcha');
-    const form = button?.form;
-    if (!form) {
-        return;
-    }
+// reCAPTCHA's check starts with a press of the button. It turns the button off while it checks, calls the function in
+// data-callback, and only then turns the button on again. That function isn't told which button it was, so each button
+// gets its own here, before Google's script looks for it. Sign-up has its own way.
+document.querySelectorAll('button.g-recaptcha').forEach((button, number) => {
+    const form = button.form;
+    const callback = `sendCheckedForm${number}`;
+    button.dataset.callback = callback;
     let noAnswer;
     let closed = false;
 
@@ -14,7 +13,7 @@
         noAnswer = undefined;
     };
 
-    window.sendCheckedForm = () => {
+    window[callback] = () => {
         stopWaiting();
         if (closed) {
             return;
@@ -53,4 +52,4 @@
             button.disabled = false;
         }
     });
-})();
+});

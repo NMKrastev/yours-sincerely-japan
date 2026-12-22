@@ -18,6 +18,7 @@ import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.scheduler.EmailCopyCleanup;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -78,6 +80,7 @@ class AccountDeletionAndExportFlowTest {
     @Autowired private com.yourssincerelyjapan.service.AccountExportService exportService;
 
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User owner;
     private User other;
@@ -90,6 +93,7 @@ class AccountDeletionAndExportFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.ACCOUNT_DELETION_ACTION)).thenReturn(true);
         this.owner = newUser("owner", UserRoleEnum.USER);
         this.other = newUser("other", UserRoleEnum.USER);
 
@@ -176,7 +180,7 @@ class AccountDeletionAndExportFlowTest {
     }
 
     private void deleteAs(User user, String password, boolean confirmed, String expectedRedirect) throws Exception {
-        var request = delete("/users/profile/account")
+        var request = delete("/users/profile/account").param("g-recaptcha-response", "person")
                 .param("currentPassword", password)
                 .with(user(user.getEmail()).roles("USER"))
                 .with(csrf());
@@ -184,6 +188,22 @@ class AccountDeletionAndExportFlowTest {
             request = request.param("confirmDeletion", "true");
         }
         this.mockMvc.perform(request).andExpect(redirectedUrl(expectedRedirect));
+    }
+
+    @Test
+    void aProgramCannotDeleteTheAccount() throws Exception {
+        for (String answer : new String[]{"program", ""}) {
+            this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", answer)
+                            .param("currentPassword", PASSWORD).param("confirmDeletion", "true")
+                            .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                    .andExpect(redirectedUrl("/users/profile"))
+                    .andExpect(flash().attribute("accountDeletionStatus", "NOT_CHECKED"));
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(this.userRepository.findById(this.owner.getId()).isPresent());
+        org.mockito.Mockito.verifyNoInteractions(this.emailService);
+        this.mockMvc.perform(get("/users/profile").flashAttr("accountDeletionStatus", "NOT_CHECKED")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("so your account was not deleted. Please try")));
     }
 
     @Test
@@ -245,13 +265,13 @@ class AccountDeletionAndExportFlowTest {
     @Test
     void wrongPasswordOrMissingConfirmationDeletesNothing() throws Exception {
 
-        this.mockMvc.perform(delete("/users/profile/account")
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "person")
                         .param("currentPassword", "Wrong123!").param("confirmDeletion", "true")
                         .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(redirectedUrl("/users/profile"))
                 .andExpect(flash().attribute("accountDeletionStatus", "WRONG_PASSWORD"));
 
-        this.mockMvc.perform(delete("/users/profile/account")
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "person")
                         .param("currentPassword", PASSWORD)
                         .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(redirectedUrl("/users/profile"))
@@ -267,7 +287,7 @@ class AccountDeletionAndExportFlowTest {
 
         final User admin = newUser("admin", UserRoleEnum.ADMIN, UserRoleEnum.USER);
 
-        this.mockMvc.perform(delete("/users/profile/account")
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "person")
                         .param("currentPassword", PASSWORD).param("confirmDeletion", "true")
                         .with(user(admin.getEmail()).roles("ADMIN", "USER")).with(csrf()))
                 .andExpect(redirectedUrl("/users/profile"))
@@ -279,11 +299,11 @@ class AccountDeletionAndExportFlowTest {
     @Test
     void deletingNeedsSignInAndTheFormToken() throws Exception {
 
-        this.mockMvc.perform(delete("/users/profile/account").param("currentPassword", PASSWORD)
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "person").param("currentPassword", PASSWORD)
                         .param("confirmDeletion", "true").with(csrf()))
                 .andExpect(redirectedUrl("/users/login"));
 
-        this.mockMvc.perform(delete("/users/profile/account").param("currentPassword", PASSWORD)
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "person").param("currentPassword", PASSWORD)
                         .param("confirmDeletion", "true").with(user(this.owner.getEmail()).roles("USER")))
                 .andExpect(status().isForbidden());
 

@@ -5,6 +5,7 @@ import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -51,11 +53,13 @@ class PasswordChangeFlowTest {
     @Autowired private SessionRegistry sessionRegistry;
 
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User owner;
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.PASSWORD_CHANGE_ACTION)).thenReturn(true);
         this.owner = this.userRepository.save(User.builder()
                 .email("pw-" + UUID.randomUUID() + "@test.bg")
                 .fullName("Password User")
@@ -67,7 +71,7 @@ class PasswordChangeFlowTest {
     }
 
     private void change(String current, String password, String confirm, String expected) throws Exception {
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                         .param("currentPassword", current)
                         .param("password", password)
                         .param("confirmPassword", confirm)
@@ -91,7 +95,7 @@ class PasswordChangeFlowTest {
 
     @Test
     void missingCurrentPasswordChangesNothing() throws Exception {
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                         .param("password", NEW_PASSWORD)
                         .param("confirmPassword", NEW_PASSWORD)
                         .with(user(this.owner.getEmail()).roles("USER"))
@@ -124,6 +128,23 @@ class PasswordChangeFlowTest {
     }
 
     @Test
+    void aProgramCannotChangeThePassword() throws Exception {
+        for (String answer : new String[]{"program", ""}) {
+            this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", answer)
+                            .param("currentPassword", PASSWORD).param("password", NEW_PASSWORD)
+                            .param("confirmPassword", NEW_PASSWORD)
+                            .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                    .andExpect(flash().attribute("passwordChangeStatus", "NOT_CHECKED"));
+        }
+        assertThat(passwordIs(PASSWORD)).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(this.emailService);
+        this.mockMvc.perform(get("/users/profile").flashAttr("passwordChangeStatus", "NOT_CHECKED")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                        .contains("so your password was not changed. Please try"));
+    }
+
+    @Test
     void changingToAndFroStopsAfterFiveTimesADay() throws Exception {
         for (int i = 0; i < 5; i++) {
             change(i % 2 == 0 ? PASSWORD : NEW_PASSWORD, i % 2 == 0 ? NEW_PASSWORD : PASSWORD,
@@ -146,7 +167,7 @@ class PasswordChangeFlowTest {
         MockHttpSession phone = (MockHttpSession) this.mockMvc.perform(formLogin("/users/login").userParameter("email")
                 .user(this.owner.getEmail()).password(PASSWORD)).andReturn().getRequest().getSession(false);
 
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                         .session(laptop)
                         .param("currentPassword", PASSWORD)
                         .param("password", NEW_PASSWORD)

@@ -71,6 +71,7 @@ class EmailChangeFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.PASSWORD_CHANGE_ACTION)).thenReturn(true);
         when(this.reCaptchaService.isHuman("person", ReCaptchaService.EMAIL_CHANGE_ACTION)).thenReturn(true);
         this.owner = saveUser("old-" + UUID.randomUUID() + "@test.bg");
         this.newEmail = "new-" + UUID.randomUUID() + "@test.bg";
@@ -335,7 +336,7 @@ class EmailChangeFlowTest {
         requestChange(this.newEmail, PASSWORD, "SENT");
         final String token = sentToken();
 
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                         .param("currentPassword", PASSWORD).param("password", "Other456!").param("confirmPassword", "Other456!")
                         .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(redirectedUrl("/users/profile"));
@@ -408,7 +409,7 @@ class EmailChangeFlowTest {
 
         this.owner = reload();
         link = forgotPasswordLink();
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                         .param("currentPassword", PASSWORD).param("password", "Other456!").param("confirmPassword", "Other456!")
                         .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
                 .andExpect(flash().attribute("passwordChangeStatus", "CHANGED"));

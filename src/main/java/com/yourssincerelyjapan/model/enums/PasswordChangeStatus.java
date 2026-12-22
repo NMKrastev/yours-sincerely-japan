@@ -5,6 +5,8 @@ package com.yourssincerelyjapan.model.enums;
  */
 public enum PasswordChangeStatus {
     CHANGED,
+    /** reCAPTCHA couldn't tell that a person sent the form. */
+    NOT_CHECKED,
     WRONG_PASSWORD,
     /** Too many wrong passwords in a short time: not even the right one counts for a while. */
     TOO_MANY_PASSWORDS,

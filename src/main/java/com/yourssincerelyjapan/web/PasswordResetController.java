@@ -87,10 +87,14 @@ public class PasswordResetController {
                                        @RequestParam(value = "token", required = false) String token,
                                        @RequestParam(value = "password", required = false) String password,
                                        @RequestParam(value = "confirmPassword", required = false) String confirmPassword,
+                                       @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                        HttpServletRequest request, HttpServletResponse response) {
 
         final Optional<Long> member = this.passwordResetService.memberOf(token);
-        final PasswordResetStatus status = this.passwordResetService.resetPassword(token, password, confirmPassword);
+        final PasswordResetStatus status =
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.PASSWORD_RESET_ACTION)
+                        ? this.passwordResetService.resetPassword(token, password, confirmPassword)
+                        : PasswordResetStatus.NOT_CHECKED;
 
         switch (status) {
             case RESET -> {

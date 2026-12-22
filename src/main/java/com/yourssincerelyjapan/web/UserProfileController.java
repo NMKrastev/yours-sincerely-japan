@@ -194,13 +194,17 @@ public class UserProfileController {
                                        @RequestParam(name = "currentPassword", required = false) String currentPassword,
                                        @RequestParam("password") String password,
                                        @RequestParam(name = "confirmPassword", required = false) String confirmPassword,
+                                       @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                        HttpSession session,
                                        HttpServletRequest request,
                                        HttpServletResponse response,
                                        RedirectAttributes redirectAttributes) {
 
-        final PasswordChangeStatus status = this.passwordChangeService
-                .changePassword(principal, currentPassword, password, confirmPassword, session.getId());
+        final PasswordChangeStatus status =
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.PASSWORD_CHANGE_ACTION)
+                        ? this.passwordChangeService.changePassword(principal, currentPassword, password,
+                                confirmPassword, session.getId())
+                        : PasswordChangeStatus.NOT_CHECKED;
 
         if (status == PasswordChangeStatus.CHANGED) {
             // The new password ended every known browser. This one is the owner's: it keeps its own tries.
