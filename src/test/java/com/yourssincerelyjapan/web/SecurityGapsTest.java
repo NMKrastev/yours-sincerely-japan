@@ -377,7 +377,7 @@ class SecurityGapsTest {
     }
 
     private ResultActions changeEmail(String password) throws Exception {
-        return this.mockMvc.perform(patch("/users/profile/email").param("email", UUID.randomUUID().toString().substring(0, 18) + "@test.bg")
+        return this.mockMvc.perform(patch("/users/profile/email").param("g-recaptcha-response", "x").param("email", UUID.randomUUID().toString().substring(0, 18) + "@test.bg")
                 .param("currentPassword", password).with(as(this.owner)).with(csrf()));
     }
 
@@ -390,10 +390,10 @@ class SecurityGapsTest {
         }
         changeEmail(PASSWORD).andExpect(flash().attribute("emailChangeStatus", "TOO_MANY_PASSWORDS"));
         // One count for all three, so the next form isn't five more guesses.
-        this.mockMvc.perform(patch("/users/profile/password").param("currentPassword", PASSWORD).param("password", "Another1!")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "x").param("currentPassword", PASSWORD).param("password", "Another1!")
                         .param("confirmPassword", "Another1!").with(as(this.owner)).with(csrf()))
                 .andExpect(flash().attribute("passwordChangeStatus", "TOO_MANY_PASSWORDS"));
-        this.mockMvc.perform(delete("/users/profile/account").param("currentPassword", PASSWORD).param("confirmDeletion", "true")
+        this.mockMvc.perform(delete("/users/profile/account").param("g-recaptcha-response", "x").param("currentPassword", PASSWORD).param("confirmDeletion", "true")
                         .with(as(this.owner)).with(csrf()))
                 .andExpect(flash().attribute("accountDeletionStatus", "TOO_MANY_PASSWORDS"));
 

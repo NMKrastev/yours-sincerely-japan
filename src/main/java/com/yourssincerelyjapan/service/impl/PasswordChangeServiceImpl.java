@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
@@ -24,16 +25,18 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
     private final EmailService emailService;
     private final UserSignOut userSignOut;
     private final OwnPasswordCheck ownPasswordCheck;
+    private final AttemptLimits attemptLimits;
 
     public PasswordChangeServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
                                      EmailService emailService, UserSignOut userSignOut,
-                                     OwnPasswordCheck ownPasswordCheck) {
+                                     OwnPasswordCheck ownPasswordCheck, AttemptLimits attemptLimits) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.userSignOut = userSignOut;
         this.ownPasswordCheck = ownPasswordCheck;
+        this.attemptLimits = attemptLimits;
     }
 
     @Override
@@ -60,6 +63,11 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
 
         if (this.passwordEncoder.matches(newPassword, user.getPassword())) {
             return PasswordChangeStatus.SAME_AS_CURRENT;
+        }
+
+        // Each change sends an email, so a program could use up the site's emails by changing to and fro.
+        if (!this.attemptLimits.tryPasswordChange(user.getId())) {
+            return PasswordChangeStatus.TOO_MANY_CHANGES;
         }
 
         user.setPassword(this.passwordEncoder.encode(newPassword));

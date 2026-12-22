@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -68,12 +70,16 @@ class PasswordResetAndSignInFlowTest {
     @Autowired private RememberMeTokenRepository rememberMeTokens;
 
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User owner;
     private String ip;
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.PASSWORD_RESET_ACTION)).thenReturn(true);
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.PASSWORD_CHANGE_ACTION)).thenReturn(true);
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.FORGOT_PASSWORD_ACTION)).thenReturn(true);
         this.ip = "10.77.0." + NEXT_IP.getAndIncrement();
         this.owner = this.userRepository.save(User.builder()
                 .email("reset-" + UUID.randomUUID() + "@test.bg")
@@ -93,7 +99,8 @@ class PasswordResetAndSignInFlowTest {
     }
 
     private void askForLink(String email, String expectedRedirect) throws Exception {
-        this.mockMvc.perform(post("/users/password/forgot").param("email", email).with(csrf()).with(fromIp()))
+        this.mockMvc.perform(post("/users/password/forgot").param("email", email)
+                        .param("g-recaptcha-response", "person").with(csrf()).with(fromIp()))
                 .andExpect(redirectedUrl(expectedRedirect));
     }
 
@@ -119,6 +126,48 @@ class PasswordResetAndSignInFlowTest {
 
     // ---------- Forgot password ----------
 
+    /** The same answer for every address, so a program doesn't learn who has an account. */
+    @Test
+    void aProgramGetsNoLinkSentAndLearnsNothing() throws Exception {
+        for (String email : new String[]{this.owner.getEmail(), "nobody@test.bg"}) {
+            for (String answer : new String[]{"program", ""}) {
+                this.mockMvc.perform(post("/users/password/forgot").param("email", email)
+                                .param("g-recaptcha-response", answer).with(csrf()).with(fromIp()))
+                        .andExpect(status().isOk())
+                        .andExpect(content().string(containsString("no link was sent")))
+                        .andExpect(content().string(containsString("value=\"" + email + "\"")));
+            }
+        }
+        org.mockito.Mockito.verifyNoInteractions(this.emailService);
+    }
+
+    /** The link still works afterwards, and its secret leaves the address before Google's script loads. */
+    @Test
+    void aProgramCannotUseTheLink() throws Exception {
+        final String token = emailedToken();
+        for (String answer : new String[]{"program", ""}) {
+            this.mockMvc.perform(post("/users/password/reset").param("token", token).param("g-recaptcha-response", answer)
+                            .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD).with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("so your password was not changed")))
+                    .andExpect(content().string(containsString("value=\"" + token + "\"")));
+        }
+        assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
+
+        // A link that no longer works is refused at once, also without an answer from Google.
+        this.mockMvc.perform(post("/users/password/reset").param("token", "made-up").with(csrf()))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+        this.mockMvc.perform(get("/users/password/forgot").param("openAgain", "true"))
+                .andExpect(content().string(containsString("open the link in our email once more")));
+
+        final String page = this.mockMvc.perform(get("/users/password/reset").param("token", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(page).contains("data-action=\"" + ReCaptchaService.PASSWORD_RESET_ACTION + "\"")
+                .contains("protected by reCAPTCHA").contains("data-send-once").contains("/js/checkedForm");
+        assertThat(page.indexOf("/js/hideLinkSecret")).isPositive()
+                .isLessThan(page.indexOf("https://www.google.com/recaptcha/api.js"));
+    }
+
     @Test
     void forgotPasswordPageIsPublicAndLinkedFromSignIn() throws Exception {
         this.mockMvc.perform(get("/users/login"))
@@ -139,7 +188,7 @@ class PasswordResetAndSignInFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Choose a new password")));
 
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                         .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
                 .andExpect(redirectedUrl("/users/login?passwordReset=true"));
 
@@ -161,12 +210,12 @@ class PasswordResetAndSignInFlowTest {
     void mismatchedOrWeakPasswordsKeepTheFormAndTheLink() throws Exception {
         final String token = emailedToken();
 
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                         .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", "Other123#"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("The two passwords don't match")));
 
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                         .param("token", token).param("password", "weak").param("confirmPassword", "weak"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("too weak")));
@@ -184,7 +233,7 @@ class PasswordResetAndSignInFlowTest {
 
         this.mockMvc.perform(get("/users/password/reset").param("token", token))
                 .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                         .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
                 .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
         assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
@@ -195,7 +244,7 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(get("/users/password/reset").param("token", "made-up"))
                 .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
         this.mockMvc.perform(get("/users/password/reset"))
-                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+                .andExpect(redirectedUrl("/users/password/forgot?openAgain=true"));
     }
 
     @Test
@@ -227,7 +276,7 @@ class PasswordResetAndSignInFlowTest {
         assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isEqualTo(1);
 
         final String token = emailedToken();
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                 .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD));
 
         assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isZero();
@@ -240,7 +289,7 @@ class PasswordResetAndSignInFlowTest {
         this.userRepository.save(user);
 
         final String token = emailedToken();
-        this.mockMvc.perform(post("/users/password/reset").with(csrf())
+        this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                 .param("token", token).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD));
 
         assertThat(reload().isEnabled()).isTrue();
@@ -347,7 +396,7 @@ class PasswordResetAndSignInFlowTest {
     void changingThePasswordForgetsRememberedBrowsers() throws Exception {
         final Cookie cookie = signIn(this.owner.getEmail(), PASSWORD, true).getResponse().getCookie("remember-me");
 
-        this.mockMvc.perform(patch("/users/profile/password")
+        this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person")
                 .param("currentPassword", PASSWORD).param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD)
                 .with(user(this.owner.getEmail()).roles("USER")).with(csrf()));
 
@@ -478,7 +527,7 @@ class PasswordResetAndSignInFlowTest {
         final Cookie before = knownBrowser();
         aStrangerGuessesFiveTimes();
 
-        final Cookie after = this.mockMvc.perform(post("/users/password/reset").with(csrf()).param("token", emailedToken())
+        final Cookie after = this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf()).param("token", emailedToken())
                         .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD))
                 .andExpect(redirectedUrl("/users/login?passwordReset=true"))
                 .andReturn().getResponse().getCookie(knownName());
@@ -491,7 +540,7 @@ class PasswordResetAndSignInFlowTest {
     void changingThePasswordOnMyProfileKeepsThisBrowserKnownAndEndsTheOthers() throws Exception {
         final Cookie elsewhere = knownBrowser();
 
-        final Cookie here = this.mockMvc.perform(patch("/users/profile/password").param("currentPassword", PASSWORD)
+        final Cookie here = this.mockMvc.perform(patch("/users/profile/password").param("g-recaptcha-response", "person").param("currentPassword", PASSWORD)
                         .param("password", NEW_PASSWORD).param("confirmPassword", NEW_PASSWORD)
                         .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
                 .andReturn().getResponse().getCookie(knownName());
@@ -504,7 +553,7 @@ class PasswordResetAndSignInFlowTest {
 
     @Test
     void aRefusedNewPasswordDoesNotMakeTheBrowserKnown() throws Exception {
-        assertThat(this.mockMvc.perform(post("/users/password/reset").with(csrf()).param("token", emailedToken())
+        assertThat(this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf()).param("token", emailedToken())
                         .param("password", "weak").param("confirmPassword", "weak"))
                 .andReturn().getResponse().getCookie(knownName())).isNull();
     }

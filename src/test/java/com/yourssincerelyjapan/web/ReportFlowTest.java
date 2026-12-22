@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.enums.ReportReason;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,7 @@ class ReportFlowTest {
     @Autowired private CommentRepository commentRepository;
     @Autowired private ReportRepository reportRepository;
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User writer;
     private User reader;
@@ -55,6 +57,7 @@ class ReportFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.REPORT_ACTION)).thenReturn(true);
         this.writer = saveUser("Writer");
         this.reader = saveUser("Reader");
         this.story = this.articleRepository.save(Article.builder().title("A reported story")
@@ -109,6 +112,28 @@ class ReportFlowTest {
         this.mockMvc.perform(get("/report/story/999999999")).andExpect(status().isNotFound());
         this.mockMvc.perform(get("/report/comment/999999999")).andExpect(status().isNotFound());
         assertEquals(0, this.reportRepository.count());
+    }
+
+    /** They come back with their words, and don't use up the reports of a real person. */
+    @Test
+    void aReportFromAProgramIsNotSent() throws Exception {
+        for (int i = 0; i < 11; i++) {
+            this.mockMvc.perform(post(storyForm()).param("reason", "SPAM").param("note", "Buy my things")
+                            .param("g-recaptcha-response", i % 2 == 0 ? "program" : "").with(csrf()).with(request -> {
+                                request.setRemoteAddr("203.0.113.78");
+                                return request;
+                            }))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("the report was not sent")))
+                    .andExpect(content().string(containsString("Buy my things")));
+        }
+        assertEquals(0, this.reportRepository.count());
+        verify(this.emailService, times(0)).sendReportNotice(any(), any());
+
+        this.mockMvc.perform(report(storyForm()).with(csrf()).with(request -> {
+            request.setRemoteAddr("203.0.113.78");
+            return request;
+        })).andExpect(status().is3xxRedirection());
     }
 
     @Test
@@ -220,7 +245,7 @@ class ReportFlowTest {
     /** Every report comes from its own address, so the tests don't use up each other's limit. */
     private static MockHttpServletRequestBuilder report(String url) {
         final String address = "10." + UUID.randomUUID();
-        return post(url).param("reason", "SPAM").with(request -> {
+        return post(url).param("reason", "SPAM").param("g-recaptcha-response", "person").with(request -> {
             request.setRemoteAddr(address);
             return request;
         });

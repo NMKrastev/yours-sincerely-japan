@@ -11,6 +11,8 @@ import java.util.List;
 
 import static com.yourssincerelyjapan.service.ReCaptchaService.REGISTER_ACTION;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class ReCaptchaServiceImplTest {
 
@@ -32,6 +34,17 @@ class ReCaptchaServiceImplTest {
         dto.setAction(action);
         dto.setHostname(hostname);
         return dto;
+    }
+
+    @Test
+    void aFormWithoutAnAnswerIsNotFromAPerson() {
+        final RestClient google = mock(RestClient.class);
+        final ReCaptchaServiceImpl asked = new ReCaptchaServiceImpl(google, new ReCaptchaConfig(), new SiteConfiguration());
+
+        for (String answer : new String[]{null, "", "  "}) {
+            assertThat(asked.isHuman(answer, REGISTER_ACTION)).isFalse();
+        }
+        verifyNoInteractions(google);
     }
 
     @Test

@@ -39,6 +39,11 @@ public class ReCaptchaServiceImpl implements ReCaptchaService {
     @Override
     public boolean isHuman(String token, String expectedAction) {
 
+        // No answer at all means the browser didn't load Google's script, so there is nothing to ask Google.
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+
         return this.verify(token)
                 .map(response -> this.accepts(response, expectedAction))
                 .orElse(false);

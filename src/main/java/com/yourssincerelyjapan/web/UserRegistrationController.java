@@ -67,9 +67,8 @@ public class UserRegistrationController {
                                          HttpServletRequest request,
                                          @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse) throws UnsupportedEncodingException {
 
-        // No answer at all means the browser didn't load Google's script, so there is nothing to ask Google.
-        final boolean isHuman = !reCaptchaResponse.isBlank()
-                && this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
+        final boolean isHuman =
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REGISTER_ACTION);
 
         if (!isHuman) {
 

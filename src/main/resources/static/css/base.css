@@ -284,6 +284,7 @@ main:focus {
     margin: 0 auto 1.5rem;
 }
 
+/* Allowed only where the page has the words of fragments/recaptcha.html instead. */
 .grecaptcha-badge {
     visibility: hidden;
 }

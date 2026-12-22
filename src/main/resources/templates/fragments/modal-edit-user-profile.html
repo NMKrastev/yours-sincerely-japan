@@ -50,7 +50,8 @@
             <div class="modal-content">
                 <form id="emailForm"
                       th:action="@{/users/profile/email}"
-                      th:method="PATCH">
+                      th:method="PATCH"
+                      data-send-once>
                     <div class="modal-header">
                         <h2 class="modal-title fs-5" id="editUserEmailLabel">
                             Email
@@ -80,9 +81,14 @@
                         We'll send an email to the new address. Your email address changes only after you open the link in it,
                         and you'll then sign in again with the new address.
                     </p>
+                    <div class="mx-3">
+                        <p th:replace="~{fragments/recaptcha.html :: note}"></p>
+                    </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Send email</button>
+                        <button type="submit" class="g-recaptcha btn btn-primary"
+                                th:attr="data-sitekey=${reCaptchaSiteKey}"
+                                data-action="email_change">Send email</button>
                     </div>
                 </form>
             </div>
@@ -149,7 +155,8 @@
             <div class="modal-content">
                 <form id="passwordForm"
                       th:action="@{/users/profile/password}"
-                      th:method="PATCH">
+                      th:method="PATCH"
+                      data-send-once>
                     <div class="modal-header">
                         <h2 class="modal-title fs-5" id="editUserPasswordLabel">
                             Password
@@ -195,9 +202,14 @@
                         </p>
                         <div class="invalid-feedback alert alert-danger" id="confirm-password-alert"></div>
                     </div>
+                    <div class="mx-3">
+                        <p th:replace="~{fragments/recaptcha.html :: note}"></p>
+                    </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="submit" class="g-recaptcha btn btn-primary"
+                                th:attr="data-sitekey=${reCaptchaSiteKey}"
+                                data-action="password_change">Save</button>
                     </div>
                 </form>
             </div>
@@ -210,7 +222,8 @@
             <div class="modal-content">
                 <form id="deleteAccountForm"
                       th:action="@{/users/profile/account}"
-                      th:method="DELETE">
+                      th:method="DELETE"
+                      data-send-once>
                     <div class="modal-header">
                         <h2 class="modal-title fs-5" id="deleteAccountLabel">
                             Delete your account?
@@ -242,9 +255,14 @@
                             </label>
                         </div>
                     </div>
+                    <div class="mx-3">
+                        <p th:replace="~{fragments/recaptcha.html :: note}"></p>
+                    </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Keep my account</button>
-                        <button type="submit" class="btn btn-danger">Delete my account</button>
+                        <button type="submit" class="g-recaptcha btn btn-danger"
+                                th:attr="data-sitekey=${reCaptchaSiteKey}"
+                                data-action="account_deletion">Delete my account</button>
                     </div>
                 </form>
             </div>

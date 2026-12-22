@@ -1,8 +1,10 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.model.dto.ReportDTO;
 import com.yourssincerelyjapan.model.enums.ReportedType;
 import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import com.yourssincerelyjapan.service.ReportService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -25,11 +27,21 @@ public class ReportController {
 
     private final ReportService reportService;
     private final AttemptLimits attemptLimits;
+    private final ReCaptchaService reCaptchaService;
+    private final ReCaptchaConfig reCaptchaConfig;
 
-    public ReportController(ReportService reportService, AttemptLimits attemptLimits) {
+    public ReportController(ReportService reportService, AttemptLimits attemptLimits,
+                            ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig) {
 
         this.reportService = reportService;
         this.attemptLimits = attemptLimits;
+        this.reCaptchaService = reCaptchaService;
+        this.reCaptchaConfig = reCaptchaConfig;
+    }
+
+    @ModelAttribute("reCaptchaSiteKey")
+    public String reCaptchaSiteKey() {
+        return this.reCaptchaConfig.getSiteKey();
     }
 
     @GetMapping
@@ -45,12 +57,18 @@ public class ReportController {
                              BindingResult bindingResult,
                              @AuthenticationPrincipal UserDetails principal,
                              RedirectAttributes redirectAttributes,
+                             @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                              HttpServletRequest request) {
 
         final ModelAndView page = this.page(type, id);
 
         if (bindingResult.hasErrors()) {
             return page;
+        }
+
+        // Before the limit, so programs don't use up the reports of a real person at the same address.
+        if (!this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.REPORT_ACTION)) {
+            return page.addObject("notChecked", true);
         }
 
         if (!this.attemptLimits.tryReport(request.getRemoteAddr())) {

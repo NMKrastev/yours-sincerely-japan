@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
  *     <li>new photos in an edited story, and new profile pictures: 20 times for one member per day. Each one is
  *     work for the server and room on its disk;</li>
  *     <li>links to a new email address: 5 for one member per day;</li>
+ *     <li>new passwords on the account page: 5 for one member per day, because each one sends an email;</li>
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
  *     <li>emails that say "you already have an account": 3 to one address per day.</li>
@@ -46,6 +47,7 @@ public class AttemptLimits {
     private final AttemptLimiter photoChangeByMember;
     private final AttemptLimiter emailChangeByMember;
     private final AttemptLimiter ownPasswordByMember;
+    private final AttemptLimiter passwordChangeByMember;
     private final AttemptLimiter signUpByIp;
     private final AttemptLimiter accountExistsByEmail;
 
@@ -77,6 +79,7 @@ public class AttemptLimits {
         this.dreamByMember = new AttemptLimiter(dreamPerMember, Duration.ofDays(1));
         this.emailChangeByMember = new AttemptLimiter(emailChangePerMember, Duration.ofDays(1));
         this.ownPasswordByMember = new AttemptLimiter(ownPasswordPerMember, Duration.ofMinutes(15));
+        this.passwordChangeByMember = new AttemptLimiter(5, Duration.ofDays(1));
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
         this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
         this.accountExistsByEmail = new AttemptLimiter(3, Duration.ofDays(1));
@@ -93,7 +96,7 @@ public class AttemptLimits {
                 this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
                 this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember,
-                this.accountExistsByEmail);
+                this.passwordChangeByMember, this.accountExistsByEmail);
     }
 
     /**
@@ -161,6 +164,11 @@ public class AttemptLimits {
     /** Records a request for a link to a new email address and says whether it may be sent. */
     public boolean tryEmailChange(Long memberId) {
         return tryOnce(this.emailChangeByMember, String.valueOf(memberId));
+    }
+
+    /** Records a new password and says whether it may be saved: each one sends an email. */
+    public boolean tryPasswordChange(Long memberId) {
+        return tryOnce(this.passwordChangeByMember, String.valueOf(memberId));
     }
 
     /** Records a new account and says whether it may be made. */

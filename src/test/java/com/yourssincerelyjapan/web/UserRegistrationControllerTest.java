@@ -214,7 +214,6 @@ class UserRegistrationControllerTest {
                 .andExpect(content().string(containsString("check that you are a person")));
 
         assertThat(this.userRepository.findByEmail(email)).isEmpty();
-        verify(this.reCaptchaService, never()).isHuman(anyString(), anyString());
     }
 
     @Test

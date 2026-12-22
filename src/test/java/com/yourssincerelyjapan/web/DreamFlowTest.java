@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -53,6 +55,7 @@ class DreamFlowTest {
     @Autowired private DreamMeTooRepository meTooRepository;
     @Autowired private ReportRepository reportRepository;
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User writer;
     private User reader;
@@ -60,6 +63,7 @@ class DreamFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.REPORT_ACTION)).thenReturn(true);
         this.writer = newUser("Writer");
         this.reader = newUser("Reader");
         this.dream = this.dreamRepository.save(Dream.builder().user(this.writer)
@@ -191,7 +195,7 @@ class DreamFlowTest {
     void aReportedDreamIsKeptOrRemovedByAnAdmin() throws Exception {
         final String form = "/report/dream/" + this.dream.getId();
         this.mockMvc.perform(get(form)).andExpect(status().isOk()).andExpect(content().string(containsString("Report a dream")));
-        this.mockMvc.perform(post(form).param("reason", "SPAM").with(csrf()).with(request -> {
+        this.mockMvc.perform(post(form).param("reason", "SPAM").param("g-recaptcha-response", "person").with(csrf()).with(request -> {
             request.setRemoteAddr("10." + UUID.randomUUID());
             return request;
         })).andExpect(redirectedUrl(page()));

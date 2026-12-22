@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -223,7 +224,7 @@ class MessageLimitFlowTest {
                     .andExpect(content().string(containsString("Hello from Nara")));
         }
         verify(this.emailService, never()).sendSimpleEmail(any());
-        verify(this.reCaptchaService, times(5)).isHuman(anyString(), anyString());
+        verify(this.reCaptchaService, times(6)).isHuman(anyString(), anyString());
 
         contact("203.0.113.9").andExpect(redirectedUrl("/contacts?emailSent=true"));
         verify(this.emailService).sendSimpleEmail(any());
@@ -231,12 +232,27 @@ class MessageLimitFlowTest {
 
     /** The button must ask Google for the action the server expects, and the script with the callback must be there. */
     @Test
-    void theContactFormAsksWhetherAPersonWritesIt() throws Exception {
-        this.mockMvc.perform(get("/contacts")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.CONTACT_ACTION + "\"")))
-                .andExpect(content().string(containsString("data-callback=\"sendContactForm\"")))
-                .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
-                .andExpect(content().string(containsString("https://www.google.com/recaptcha/api.js")));
+    void everyFormThatSendsAnEmailAsksWhetherAPersonWritesIt() throws Exception {
+        final Map<String, String> forms = Map.of("/contacts", ReCaptchaService.CONTACT_ACTION,
+                "/users/password/forgot", ReCaptchaService.FORGOT_PASSWORD_ACTION,
+                "/report/story/" + this.story.getId(), ReCaptchaService.REPORT_ACTION,
+                "/users/profile", ReCaptchaService.EMAIL_CHANGE_ACTION);
+
+        for (Map.Entry<String, String> form : forms.entrySet()) {
+            this.mockMvc.perform(get(form.getKey()).with(signedIn())).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-action=\"" + form.getValue() + "\"")))
+                    .andExpect(content().string(containsString("/js/checkedForm")))
+                    .andExpect(content().string(containsString("/js/sendOnce")))
+                    .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
+                    .andExpect(content().string(containsString("protected by reCAPTCHA")))
+                    .andExpect(content().string(containsString("https://www.google.com/recaptcha/api.js")));
+        }
+        this.mockMvc.perform(get("/users/profile").with(signedIn()))
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.PASSWORD_CHANGE_ACTION + "\"")))
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.ACCOUNT_DELETION_ACTION + "\"")));
+        this.mockMvc.perform(get("/users/registration")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.REGISTER_ACTION + "\"")))
+                .andExpect(content().string(containsString("protected by reCAPTCHA")));
     }
 
     private ResultActions contact(String ip) throws Exception {

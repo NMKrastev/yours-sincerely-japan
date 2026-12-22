@@ -1,5 +1,8 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.config.ReCaptchaConfig;
+import com.yourssincerelyjapan.service.ReCaptchaService;
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.model.enums.PasswordResetStatus;
 import com.yourssincerelyjapan.service.PasswordResetService;
 import com.yourssincerelyjapan.security.KnownBrowsers;
@@ -7,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,10 +24,20 @@ public class PasswordResetController {
 
     private final PasswordResetService passwordResetService;
     private final KnownBrowsers knownBrowsers;
+    private final ReCaptchaService reCaptchaService;
+    private final ReCaptchaConfig reCaptchaConfig;
 
-    public PasswordResetController(PasswordResetService passwordResetService, KnownBrowsers knownBrowsers) {
+    public PasswordResetController(PasswordResetService passwordResetService, KnownBrowsers knownBrowsers,
+                                   ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig) {
         this.passwordResetService = passwordResetService;
         this.knownBrowsers = knownBrowsers;
+        this.reCaptchaService = reCaptchaService;
+        this.reCaptchaConfig = reCaptchaConfig;
+    }
+
+    @ModelAttribute("reCaptchaSiteKey")
+    public String reCaptchaSiteKey() {
+        return this.reCaptchaConfig.getSiteKey();
     }
 
     @GetMapping("/forgot")
@@ -36,7 +50,16 @@ public class PasswordResetController {
     @PostMapping("/forgot")
     public ModelAndView requestLink(ModelAndView modelAndView,
                                     @RequestParam(value = "email", required = false) String email,
+                                    @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                     HttpServletRequest request) {
+
+        // The form again, with the address still in it. The same for every address, so nobody learns who has an account.
+        if (!this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.FORGOT_PASSWORD_ACTION)) {
+            modelAndView.addObject("notChecked", true);
+            modelAndView.addObject("typedEmail", FormText.cut(email, 255));
+            modelAndView.setViewName("forgot-password");
+            return modelAndView;
+        }
 
         final boolean accepted = this.passwordResetService.requestReset(email, request.getRemoteAddr());
 
@@ -48,6 +71,12 @@ public class PasswordResetController {
     @GetMapping("/reset")
     public ModelAndView resetPassword(ModelAndView modelAndView,
                                       @RequestParam(value = "token", required = false) String token) {
+
+        // The page was loaded again: its address no longer has the link's secret (hideLinkSecret.js). The link may be fine.
+        if (token == null || token.isBlank()) {
+            modelAndView.setViewName("redirect:/users/password/forgot?openAgain=true");
+            return modelAndView;
+        }
 
         if (!this.passwordResetService.isLinkValid(token)) {
             modelAndView.setViewName("redirect:/users/password/forgot?linkInvalid=true");
@@ -64,10 +93,21 @@ public class PasswordResetController {
                                        @RequestParam(value = "token", required = false) String token,
                                        @RequestParam(value = "password", required = false) String password,
                                        @RequestParam(value = "confirmPassword", required = false) String confirmPassword,
+                                       @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                        HttpServletRequest request, HttpServletResponse response) {
 
         final Optional<Long> member = this.passwordResetService.memberOf(token);
-        final PasswordResetStatus status = this.passwordResetService.resetPassword(token, password, confirmPassword);
+
+        // Said at once, before they type the password again for nothing.
+        if (member.isEmpty()) {
+            modelAndView.setViewName("redirect:/users/password/forgot?linkInvalid=true");
+            return modelAndView;
+        }
+
+        final PasswordResetStatus status =
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.PASSWORD_RESET_ACTION)
+                        ? this.passwordResetService.resetPassword(token, password, confirmPassword)
+                        : PasswordResetStatus.NOT_CHECKED;
 
         switch (status) {
             case RESET -> {

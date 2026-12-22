@@ -78,10 +78,8 @@ public class ContactController {
         }
 
         // Adverts sent by programs would go out through the site's email service, which then takes the site for a
-        // spammer. Checked before the limit, so they don't use up the day's messages. No answer at all means the
-        // browser didn't load Google's script, so there is nothing to ask Google.
-        if (reCaptchaResponse.isBlank()
-                || !this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.CONTACT_ACTION)) {
+        // spammer. Checked before the limit, so they don't use up the day's messages.
+        if (!this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.CONTACT_ACTION)) {
 
             modelAndView.addObject("notChecked", true);
             modelAndView.setViewName("contacts");
