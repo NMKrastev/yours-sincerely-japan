@@ -21,6 +21,13 @@ docker compose exec -T caddy grep -q 29s /etc/caddy/Caddyfile || wrong "Caddy do
 [ -x update.sh ] || wrong "update.sh can't be run"
 ok "a deploy changes the app, not the database or Caddy"
 
+docker compose exec -T caddy sh -c 'mkdir -p /data/sites && cat > /data/sites/other.caddy' <<< $'other.localhost {\n\trespond "another site"\n}'
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
+another=$(curl -fsSk -m 10 --retry 5 --retry-all-errors --resolve other.localhost:443:127.0.0.1 https://other.localhost/) || true
+[ "$another" = "another site" ] || wrong "the other site doesn't answer: $another"
+runs good2; untouched
+ok "Caddy serves another site on this server too"
+
 deploy
 echo '{ broken' >> .new/Caddyfile
 if bash .new/update.sh good1; then wrong "a Caddyfile with a mistake was accepted"; fi

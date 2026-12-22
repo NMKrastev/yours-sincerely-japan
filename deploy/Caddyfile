@@ -34,3 +34,7 @@
 www.{$SITE_DOMAIN} {
 	redir https://{$SITE_DOMAIN}{uri} permanent
 }
+
+# Other sites on this server, each with a file of its own in Caddy's volume (see "Another site on this server" in
+# README.md). Usually there are none.
+import /data/sites/*.caddy
