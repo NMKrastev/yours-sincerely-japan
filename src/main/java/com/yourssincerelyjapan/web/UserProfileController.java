@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.KnownBrowsers;
 import com.yourssincerelyjapan.utils.SecurityUtils;
@@ -10,6 +11,7 @@ import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
 import com.yourssincerelyjapan.model.enums.PasswordChangeStatus;
 import com.yourssincerelyjapan.service.EmailChangeService;
 import com.yourssincerelyjapan.service.PasswordChangeService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import com.yourssincerelyjapan.service.UserService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,16 +34,21 @@ public class UserProfileController {
     private final PasswordChangeService passwordChangeService;
     private final AttemptLimits attemptLimits;
     private final KnownBrowsers knownBrowsers;
+    private final ReCaptchaService reCaptchaService;
+    private final ReCaptchaConfig reCaptchaConfig;
 
     public UserProfileController(UserService userService, EmailChangeService emailChangeService,
                                  PasswordChangeService passwordChangeService, AttemptLimits attemptLimits,
-                                 KnownBrowsers knownBrowsers) {
+                                 KnownBrowsers knownBrowsers, ReCaptchaService reCaptchaService,
+                                 ReCaptchaConfig reCaptchaConfig) {
 
         this.userService = userService;
         this.emailChangeService = emailChangeService;
         this.passwordChangeService = passwordChangeService;
         this.attemptLimits = attemptLimits;
         this.knownBrowsers = knownBrowsers;
+        this.reCaptchaService = reCaptchaService;
+        this.reCaptchaConfig = reCaptchaConfig;
     }
 
     @GetMapping("/profile")
@@ -70,6 +77,7 @@ public class UserProfileController {
         final UserDTO userDTO = this.userService.getUserDtoByEmail(principal);
 
         modelAndView.addObject("userDTO", userDTO);
+        modelAndView.addObject("reCaptchaSiteKey", this.reCaptchaConfig.getSiteKey());
 
         modelAndView.setViewName("user-profile");
 
@@ -107,9 +115,13 @@ public class UserProfileController {
                                     @AuthenticationPrincipal UserDetails principal,
                                     @RequestParam("email") String email,
                                     @RequestParam(name = "currentPassword", required = false) String currentPassword,
+                                    @RequestParam(value = "g-recaptcha-response", defaultValue = "") String reCaptchaResponse,
                                     RedirectAttributes redirectAttributes) {
 
-        final EmailChangeStatus status = this.emailChangeService.requestChange(principal, email, currentPassword);
+        final EmailChangeStatus status =
+                this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.EMAIL_CHANGE_ACTION)
+                        ? this.emailChangeService.requestChange(principal, email, currentPassword)
+                        : EmailChangeStatus.NOT_CHECKED;
 
         redirectAttributes.addFlashAttribute("emailChangeStatus", status.name());
         modelAndView.setViewName("redirect:/users/profile");

@@ -126,11 +126,13 @@
                 <p class="editor-hint">You need to be at least 16 to sign up. Your email address is needed to sign in and
                     to reach you about your account. <a th:href="@{/privacy-policy}">Privacy policy</a></p>
 
+                <p th:replace="~{fragments/recaptcha.html :: note}"></p>
+
                 <div class="button-holder">
                     <button class="g-recaptcha btn btn-lg btn-primary mt-3"
                             th:attr="data-sitekey=${reCaptchaSiteKey}"
-                            data-callback ='validateRegistrationForm'
-                            data-action='register'>Sign up</button>
+                            data-callback="validateRegistrationForm"
+                            data-action="register">Sign up</button>
                 </div>
 
             </form>

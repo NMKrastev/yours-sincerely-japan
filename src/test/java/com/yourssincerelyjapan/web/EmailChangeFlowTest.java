@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.model.enums.ReportReason;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.service.AdminService;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import com.yourssincerelyjapan.service.MemberBlockService;
 import com.yourssincerelyjapan.service.PasswordResetService;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,11 +32,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -61,12 +64,14 @@ class EmailChangeFlowTest {
     @Autowired private com.yourssincerelyjapan.service.AccountDeletionService accountDeletionService;
 
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User owner;
     private String newEmail;
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.EMAIL_CHANGE_ACTION)).thenReturn(true);
         this.owner = saveUser("old-" + UUID.randomUUID() + "@test.bg");
         this.newEmail = "new-" + UUID.randomUUID() + "@test.bg";
     }
@@ -83,7 +88,7 @@ class EmailChangeFlowTest {
     }
 
     private void requestChange(String email, String password, String expectedStatus) throws Exception {
-        this.mockMvc.perform(patch("/users/profile/email")
+        this.mockMvc.perform(patch("/users/profile/email").param("g-recaptcha-response", "person")
                         .param("email", email)
                         .param("currentPassword", password)
                         .with(user(this.owner.getEmail()).roles("USER"))
@@ -103,6 +108,22 @@ class EmailChangeFlowTest {
     }
 
     @Test
+    void aProgramCannotHaveALinkSent() throws Exception {
+        for (String answer : new String[]{"program", ""}) {
+            this.mockMvc.perform(patch("/users/profile/email").param("email", this.newEmail)
+                            .param("currentPassword", PASSWORD).param("g-recaptcha-response", answer)
+                            .with(user(this.owner.getEmail()).roles("USER")).with(csrf()))
+                    .andExpect(redirectedUrl("/users/profile"))
+                    .andExpect(flash().attribute("emailChangeStatus", "NOT_CHECKED"));
+        }
+        assertThat(reload().getPendingEmail()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(this.emailService);
+        this.mockMvc.perform(get("/users/profile").with(user(this.owner.getEmail()).roles("USER"))
+                        .flashAttr("emailChangeStatus", "NOT_CHECKED"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("so your email was not changed. Please try")));
+    }
+
+    @Test
     void wrongPasswordChangesNothing() throws Exception {
         requestChange(this.newEmail, "Wrong123!", "WRONG_PASSWORD");
 
@@ -112,7 +133,7 @@ class EmailChangeFlowTest {
 
     @Test
     void missingPasswordChangesNothing() throws Exception {
-        this.mockMvc.perform(patch("/users/profile/email")
+        this.mockMvc.perform(patch("/users/profile/email").param("g-recaptcha-response", "person")
                         .param("email", this.newEmail)
                         .with(user(this.owner.getEmail()).roles("USER"))
                         .with(csrf()))
@@ -262,7 +283,7 @@ class EmailChangeFlowTest {
 
     @Test
     void anonymousVisitorsCannotRequestAChange() throws Exception {
-        this.mockMvc.perform(patch("/users/profile/email")
+        this.mockMvc.perform(patch("/users/profile/email").param("g-recaptcha-response", "person")
                         .param("email", this.newEmail)
                         .param("currentPassword", PASSWORD)
                         .with(csrf()))

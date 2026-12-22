@@ -377,7 +377,7 @@ class SecurityGapsTest {
     }
 
     private ResultActions changeEmail(String password) throws Exception {
-        return this.mockMvc.perform(patch("/users/profile/email").param("email", UUID.randomUUID().toString().substring(0, 18) + "@test.bg")
+        return this.mockMvc.perform(patch("/users/profile/email").param("g-recaptcha-response", "x").param("email", UUID.randomUUID().toString().substring(0, 18) + "@test.bg")
                 .param("currentPassword", password).with(as(this.owner)).with(csrf()));
     }
 

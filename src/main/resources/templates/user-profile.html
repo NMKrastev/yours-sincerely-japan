@@ -59,6 +59,13 @@
                             <div class="alert alert-danger" role="alert" th:case="'WRONG_PASSWORD'">
                                 <small>Your current password was not correct, so your email was not changed.</small>
                             </div>
+                            <div class="alert alert-danger" role="alert" th:case="'NOT_CHECKED'">
+                                <small>
+                                    We couldn't check that you are a person, so your email was not changed. Please try
+                                    once more. If it happens again, an ad blocker may be the reason: turn it off for
+                                    this page, or write to yourssincerelyjapan@gmail.com.
+                                </small>
+                            </div>
                             <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_PASSWORDS'">
                                 <small>There were too many wrong passwords, so your email was not changed. Please try again in 15 minutes.</small>
                             </div>
@@ -194,7 +201,13 @@
 
     <script th:src="@{/js/validateEditUserProfile.js}"></script>
 
+    <script th:src="@{/js/checkedForm.js}"></script>
+
+    <script th:src="@{/js/sendOnce.js}"></script>
+
     <script th:src="@{/js/formErrors.js}"></script>
+
+    <script src="https://www.google.com/recaptcha/api.js"></script>
 
 </div>
 

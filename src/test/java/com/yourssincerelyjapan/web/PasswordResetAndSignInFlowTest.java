@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -68,12 +70,14 @@ class PasswordResetAndSignInFlowTest {
     @Autowired private RememberMeTokenRepository rememberMeTokens;
 
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User owner;
     private String ip;
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.FORGOT_PASSWORD_ACTION)).thenReturn(true);
         this.ip = "10.77.0." + NEXT_IP.getAndIncrement();
         this.owner = this.userRepository.save(User.builder()
                 .email("reset-" + UUID.randomUUID() + "@test.bg")
@@ -93,7 +97,8 @@ class PasswordResetAndSignInFlowTest {
     }
 
     private void askForLink(String email, String expectedRedirect) throws Exception {
-        this.mockMvc.perform(post("/users/password/forgot").param("email", email).with(csrf()).with(fromIp()))
+        this.mockMvc.perform(post("/users/password/forgot").param("email", email)
+                        .param("g-recaptcha-response", "person").with(csrf()).with(fromIp()))
                 .andExpect(redirectedUrl(expectedRedirect));
     }
 
@@ -118,6 +123,21 @@ class PasswordResetAndSignInFlowTest {
     }
 
     // ---------- Forgot password ----------
+
+    /** The same answer for every address, so a program doesn't learn who has an account. */
+    @Test
+    void aProgramGetsNoLinkSentAndLearnsNothing() throws Exception {
+        for (String email : new String[]{this.owner.getEmail(), "nobody@test.bg"}) {
+            for (String answer : new String[]{"program", ""}) {
+                this.mockMvc.perform(post("/users/password/forgot").param("email", email)
+                                .param("g-recaptcha-response", answer).with(csrf()).with(fromIp()))
+                        .andExpect(status().isOk())
+                        .andExpect(content().string(containsString("no link was sent")))
+                        .andExpect(content().string(containsString("value=\"" + email + "\"")));
+            }
+        }
+        org.mockito.Mockito.verifyNoInteractions(this.emailService);
+    }
 
     @Test
     void forgotPasswordPageIsPublicAndLinkedFromSignIn() throws Exception {

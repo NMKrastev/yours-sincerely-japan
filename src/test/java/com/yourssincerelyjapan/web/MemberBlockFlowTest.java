@@ -6,6 +6,7 @@ import com.yourssincerelyjapan.model.enums.ReportReason;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.*;
 import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ReCaptchaService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,7 @@ class MemberBlockFlowTest {
     @Autowired private CommentRepository commentRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @MockitoBean private EmailService emailService;
+    @MockitoBean private ReCaptchaService reCaptchaService;
 
     private User member;
     private User other;
@@ -66,6 +68,8 @@ class MemberBlockFlowTest {
 
     @BeforeEach
     void setUp() {
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.FORGOT_PASSWORD_ACTION)).thenReturn(true);
+        when(this.reCaptchaService.isHuman("person", ReCaptchaService.REPORT_ACTION)).thenReturn(true);
         this.member = saveUser("Member", UserRoleEnum.USER);
         this.other = saveUser("Other", UserRoleEnum.USER);
         this.story = saveStory(this.member);
@@ -109,7 +113,8 @@ class MemberBlockFlowTest {
     void aPasswordResetDoesNotUnblock() throws Exception {
         block(false, false);
 
-        this.mockMvc.perform(post("/users/password/forgot").param("email", this.member.getEmail()).with(csrf())
+        this.mockMvc.perform(post("/users/password/forgot").param("email", this.member.getEmail())
+                .param("g-recaptcha-response", "person").with(csrf())
                 .with(request -> {
                     request.setRemoteAddr("10." + UUID.randomUUID());
                     return request;
@@ -187,7 +192,8 @@ class MemberBlockFlowTest {
 
     @Test
     void theReportsPageLeadsToBlockingTheWriter() throws Exception {
-        this.mockMvc.perform(post("/report/story/" + this.story.getId()).param("reason", "SPAM").with(csrf())
+        this.mockMvc.perform(post("/report/story/" + this.story.getId()).param("reason", "SPAM")
+                .param("g-recaptcha-response", "person").with(csrf())
                 .with(request -> {
                     request.setRemoteAddr("10." + UUID.randomUUID());
                     return request;
