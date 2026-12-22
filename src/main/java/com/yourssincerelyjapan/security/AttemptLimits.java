@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
  *     <li>new photos in an edited story, and new profile pictures: 20 times for one member per day. Each one is
  *     work for the server and room on its disk;</li>
  *     <li>links to a new email address: 5 for one member per day;</li>
+ *     <li>new passwords on the account page: 5 for one member per day, because each one sends an email;</li>
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
  *     <li>emails that say "you already have an account": 3 to one address per day.</li>

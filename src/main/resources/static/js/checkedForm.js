@@ -46,7 +46,7 @@
     form.addEventListener('invalid', stopWaiting, true);
 
     // A form in a window of the page (Bootstrap's modal) that was closed during the check isn't sent.
-    document.addEventListener('hidden.bs.modal', event => {
+    document.addEventListener('hide.bs.modal', event => {
         if (noAnswer !== undefined && event.target.contains(form)) {
             stopWaiting();
             closed = true;
