@@ -121,9 +121,11 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("How long we keep it")))
                 .andExpect(content().string(containsString("at least 16")))
                 .andExpect(content().string(containsString("https://www.cpdp.bg")))
-                .andExpect(content().string(containsString("are sent by Google's Gmail")))
+                .andExpect(content().string(containsString("are sent by Brevo")))
                 .andExpect(content().string(containsString("outside the European Union, such as")))
-                .andExpect(content().string(containsString("Brevo")));
+                .andExpect(content().string(containsString("stay in Brevo's list of sent emails")))
+                .andExpect(content().string(containsString("a form that makes the site send an email")))
+                .andExpect(content().string(containsString("Gmail also sent most of the")));
     }
 
     @Test
