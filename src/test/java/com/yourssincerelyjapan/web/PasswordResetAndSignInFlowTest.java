@@ -154,6 +154,12 @@ class PasswordResetAndSignInFlowTest {
         }
         assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
 
+        // A link that no longer works is refused at once, also without an answer from Google.
+        this.mockMvc.perform(post("/users/password/reset").param("token", "made-up").with(csrf()))
+                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+        this.mockMvc.perform(get("/users/password/forgot").param("openAgain", "true"))
+                .andExpect(content().string(containsString("open the link in our email once more")));
+
         final String page = this.mockMvc.perform(get("/users/password/reset").param("token", token))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(page).contains("data-action=\"" + ReCaptchaService.PASSWORD_RESET_ACTION + "\"")
@@ -238,7 +244,7 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(get("/users/password/reset").param("token", "made-up"))
                 .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
         this.mockMvc.perform(get("/users/password/reset"))
-                .andExpect(redirectedUrl("/users/password/forgot?linkInvalid=true"));
+                .andExpect(redirectedUrl("/users/password/forgot?openAgain=true"));
     }
 
     @Test

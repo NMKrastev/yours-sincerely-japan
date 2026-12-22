@@ -72,6 +72,12 @@ public class PasswordResetController {
     public ModelAndView resetPassword(ModelAndView modelAndView,
                                       @RequestParam(value = "token", required = false) String token) {
 
+        // The page was loaded again: its address no longer has the link's secret (hideLinkSecret.js). The link may be fine.
+        if (token == null || token.isBlank()) {
+            modelAndView.setViewName("redirect:/users/password/forgot?openAgain=true");
+            return modelAndView;
+        }
+
         if (!this.passwordResetService.isLinkValid(token)) {
             modelAndView.setViewName("redirect:/users/password/forgot?linkInvalid=true");
             return modelAndView;
@@ -91,6 +97,13 @@ public class PasswordResetController {
                                        HttpServletRequest request, HttpServletResponse response) {
 
         final Optional<Long> member = this.passwordResetService.memberOf(token);
+
+        // Said at once, before they type the password again for nothing.
+        if (member.isEmpty()) {
+            modelAndView.setViewName("redirect:/users/password/forgot?linkInvalid=true");
+            return modelAndView;
+        }
+
         final PasswordResetStatus status =
                 this.reCaptchaService.isHuman(reCaptchaResponse, ReCaptchaService.PASSWORD_RESET_ACTION)
                         ? this.passwordResetService.resetPassword(token, password, confirmPassword)
