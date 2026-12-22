@@ -124,6 +124,21 @@ class PasswordChangeFlowTest {
     }
 
     @Test
+    void changingToAndFroStopsAfterFiveTimesADay() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            change(i % 2 == 0 ? PASSWORD : NEW_PASSWORD, i % 2 == 0 ? NEW_PASSWORD : PASSWORD,
+                    i % 2 == 0 ? NEW_PASSWORD : PASSWORD, "CHANGED");
+        }
+        change(NEW_PASSWORD, PASSWORD, PASSWORD, "TOO_MANY_CHANGES");
+
+        assertThat(passwordIs(NEW_PASSWORD)).isTrue();
+        verify(this.emailService, org.mockito.Mockito.times(5)).sendPasswordChangedNotice(anyString(), anyString());
+        this.mockMvc.perform(get("/users/profile").flashAttr("passwordChangeStatus", "TOO_MANY_CHANGES")
+                        .with(user(this.owner.getEmail()).roles("USER")))
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString()).contains("five times today"));
+    }
+
+    @Test
     void otherDevicesAreSignedOutButThisOneStays() throws Exception {
         // Two real sign-ins, as from a laptop and a phone.
         MockHttpSession laptop = (MockHttpSession) this.mockMvc.perform(formLogin("/users/login").userParameter("email")

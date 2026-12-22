@@ -129,6 +129,9 @@
                             <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_PASSWORDS'">
                                 <small>There were too many wrong passwords, so your password was not changed. Please try again in 15 minutes.</small>
                             </div>
+                            <div class="alert alert-danger" role="alert" th:case="'TOO_MANY_CHANGES'">
+                                <small>You have changed your password five times today, so it was not changed again. Please try again tomorrow.</small>
+                            </div>
                             <div class="alert alert-danger" role="alert" th:case="'MISMATCH'">
                                 <small>The new passwords didn't match. Please type the same new password twice.</small>
                             </div>

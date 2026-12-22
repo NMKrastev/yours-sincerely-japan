@@ -7,9 +7,18 @@
         return;
     }
     let noAnswer;
+    let closed = false;
+
+    const stopWaiting = () => {
+        clearTimeout(noAnswer);
+        noAnswer = undefined;
+    };
 
     window.sendCheckedForm = () => {
-        clearTimeout(noAnswer);
+        stopWaiting();
+        if (closed) {
+            return;
+        }
         // After reCAPTCHA has turned the button on again, it is off only while the form is on its way (sendOnce.js).
         setTimeout(() => {
             if (!button.disabled) {
@@ -24,11 +33,24 @@
         if (event.target !== button) {
             return;
         }
-        clearTimeout(noAnswer);
+        stopWaiting();
+        closed = false;
         noAnswer = setTimeout(() => {
+            noAnswer = undefined;
             button.disabled = false;
             form.requestSubmit();
         }, 15_000);
     }, true);
-    form.addEventListener('submit', () => clearTimeout(noAnswer));
+    form.addEventListener('submit', stopWaiting);
+    // The browser stopped it, for example at an empty field: the form must not go by itself while they type.
+    form.addEventListener('invalid', stopWaiting, true);
+
+    // A form in a window of the page (Bootstrap's modal) that was closed during the check isn't sent.
+    document.addEventListener('hidden.bs.modal', event => {
+        if (noAnswer !== undefined && event.target.contains(form)) {
+            stopWaiting();
+            closed = true;
+            button.disabled = false;
+        }
+    });
 })();

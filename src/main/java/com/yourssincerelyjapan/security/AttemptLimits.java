@@ -46,6 +46,7 @@ public class AttemptLimits {
     private final AttemptLimiter photoChangeByMember;
     private final AttemptLimiter emailChangeByMember;
     private final AttemptLimiter ownPasswordByMember;
+    private final AttemptLimiter passwordChangeByMember;
     private final AttemptLimiter signUpByIp;
     private final AttemptLimiter accountExistsByEmail;
 
@@ -77,6 +78,7 @@ public class AttemptLimits {
         this.dreamByMember = new AttemptLimiter(dreamPerMember, Duration.ofDays(1));
         this.emailChangeByMember = new AttemptLimiter(emailChangePerMember, Duration.ofDays(1));
         this.ownPasswordByMember = new AttemptLimiter(ownPasswordPerMember, Duration.ofMinutes(15));
+        this.passwordChangeByMember = new AttemptLimiter(5, Duration.ofDays(1));
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
         this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
         this.accountExistsByEmail = new AttemptLimiter(3, Duration.ofDays(1));
@@ -93,7 +95,7 @@ public class AttemptLimits {
                 this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
                 this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember,
-                this.accountExistsByEmail);
+                this.passwordChangeByMember, this.accountExistsByEmail);
     }
 
     /**
@@ -161,6 +163,11 @@ public class AttemptLimits {
     /** Records a request for a link to a new email address and says whether it may be sent. */
     public boolean tryEmailChange(Long memberId) {
         return tryOnce(this.emailChangeByMember, String.valueOf(memberId));
+    }
+
+    /** Records a new password and says whether it may be saved: each one sends an email. */
+    public boolean tryPasswordChange(Long memberId) {
+        return tryOnce(this.passwordChangeByMember, String.valueOf(memberId));
     }
 
     /** Records a new account and says whether it may be made. */
