@@ -117,10 +117,6 @@ public class AttemptLimiter {
         }
     }
 
-    public Duration getWindow() {
-        return this.window;
-    }
-
     private void dropOld(Deque<Instant> times) {
         final Instant cutoff = this.clock.instant().minus(this.window);
         while (!times.isEmpty() && !times.peekFirst().isAfter(cutoff)) {

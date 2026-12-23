@@ -11,7 +11,6 @@ import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
-import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.model.mapper.ArticleMapper;
 import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.StorySearch;
@@ -26,8 +25,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -198,22 +195,6 @@ public class ArticleServiceImpl implements ArticleService {
                 .toList();
 
         return new PageImpl<>(userArticles, pageable, articlePage.getTotalElements());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<GetArticleDTO> findAllArticlesFromCategory(Pageable pageable, Category category) {
-
-        final Page<Article> allCategoryArticles =
-                this.articleRepository.findArticleByCategoriesOrderByCreatedOnDesc(pageable, category);
-
-        final List<GetArticleDTO> allArticles = allCategoryArticles
-                .getContent()
-                .stream()
-                .map(this.articleMapper::articleToGetArticleDto)
-                .toList();
-
-        return new PageImpl<>(allArticles, pageable, allCategoryArticles.getTotalElements());
     }
 
     @Override

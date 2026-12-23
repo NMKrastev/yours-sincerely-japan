@@ -98,8 +98,6 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     void deleteByUserId(Long id);
 
-    List<Article> findAllByUser(User user);
-
     /** Only the titles, for choosing one of your own stories. */
     @Query("select a.id as id, a.title as title from Article a where a.user.email = :email order by a.createdOn desc")
     List<StoryTitle> findTitles(@Param("email") String email);

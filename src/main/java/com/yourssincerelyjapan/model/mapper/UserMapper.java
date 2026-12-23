@@ -2,7 +2,6 @@ package com.yourssincerelyjapan.model.mapper;
 
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
-import com.yourssincerelyjapan.model.dto.index.GetUserDTO;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.utils.*;
 import org.mapstruct.BeanMapping;
@@ -21,6 +20,4 @@ public interface UserMapper {
     User userRegistrationDtoToUserEntity(UserRegistrationDTO userDTO);
 
     UserDTO userToUserDto(User user);
-
-    GetUserDTO userToGetUserDto(User user);
 }
