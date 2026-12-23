@@ -13,8 +13,6 @@ public interface CategoryService {
 
     Category findCategoryByName(String name);
 
-    void saveCategories(List<Category> selectedCategories);
-
     List<GetCategoryNameDTO> findAllCategoriesByName();
 
     Page<GetArticleDTO> getSingleCategoryWithAllArticles(Pageable pageable, String categoryName);

@@ -1,5 +1,7 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.model.dto.MemberDTO;
+import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.Dream;
 import com.yourssincerelyjapan.model.entity.User;
@@ -9,16 +11,25 @@ import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.repository.FollowRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
+import com.yourssincerelyjapan.service.ArticleService;
+import com.yourssincerelyjapan.service.MemberService;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +56,9 @@ class MemberFlowTest {
     @Autowired private ArticleRepository articleRepository;
     @Autowired private DreamRepository dreamRepository;
     @Autowired private FollowRepository followRepository;
+    @Autowired private MemberService memberService;
+    @Autowired private ArticleService articleService;
+    @Autowired private EntityManagerFactory entityManagerFactory;
 
     private User writer;
     private User reader;
@@ -128,6 +142,57 @@ class MemberFlowTest {
         follow(this.writer, false);
         this.mockMvc.perform(get("/users/following").with(as(this.reader)))
                 .andExpect(content().string(containsString("follow anyone yet")));
+    }
+
+    @Test
+    void followingManyMembersTakesNoMoreQueriesThanOne() throws Exception {
+        follow(this.writer, true);
+        final long one = queriesForFollowing(1);
+
+        for (int i = 0; i < 4; i++) {
+            final User another = newUser("Writer");
+            this.articleRepository.save(Article.builder().title("Another story").content("Rain on the roofs of Kanazawa.")
+                    .pictures(new ArrayList<>()).createdOn(LocalDateTime.now()).user(another).build());
+            follow(another, true);
+        }
+
+        assertThat(queriesForFollowing(5)).isEqualTo(one);
+        assertThat(followed())
+                .allMatch(member -> member.followers() == 1 && member.followed() && !member.mine());
+    }
+
+    private List<MemberDTO> followed() {
+        return this.memberService.findFollowed(org.springframework.security.core.userdetails.User
+                .withUsername(this.reader.getEmail()).password("x").roles("USER").build());
+    }
+
+    private long queriesForFollowing(int members) {
+        final Statistics statistics = this.entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            assertThat(followed()).hasSize(members);
+            return statistics.getPrepareStatementCount();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+    }
+
+    @Test
+    void theRowUnderAStoryHasTheNewestOthers() {
+        final Set<String> newest = new HashSet<>();
+        for (int i = 1; i <= 4; i++) {
+            newest.add(this.articleRepository.save(Article.builder().title("Newest " + i + " " + UUID.randomUUID())
+                    .content("Snow on the bridges of Kanazawa.").pictures(new ArrayList<>())
+                    .createdOn(LocalDateTime.now().plusYears(1)).user(this.writer).build()).getTitle());
+        }
+        final Article read = this.articleRepository.findNewest(Set.of(0L), Limit.of(1)).get(0);
+        newest.remove(read.getTitle());
+
+        assertThat(this.articleService.findMoreStories(read.getId())).extracting(GetArticleDTO::getTitle)
+                .containsExactlyInAnyOrderElementsOf(newest);
+        // They would stay the newest for the other tests.
+        this.articleRepository.deleteAll(this.articleRepository.findNewest(Set.of(0L), Limit.of(4)));
     }
 
     @Test

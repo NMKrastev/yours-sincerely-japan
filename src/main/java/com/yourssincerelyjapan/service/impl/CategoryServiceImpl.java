@@ -58,12 +58,6 @@ public class CategoryServiceImpl implements CategoryService {
                 .findByName(categoryName);
     }
 
-    @Override
-    public void saveCategories(List<Category> selectedCategories) {
-
-        this.categoryRepository.saveAll(selectedCategories);
-    }
-
     @Cacheable("categories")
     @Override
     public List<GetCategoryNameDTO> findAllCategoriesByName() {

@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -122,6 +123,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a join a.categories c left join a.user u "
             + "where c = :category and (u is null or u.postsHidden = false) order by a.createdOn desc limit 10")
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(@Param("category") Category category);
+
+    /** The newest stories in the category, without the given ones (at least one id). */
+    @Query("select a from Article a join a.categories c left join a.user u where c = :category and a.id not in :leftOut "
+            + "and (u is null or u.postsHidden = false) order by a.createdOn desc")
+    List<Article> findNewestInCategory(@Param("category") Category category,
+                                       @Param("leftOut") Collection<Long> leftOut, Limit limit);
+
+    /** The newest stories of all, without the given ones (at least one id). */
+    @Query("select a from Article a left join a.user u where a.id not in :leftOut "
+            + "and (u is null or u.postsHidden = false) order by a.createdOn desc")
+    List<Article> findNewest(@Param("leftOut") Collection<Long> leftOut, Limit limit);
 
     /** The three newest stories in any of these categories; a story in two of them comes once. */
     @Query("select a from Article a left join a.user u where (u is null or u.postsHidden = false) "

@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.mapper.ArticleMapper;
 import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.FollowRepository;
+import com.yourssincerelyjapan.repository.FollowRepository.FollowerCount;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.MemberService;
 import com.yourssincerelyjapan.service.NotificationService;
@@ -22,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static com.yourssincerelyjapan.constant.AppConstants.MEMBER_WITH_ID_NOT_FOUND;
 
@@ -103,9 +106,20 @@ public class MemberServiceImpl implements MemberService {
     @Transactional(readOnly = true)
     public List<MemberDTO> findFollowed(UserDetails principal) {
 
-        return this.followRepository.findFollowed(principal.getUsername())
+        final List<User> members = this.followRepository.findFollowed(principal.getUsername());
+
+        if (members.isEmpty()) {
+            return List.of();
+        }
+
+        final Map<Long, Long> followers = this.followRepository.countByMembers(members.stream().map(User::getId).toList())
                 .stream()
-                .map(member -> this.toDto(member, principal))
+                .collect(Collectors.toMap(FollowerCount::getMemberId, FollowerCount::getFollowers));
+
+        // Nobody can follow themselves, so none of these is the reader.
+        return members
+                .stream()
+                .map(member -> toDto(member, followers.getOrDefault(member.getId(), 0L), false, true))
                 .toList();
     }
 
@@ -157,12 +171,16 @@ public class MemberServiceImpl implements MemberService {
 
     private MemberDTO toDto(User member, UserDetails principal) {
 
+        return toDto(member, this.followRepository.countByMember_Id(member.getId()),
+                principal != null && member.getEmail().equalsIgnoreCase(principal.getUsername()),
+                principal != null && this.followRepository.existsByFollower_EmailAndMember_Id(principal.getUsername(), member.getId()));
+    }
+
+    private static MemberDTO toDto(User member, long followers, boolean own, boolean followed) {
+
         return new MemberDTO(member.getId(), member.getFullName(),
                 member.getProfilePicture() == null ? null : member.getProfilePicture().getId(),
                 member.getCreatedOn(), member.getAbout(),
-                this.followRepository.countByMember_Id(member.getId()),
-                principal != null && member.getEmail().equalsIgnoreCase(principal.getUsername()),
-                principal != null && this.followRepository.existsByFollower_EmailAndMember_Id(principal.getUsername(), member.getId()),
-                member.isPostsHidden());
+                followers, own, followed, member.isPostsHidden());
     }
 }
