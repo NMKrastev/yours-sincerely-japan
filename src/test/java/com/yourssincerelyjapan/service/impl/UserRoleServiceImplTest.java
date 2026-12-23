@@ -70,25 +70,6 @@ class UserRoleServiceImplTest {
     }
 
     @Test
-    void getAllRolesMap() {
-
-        List<UserRole> mockRoles = new ArrayList<>();
-        mockRoles.add(new UserRole(UserRoleEnum.USER));
-
-        List<UserRoleDTO> mockRoleDTOs = new ArrayList<>();
-        mockRoleDTOs.add(new UserRoleDTO(1L, "ROLE_USER"));
-
-        when(userRoleRepository.findAll()).thenReturn(mockRoles);
-
-        when(userRoleMapper.userRoleToUserRoleDTO(mockRoles.get(0))).thenReturn(mockRoleDTOs.get(0));
-
-        Map<Long, UserRoleDTO> roleDTOMap = userRoleService.getAllRolesMap();
-
-        assertEquals(mockRoleDTOs.size(), roleDTOMap.size());
-        assertEquals(mockRoleDTOs.get(0).getName(), roleDTOMap.get(null).getName());
-    }
-
-    @Test
     void rolesListToRolesMap() {
 
         List<UserRoleDTO> mockRoleDTOs = new ArrayList<>();

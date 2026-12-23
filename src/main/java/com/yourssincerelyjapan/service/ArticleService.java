@@ -2,7 +2,6 @@ package com.yourssincerelyjapan.service;
 
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
-import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +34,6 @@ public interface ArticleService {
     List<GetArticleDTO> findNewestStories(Collection<CategoryEnum> categories);
 
     Page<GetArticleDTO> findUserArticles(Pageable pageable, UserDetails principal);
-
-    Page<GetArticleDTO> findAllArticlesFromCategory(Pageable pageable, Category category);
 
     /** The stories with all these words, see StorySearch. None when there is nothing to look for. */
     Page<GetArticleDTO> search(String text, Pageable pageable);

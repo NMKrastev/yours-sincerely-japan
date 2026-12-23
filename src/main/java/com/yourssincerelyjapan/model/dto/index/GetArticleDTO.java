@@ -1,7 +1,6 @@
 package com.yourssincerelyjapan.model.dto.index;
 
 import com.yourssincerelyjapan.model.enums.Prefecture;
-import com.yourssincerelyjapan.model.dto.CommentDTO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

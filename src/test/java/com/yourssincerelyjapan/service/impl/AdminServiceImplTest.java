@@ -10,13 +10,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import com.yourssincerelyjapan.security.UserSignOut;
-import org.springframework.security.core.session.SessionInformation;
 import com.yourssincerelyjapan.service.AccountDeletionService;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 

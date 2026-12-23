@@ -47,23 +47,6 @@ public class UserRoleServiceImpl implements UserRoleService {
     }
 
     @Override
-    public Map<Long, UserRoleDTO> getAllRolesMap() {
-
-        final List<UserRole> allRoles = this.userRoleRepository
-                .findAll();
-
-        final Map<Long, UserRoleDTO> allRolesMap = new HashMap<>();
-
-        for (UserRole role : allRoles) {
-
-            allRolesMap.put(role.getId(), this.userRoleMapper.userRoleToUserRoleDTO(role));
-
-        }
-
-        return allRolesMap;
-    }
-
-    @Override
     public Map<Long, String> rolesListToRolesMap(List<UserRoleDTO> roles) {
 
         final Map<Long, String> userRoles = new HashMap<>();

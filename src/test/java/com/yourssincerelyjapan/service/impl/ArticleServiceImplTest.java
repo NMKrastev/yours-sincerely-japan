@@ -131,24 +131,6 @@ class ArticleServiceImplTest {
     }
 
     @Test
-    void findAllArticlesFromCategory() {
-
-        Pageable pageable = mock(Pageable.class);
-        Category category = createTestCategory();
-
-        List<Article> articles = Collections.singletonList(createTestArticle());
-        Page<Article> articlePage = new PageImpl<>(articles, pageable, 1);
-        when(articleRepository.findArticleByCategoriesOrderByCreatedOnDesc(pageable, category)).thenReturn(articlePage);
-        when(articleMapper.articleToGetArticleDto(any(Article.class))).thenReturn(createTestGetArticleDTO());
-
-        Page<GetArticleDTO> result = articleService.findAllArticlesFromCategory(pageable, category);
-
-        assertNotNull(result);
-        assertEquals(1, result.getContent().size());
-        assertEquals("Test Title", result.getContent().get(0).getTitle());
-    }
-
-    @Test
     void saveEditedArticle() {
 
         long articleId = 1L;
