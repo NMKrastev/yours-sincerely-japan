@@ -40,6 +40,7 @@ class NoAddressesInLogsTest {
     void aVeryLongTextIsSearchedQuickly() {
 
         final String text = "a".repeat(200_000) + "@" + "b.".repeat(100_000);
-        org.junit.jupiter.api.Assertions.assertTimeout(java.time.Duration.ofSeconds(3), () -> EmailMask.mask(text));
+        // Usually 1 to 3 seconds on GitHub's computers. Without the limit of 64 letters the search fails on such a text.
+        org.junit.jupiter.api.Assertions.assertTimeout(java.time.Duration.ofSeconds(10), () -> EmailMask.mask(text));
     }
 }
