@@ -3,10 +3,13 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.model.dto.MemberDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.Dream;
 import com.yourssincerelyjapan.model.entity.User;
+import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.repository.ArticleRepository;
+import com.yourssincerelyjapan.repository.CategoryRepository;
 import com.yourssincerelyjapan.repository.DreamRepository;
 import com.yourssincerelyjapan.repository.FollowRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
@@ -21,15 +24,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.domain.Limit;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,6 +54,7 @@ class MemberFlowTest {
     @Autowired private UserRepository userRepository;
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
+    @Autowired private CategoryRepository categoryRepository;
     @Autowired private DreamRepository dreamRepository;
     @Autowired private FollowRepository followRepository;
     @Autowired private MemberService memberService;
@@ -180,19 +181,28 @@ class MemberFlowTest {
 
     @Test
     void theRowUnderAStoryHasTheNewestOthers() {
-        final Set<String> newest = new HashSet<>();
-        for (int i = 1; i <= 4; i++) {
-            newest.add(this.articleRepository.save(Article.builder().title("Newest " + i + " " + UUID.randomUUID())
-                    .content("Snow on the bridges of Kanazawa.").pictures(new ArrayList<>())
-                    .createdOn(LocalDateTime.now().plusYears(1)).user(this.writer).build()).getTitle());
-        }
-        final Article read = this.articleRepository.findNewest(Set.of(0L), Limit.of(1)).get(0);
-        newest.remove(read.getTitle());
+        final User hidden = newUser("Hidden");
+        hidden.setPostsHidden(true);
+        this.userRepository.save(hidden);
+        final Category food = this.categoryRepository.findByName(CategoryEnum.FOOD);
+        final List<Article> saved = new ArrayList<>();
+        try {
+            // Later than the stories of the other tests, the first one the newest. The second is in its category twice.
+            for (int i = 0; i < 6; i++) {
+                saved.add(this.articleRepository.save(Article.builder().title("Newest " + UUID.randomUUID())
+                        .content("Snow on the bridges of Kanazawa.").pictures(new ArrayList<>())
+                        .categories(new ArrayList<>(i == 1 ? List.of(food, food) : List.of(food)))
+                        .createdOn(LocalDateTime.now().plusYears(1).minusDays(i)).user(i == 2 ? hidden : this.writer).build()));
+            }
 
-        assertThat(this.articleService.findMoreStories(read.getId())).extracting(GetArticleDTO::getTitle)
-                .containsExactlyInAnyOrderElementsOf(newest);
-        // They would stay the newest for the other tests.
-        this.articleRepository.deleteAll(this.articleRepository.findNewest(Set.of(0L), Limit.of(4)));
+            assertThat(this.articleService.findMoreStories(saved.get(0).getId())).extracting(GetArticleDTO::getTitle)
+                    .containsExactly(saved.get(1).getTitle(), saved.get(3).getTitle(), saved.get(4).getTitle());
+            // A story without a category: the newest of all.
+            assertThat(this.articleService.findMoreStories(this.story.getId())).extracting(GetArticleDTO::getTitle)
+                    .containsExactly(saved.get(0).getTitle(), saved.get(1).getTitle(), saved.get(3).getTitle());
+        } finally {
+            this.articleRepository.deleteAll(saved);
+        }
     }
 
     @Test

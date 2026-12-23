@@ -125,7 +125,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(@Param("category") Category category);
 
     /** The newest stories in the category, without the given ones (at least one id). */
-    @Query("select a from Article a join a.categories c left join a.user u where c = :category and a.id not in :leftOut "
+    @Query("select a from Article a left join a.user u where :category member of a.categories and a.id not in :leftOut "
             + "and (u is null or u.postsHidden = false) order by a.createdOn desc")
     List<Article> findNewestInCategory(@Param("category") Category category,
                                        @Param("leftOut") Collection<Long> leftOut, Limit limit);
