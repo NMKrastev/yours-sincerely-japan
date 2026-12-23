@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.web.view;
 
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.utils.EmailUtils;
+import com.yourssincerelyjapan.utils.FormText;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -91,7 +92,7 @@ public class PageMeta {
             return flat;
         }
         final int cut = flat.lastIndexOf(' ', EXCERPT_LENGTH - 1);
-        return flat.substring(0, cut > EXCERPT_LENGTH / 2 ? cut : EXCERPT_LENGTH - 1) + "…";
+        return FormText.start(flat, cut > EXCERPT_LENGTH / 2 ? cut : EXCERPT_LENGTH - 1) + "…";
     }
 
     private static String pathOf(HttpServletRequest request) {

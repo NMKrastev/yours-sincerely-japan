@@ -35,6 +35,7 @@ class StaleDataCleanupTest {
 
     @Autowired private com.yourssincerelyjapan.service.PasswordResetService passwordResetService;
     @Autowired private com.yourssincerelyjapan.service.AdminService adminService;
+    @Autowired private com.yourssincerelyjapan.service.UserAccountConfirmationService confirmationService;
     @Autowired private com.yourssincerelyjapan.repository.ArticleRepository articleRepository;
 
     @MockitoBean private EmailService emailService;
@@ -169,6 +170,25 @@ class StaleDataCleanupTest {
                 .map(role -> role.getId()).toList());
 
         assertThat(this.confirmationRepository.findByUser(member)).isEmpty();
+    }
+
+    /** The link went to the address the admin replaced. */
+    @Test
+    void anAdminCorrectingTheEmailEndsTheOldSignUpLink() {
+        final User member = saveUser(false);
+        confirmationSent(member, 2);
+        final String token = this.confirmationRepository.findByUser(member).orElseThrow().getToken();
+        final com.yourssincerelyjapan.model.dto.UserDTO corrected = new com.yourssincerelyjapan.model.dto.UserDTO();
+        corrected.setId(member.getId());
+        corrected.setFullName("Clean User");
+        corrected.setEmail("right-" + UUID.randomUUID() + "@test.bg");
+        corrected.setEnabled(false);
+
+        this.adminService.saveEditedUser(corrected, this.userRoleRepository.findByName(UserRoleEnum.USER).stream()
+                .map(role -> role.getId()).toList());
+
+        assertThat(this.confirmationService.accountVerification(token)).isFalse();
+        assertThat(this.userRepository.findById(member.getId()).orElseThrow().isEnabled()).isFalse();
     }
 
     /** Second safety check, for accounts already in such a state: changed, posted or blocked means it stays. */
