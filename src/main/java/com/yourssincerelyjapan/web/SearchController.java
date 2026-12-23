@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.service.ArticleService;
+import com.yourssincerelyjapan.utils.FormText;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -42,7 +43,7 @@ public class SearchController {
                                @RequestParam(value = "page", defaultValue = "0") int page) throws InterruptedException {
 
         final String trimmed = text.strip();
-        final String searched = trimmed.substring(0, Math.min(trimmed.length(), MAX_LENGTH));
+        final String searched = FormText.start(trimmed, MAX_LENGTH);
         final ModelAndView view = new ModelAndView("search").addObject("searched", searched)
                 .addObject("busy", false);
         final PageRequest wanted = PageRequest.of(Math.max(page, 0), STORIES_PER_PAGE);

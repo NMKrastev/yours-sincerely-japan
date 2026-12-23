@@ -105,6 +105,12 @@ public class AdminServiceImpl implements AdminService {
             }
         }
 
+        // The sign-up link went to the old address, so it must not switch on an account with the new one.
+        // "Forgot password" confirms the new address.
+        if (emailChanged && !user.isEnabled()) {
+            this.confirmationRepository.deleteByUserId(user.getId());
+        }
+
         // Copies of emails to the old address: deleting the account later couldn't find them any more.
         if (emailChanged) {
             this.emailRepository.deleteAllFor(originalEmail);

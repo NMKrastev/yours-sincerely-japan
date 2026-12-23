@@ -21,6 +21,7 @@ import com.yourssincerelyjapan.service.CommentService;
 import com.yourssincerelyjapan.service.DreamService;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ReportService;
+import com.yourssincerelyjapan.utils.FormText;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -229,7 +230,7 @@ public class ReportServiceImpl implements ReportService {
             case COMMENT -> String.format("comment on \"%s\"", this.findComment(id).getArticle().getTitle());
             case DREAM -> {
                 final String words = this.findDream(id).getWords().replaceAll("\\s+", " ");
-                yield String.format("dream \"%s\"", words.length() <= 60 ? words : words.substring(0, 59) + "…");
+                yield String.format("dream \"%s\"", words.length() <= 60 ? words : FormText.start(words, 59) + "…");
             }
         };
     }
