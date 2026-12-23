@@ -69,16 +69,6 @@ class CategoryServiceImplTest {
     }
 
     @Test
-    void saveCategories() {
-
-        List<Category> selectedCategories = Collections.singletonList(new Category());
-
-        categoryService.saveCategories(selectedCategories);
-
-        verify(categoryRepository, times(1)).saveAll(selectedCategories);
-    }
-
-    @Test
     void findAllCategoriesByName() {
 
         List<Category> categories = Collections.singletonList(new Category());

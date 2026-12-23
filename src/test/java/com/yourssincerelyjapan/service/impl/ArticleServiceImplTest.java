@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -24,12 +25,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -76,6 +79,34 @@ class ArticleServiceImplTest {
     }
 
     @Test
+    void moreStoriesAsksOnlyForWhatItShows() {
+
+        final Category food = new Category();
+        final Article article = storyWithId(1L);
+        article.setCategories(List.of(food));
+        final Article sameCategory = storyWithId(2L);
+        when(articleRepository.findById(1L)).thenReturn(Optional.of(article));
+        when(articleMapper.articleToGetArticleDto(any(Article.class))).thenReturn(createTestGetArticleDTO());
+
+        when(articleRepository.findNewestInCategory(food, Set.of(1L), Limit.of(3))).thenReturn(List.of(sameCategory));
+        when(articleRepository.findNewest(Set.of(1L, 2L), Limit.of(2))).thenReturn(List.of(storyWithId(3L), storyWithId(4L)));
+        assertEquals(3, articleService.findMoreStories(1L).size());
+
+        // Enough in its own category: the others aren't asked for.
+        clearInvocations(articleRepository);
+        when(articleRepository.findNewestInCategory(food, Set.of(1L), Limit.of(3)))
+                .thenReturn(List.of(sameCategory, storyWithId(3L), storyWithId(4L)));
+        assertEquals(3, articleService.findMoreStories(1L).size());
+        verify(articleRepository, never()).findNewest(any(), any());
+    }
+
+    private static Article storyWithId(Long id) {
+        final Article story = new Article();
+        ReflectionTestUtils.setField(story, "id", id);
+        return story;
+    }
+
+    @Test
     void createArticle() {
 
         ArticleDTO articleDTO = createTestArticleDTO();
@@ -90,7 +121,6 @@ class ArticleServiceImplTest {
 
         assertEquals(newArticle.getId(), articleService.createArticle(articleDTO, user.getEmail()));
 
-        verify(categoryService, times(1)).saveCategories(anyList());
         verify(articleRepository, times(1)).save(newArticle);
     }
 

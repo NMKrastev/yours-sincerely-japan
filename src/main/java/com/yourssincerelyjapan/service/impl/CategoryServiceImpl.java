@@ -58,12 +58,6 @@ public class CategoryServiceImpl implements CategoryService {
                 .findByName(categoryName);
     }
 
-    @Override
-    public void saveCategories(List<Category> selectedCategories) {
-
-        this.categoryRepository.saveAll(selectedCategories);
-    }
-
     @Cacheable("categories")
     @Override
     public List<GetCategoryNameDTO> findAllCategoriesByName() {
@@ -117,6 +111,7 @@ public class CategoryServiceImpl implements CategoryService {
             // Mutable on purpose: Hibernate updates an article's category list in place when saving.
             return selected
                         .stream()
+                        .distinct()
                         .map(this::findCategoryByName)
                         .collect(Collectors.toCollection(ArrayList::new));
         } else {

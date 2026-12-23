@@ -21,6 +21,7 @@ import com.yourssincerelyjapan.service.CategoryService;
 import com.yourssincerelyjapan.service.UserService;
 import com.yourssincerelyjapan.utils.SecurityUtils;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,16 +33,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
 
 @Service
 public class ArticleServiceImpl implements ArticleService {
+
+    /** In the row under a story. */
+    private static final int MORE_STORIES = 3;
 
     private final ArticleRepository articleRepository;
     private final UserService userService;
@@ -85,8 +89,6 @@ public class ArticleServiceImpl implements ArticleService {
         newArticle.setCreatedOn(LocalDateTime.now());
 
         final Article savedArticle = this.articleRepository.save(newArticle);
-
-        this.categoryService.saveCategories(selectedCategories);
 
         return savedArticle.getId();
     }
@@ -147,15 +149,22 @@ public class ArticleServiceImpl implements ArticleService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
-        final Stream<Article> sameCategory = article.getCategories().isEmpty()
-                ? Stream.empty()
-                : this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(article.getCategories().get(0)).stream();
+        final List<Article> stories = new ArrayList<>();
 
-        final Set<Long> seen = new HashSet<>(Set.of(id));
+        if (!article.getCategories().isEmpty()) {
+            stories.addAll(this.articleRepository.findNewestInCategory(
+                    article.getCategories().get(0), Set.of(id), Limit.of(MORE_STORIES)));
+        }
 
-        return Stream.concat(sameCategory, this.articleRepository.findTop6ByOrderByCreatedOnDesc().stream())
-                .filter(story -> seen.add(story.getId()))
-                .limit(3)
+        // Not enough in its own category: the newest of all fill the row.
+        if (stories.size() < MORE_STORIES) {
+            final Set<Long> leftOut = new HashSet<>(Set.of(id));
+            stories.forEach(story -> leftOut.add(story.getId()));
+            stories.addAll(this.articleRepository.findNewest(leftOut, Limit.of(MORE_STORIES - stories.size())));
+        }
+
+        return stories
+                .stream()
                 .map(this.articleMapper::articleToGetArticleDto)
                 .toList();
     }
@@ -301,8 +310,6 @@ public class ArticleServiceImpl implements ArticleService {
         article.setModifiedOn(LocalDateTime.now());
 
         final Article saved = this.articleRepository.save(article);
-
-        this.categoryService.saveCategories(selectedCategories);
 
         return saved;
     }

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -24,6 +25,18 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
     void deleteByFollower_IdAndMember_Id(Long followerId, Long memberId);
 
     long countByMember_Id(Long memberId);
+
+    /** The same for many members in one query. Leaves out members nobody follows. */
+    @Query("select f.member.id as memberId, count(f) as followers from Follow f where f.member.id in :memberIds "
+            + "group by f.member.id")
+    List<FollowerCount> countByMembers(@Param("memberIds") Collection<Long> memberIds);
+
+    interface FollowerCount {
+
+        Long getMemberId();
+
+        long getFollowers();
+    }
 
     // The lists leave out members whose posts are hidden (User.postsHidden).
 
