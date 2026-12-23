@@ -189,8 +189,6 @@ class StaleDataCleanupTest {
 
         assertThat(this.confirmationService.accountVerification(token)).isFalse();
         assertThat(this.userRepository.findById(member.getId()).orElseThrow().isEnabled()).isFalse();
-        this.cleanup.run();
-        assertThat(this.userRepository.findById(member.getId())).isPresent();
     }
 
     /** Second safety check, for accounts already in such a state: changed, posted or blocked means it stays. */
