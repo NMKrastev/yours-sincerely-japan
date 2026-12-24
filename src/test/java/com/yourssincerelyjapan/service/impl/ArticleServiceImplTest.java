@@ -176,11 +176,15 @@ class ArticleServiceImplTest {
         UserDetails userDetails = createUserDetails();
         when(articleRepository.findToEdit(articleId)).thenReturn(Optional.of(article));
         when(articleRepository.save(article)).thenReturn(article);
+        when(articleRepository.findById(any())).thenReturn(Optional.of(article));
+        articleDTO.setTitle("Another title");
+        articleDTO.setContent("Another content");
 
-        boolean result = !articleService.saveEditedArticle(articleId, articleDTO, userDetails);
+        assertTrue(articleService.saveEditedArticle(articleId, articleDTO, userDetails));
 
-        assertTrue(result);
-        verify(articleRepository, times(1)).findById(article.getId());
+        assertEquals("Another title", article.getTitle());
+        assertEquals("Another content", article.getContent());
+        assertNotNull(article.getModifiedOn());
     }
 
     @Test
@@ -328,13 +332,4 @@ class ArticleServiceImplTest {
                 .enabled(true)
                 .build();
     }
-
-    private Category createTestCategory() {
-
-        return new Category(
-                CategoryEnum.FOOD,
-                List.of(createTestArticle()));
-
-    }
-
 }

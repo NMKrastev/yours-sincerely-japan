@@ -1,10 +1,10 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.FieldMatch;
 import com.yourssincerelyjapan.validation.NoLink;
 import com.yourssincerelyjapan.validation.ValidEmail;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -24,7 +24,7 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 @FieldMatch(first = "password", second = "confirmPassword", message = PASSWORD_DOES_NOT_MATCH)
 public class UserRegistrationDTO {
 
-    @NotBlank(message = MANDATORY_FIELD)
+    @SomethingWritten(message = MANDATORY_FIELD)
     @Size(min = 1, max = 30, message = FULL_NAME_LENGTH)
     @NoLink(message = NAME_WITHOUT_LINK)
     private String fullName;

@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import java.time.LocalDateTime;
 import com.yourssincerelyjapan.model.enums.ReportReason;
+import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.validation.ValidEmail;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -20,7 +21,7 @@ public class UserDTO {
 
     private Long id;
 
-    @NotEmpty(message = MANDATORY_FIELD)
+    @SomethingWritten(message = MANDATORY_FIELD)
     @Size(min = 1, max = 30, message = FULL_NAME_LENGTH)
     private String fullName;
 

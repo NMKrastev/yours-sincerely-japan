@@ -28,7 +28,7 @@ import com.yourssincerelyjapan.utils.SecretTokens;
 public class EmailChangeServiceImpl implements EmailChangeService {
 
     /** How long the link sent to the new address works. */
-    static final Duration LINK_VALIDITY = Duration.ofHours(24);
+    public static final Duration LINK_VALIDITY = Duration.ofHours(24);
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EmailChangeServiceImpl.class);
 

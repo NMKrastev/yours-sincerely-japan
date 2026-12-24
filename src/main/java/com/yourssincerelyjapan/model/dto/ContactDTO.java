@@ -1,11 +1,9 @@
 package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.utils.FormText;
-import com.yourssincerelyjapan.validation.SiteEmailMatch;
+import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.validation.ValidEmail;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,18 +18,15 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 @AllArgsConstructor
 public class ContactDTO {
 
-    @NotEmpty(message = MANDATORY_FIELD)
+    @SomethingWritten(message = MANDATORY_FIELD)
     @Size(min = 1, max = 30, message = FULL_NAME_LENGTH)
     private String fullName;
 
     @NotEmpty(message = MANDATORY_FIELD)
     @ValidEmail
-    @SiteEmailMatch
     private String email;
 
-    @NotNull(message = FIELD_MUST_NOT_BE_EMPTY)
-    // Something besides spaces, also the wide space of a Japanese keyboard, which @NotBlank lets through.
-    @Pattern(regexp = "(?s).*[^\\s\\p{Z}].*", message = FIELD_MUST_NOT_BE_EMPTY)
+    @SomethingWritten(message = FIELD_MUST_NOT_BE_EMPTY)
     @Size(min = 1, message = CONTACT_CONTENT_LENGTH)
     @Size(max = 5000, message = CONTACT_CONTENT_TOO_LONG)
     private String contactContent;

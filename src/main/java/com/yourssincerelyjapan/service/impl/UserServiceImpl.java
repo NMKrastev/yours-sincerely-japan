@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.config.AdminConfiguration;
 import com.yourssincerelyjapan.media.PreparedPicture;
@@ -79,7 +80,7 @@ public class UserServiceImpl implements UserService {
                 this.userRepository.findByEmailIgnoreCase(this.adminConfiguration.getEmail());
 
         if (existingAdmin.isPresent()) {
-            // An admin created before the roles existed (e.g. data.sql not run yet) would otherwise get 403 everywhere.
+            // An admin created before the roles existed would otherwise get 403 everywhere.
             // But once the site has an admin, ADMIN_EMAIL alone makes nobody else one: if the admin moves to another
             // address, whoever signs up with the old one later is an ordinary member.
             if (existingAdmin.get().isEnabled() && this.isAdminOrNobodyIs(existingAdmin.get())) {
@@ -234,7 +235,7 @@ public class UserServiceImpl implements UserService {
     public boolean updateFullName(UserDetails principal, String fullName) {
 
         fullName = fullName == null ? null : fullName.strip();
-        if (fullName == null || fullName.isBlank() || fullName.length() > 30 || NameRules.hasLink(fullName)) {
+        if (FormText.isEmpty(fullName) || fullName.length() > 30 || NameRules.hasLink(fullName)) {
             return false;
         }
 

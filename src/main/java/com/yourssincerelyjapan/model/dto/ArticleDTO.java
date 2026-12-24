@@ -1,9 +1,9 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.validation.FewTags;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -22,11 +22,11 @@ import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 @Builder
 public class ArticleDTO {
 
-    @NotBlank(message = ARTICLE_TITLE_LENGTH)
+    @SomethingWritten(message = ARTICLE_TITLE_LENGTH)
     @Size(min = 1, max = 50, message = ARTICLE_TITLE_LENGTH)
     private String title;
 
-    @NotBlank(message = ARTICLE_CONTENT_LENGTH)
+    @SomethingWritten(message = ARTICLE_CONTENT_LENGTH)
     @Size(min = 20, message = ARTICLE_CONTENT_LENGTH)
     private String content;
 

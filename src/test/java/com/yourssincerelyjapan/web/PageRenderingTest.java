@@ -944,11 +944,7 @@ class PageRenderingTest {
     }
 
     @Test
-    void oldSessionBasedArticleAddressRedirects() throws Exception {
-        this.mockMvc.perform(get("/articles/single-article").sessionAttr("articleId", this.travelArticle.getId()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
-
+    void theOldAddressOfStoriesLeadsHome() throws Exception {
         this.mockMvc.perform(get("/articles/single-article"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/"));

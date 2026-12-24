@@ -1,12 +1,27 @@
 package com.yourssincerelyjapan.utils;
 
+import java.util.regex.Pattern;
+
 /**
  * Cuts a text from a form to a little over its limit. The form still refuses it as too long, but a made-up one of a
  * million characters isn't kept or sent back whole: many of those at once could fill the server's memory.
  */
 public final class FormText {
 
+    /**
+     * Any character that isn't a space, a control character or an invisible one. Emoji newer than this Java count as
+     * written too, which is why it isn't the shorter \p{C}.
+     */
+    public static final String SOMETHING_WRITTEN = "(?s).*[^\\s\\p{Z}\\p{Cc}\\p{Cf}].*";
+
+    private static final Pattern WRITTEN = Pattern.compile(SOMETHING_WRITTEN);
+
     private FormText() {
+    }
+
+    /** Like String.isBlank, but a no-break space or a zero-width space is nothing written either. */
+    public static boolean isEmpty(String text) {
+        return text == null || !WRITTEN.matcher(text).matches();
     }
 
     /** One character more than allowed is enough to be refused. */

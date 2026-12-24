@@ -1,8 +1,8 @@
 package com.yourssincerelyjapan.model.dto;
 
+import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.model.entity.Dream;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,7 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Setter
 public class DreamFormDTO {
 
-    @NotBlank(message = "Please write what you dream of.")
+    @SomethingWritten(message = "Please write what you dream of.")
     @Size(max = Dream.MAX_LENGTH, message = "Please keep it under 280 characters.")
     private String words;
 
