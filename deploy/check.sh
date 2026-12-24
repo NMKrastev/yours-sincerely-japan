@@ -6,6 +6,8 @@
 #                       on Mondays also when all is well, so silence never hides a broken check
 #   ./check.sh email    the same, but always send the email
 #   ./check.sh show     only print the result, send nothing
+#   ./check.sh site     only look whether the site answers (cron runs this every ten minutes): after two failures in a
+#                       row it sends one email, and one more when the site is back
 #
 # Uses the email settings of the site, from .env. It can't report that the whole server is down:
 # an outside monitoring service does that (see "Monitoring" in README.md).
@@ -22,6 +24,8 @@ MAX_SWAP_PERCENT=50
 MIN_CERTIFICATE_DAYS=14
 # Two are posted a day, so this is four days to write more.
 MIN_STORIES=8
+# While the site doesn't answer: how many times in a row, since when, and whether the email went out.
+SITE_DOWN="$BACKUPS/site-down"
 
 problems=()
 fine=()
@@ -50,7 +54,7 @@ check_age() {
 newest() { ls -t "$BACKUPS"/$1 2>/dev/null | head -1; }
 
 check_everything() {
-  local database used domain health
+  local database used domain
 
   database=$(newest 'yours-sincerely-japan-*.sql.gz')
   check_age "Database backup" "$database"
@@ -73,14 +77,54 @@ check_everything() {
   check_certificate "$domain"
   check_certificate "www.$domain"
 
-  health=$(curl -s -m 20 --retry 2 --retry-all-errors "https://$domain/actuator/health")
-  if [[ "$health" == *'"UP"'* ]]; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
+  if site_answers; then fine+=("Site and database: running"); else problems+=("Site or database: not answering properly"); fi
 
   check_restarts
   check_reboot
   check_services
   check_stories
   check_errors
+}
+
+site_answers() {
+  [[ "$(curl -s -m 20 --retry 2 --retry-all-errors "https://$(setting SITE_DOMAIN)/actuator/health")" == *'"UP"'* ]]
+}
+
+# A deploy or a restart takes a minute or two, so one failure alone means nothing.
+check_site() {
+  local failures=0 since told=no
+  since=$(date -u '+%F %H:%M UTC')
+  if [ -f "$SITE_DOWN" ]; then IFS='|' read -r failures since told < "$SITE_DOWN"; fi
+  if site_answers; then
+    if [ "$told" = yes ]; then
+      echo "$(date -Is) the site answers again"
+      printf 'The site answers again. It did not answer properly since %s.\n' "$since" | send "Your site is back" || return 2
+    fi
+    rm -f "$SITE_DOWN"
+    return 0
+  fi
+  failures=$((failures + 1))
+  echo "$(date -Is) the site doesn't answer properly ($failures time(s) in a row)"
+  if [ "$failures" -ge 2 ] && [ "$told" = no ]; then
+    if printf '%s\n' "The site hasn't answered properly since $since." "" \
+        "What runs on the server now:" "$(docker compose ps -a --format '{{.Service}}: {{.Status}}' 2>&1)" "" \
+        "The log of the app: docker compose logs --tail 100 app" \
+        "You get one more email when the site is back." | send "Your site doesn't answer"; then told=yes; fi
+  fi
+  echo "$failures|$since|$told" > "$SITE_DOWN"
+  return 1
+}
+
+# old_app_lines <kind>: what update.sh kept of the apps before the last updates, ERROR or RESTART lines of the last day.
+old_app_lines() {
+  local current file
+  current=$(docker compose ps -aq app 2>/dev/null | head -1)
+  for file in "$BACKUPS"/old-app-*.log; do
+    [ -f "$file" ] || continue
+    # Its version runs again or still: Docker has the whole log.
+    [ "$file" != "$BACKUPS/old-app-${current:0:12}.log" ] || continue
+    awk -v since="$(date -u -d '24 hours ago' +%FT%T)" '$1 >= since' "$file"
+  done | sort | grep -E "^\S+ (\S+ +)?$1 "
 }
 
 # check_certificate <host>
@@ -127,7 +171,7 @@ check_memory() {
 # A program that crashed is restarted by Docker, so the site works again and nothing else shows it. Only restarts in
 # the last day are reported, so one crash isn't reported again every morning until the next deploy.
 check_restarts() {
-  local service container count killed started since notes=()
+  local service container count killed started since note notes=()
   since=$(( $(date +%s) - 24 * 3600 ))
   for service in app db caddy; do
     container=$(docker compose ps -q "$service" 2>/dev/null)
@@ -139,6 +183,7 @@ check_restarts() {
       notes+=("$service restarted by itself (${count} time(s) since the last deploy), last at ${started%%.*} UTC")
     fi
   done
+  while read -r _ _ note; do notes+=("$note"); done < <(old_app_lines RESTART)
   if [ ${#notes[@]} -gt 0 ]; then
     problems+=("Restarts: $(IFS=';'; echo "${notes[*]}" | sed 's/;/; /g') (see: docker compose logs <name>)")
   else
@@ -204,26 +249,21 @@ check_stories() {
   if [ "$failed" -gt 0 ]; then problems+=("Prepared stories: $failed couldn't be posted (see story-queue/failed)"); fi
 }
 
-# Errors in the app's log over the last 24 hours. Docker keeps the log, and a deploy starts a new one,
-# so after a deploy it covers only the hours since then.
+# Errors in the app's log over the last 24 hours. Docker keeps the log of the app that runs now, and an update keeps
+# the errors of the one before.
 check_errors() {
-  local container started hours span log count newest
-  container=$(docker compose ps -q app 2>/dev/null)
-  if [ -z "$container" ]; then problems+=("App log: couldn't be read (is the app running?)"); return; fi
-  started=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$container")" +%s 2>/dev/null || echo 0)
-  hours=$(( ($(date +%s) - started) / 3600 ))
-  if [ "$hours" -ge 24 ]; then span="in the last 24 hours"
-  elif [ "$hours" -ge 1 ]; then span="in the $hours hour(s) since the app restarted"
-  else span="since the app restarted, less than an hour ago"; fi
+  local log count newest
+  if [ -z "$(docker compose ps -q app 2>/dev/null)" ]; then problems+=("App log: couldn't be read (is the app running?)"); fi
 
-  log=$(docker compose logs --no-color --since 24h app 2>/dev/null | grep -E '^[^|]*\|\s*\S+\s+ERROR ')
-  count=$(printf '%s' "$log" | grep -c . )
+  log=$(old_app_lines ERROR
+    docker compose logs --no-color --since 24h app 2>/dev/null | grep -E '^[^|]*\|\s*\S+\s+ERROR ')
+  count=$(printf '%s' "$log" | grep -c .)
   if [ "$count" -eq 0 ]; then
-    fine+=("App log: no errors $span")
+    fine+=("App log: no errors in the last 24 hours")
   else
     # The newest one, without the date and the program part, so it fits on a line.
     newest=$(printf '%s\n' "$log" | tail -1 | sed -E 's/^.* ERROR [0-9]+ --- \[[^]]*\] *[^ ]+ *: //' | cut -c1-200)
-    problems+=("App log: $count error(s) $span. The newest: $newest (see: docker compose logs --since 24h app | grep ERROR)")
+    problems+=("App log: $count error(s) in the last 24 hours. The newest: $newest (see: docker compose logs --since 24h app | grep ERROR, and ~/backups/old-app-*.log for the versions before)")
   fi
 }
 
@@ -264,13 +304,17 @@ send() {
 }
 
 mode="${1:-}"
-case "$mode" in ''|email|show) ;; *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+case "$mode" in ''|email|show|site) ;; *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+
+if [ "$mode" = site ]; then check_site; exit; fi
 
 check_everything
 echo "$(date -Is) ${#problems[@]} problem(s)"
 report
 
 if [ "$mode" != show ]; then
+  # Errors may name members, so what the updates kept goes after a week.
+  find "$BACKUPS" -maxdepth 1 -name 'old-app-*.log' -mtime +6 -delete
   if [ ${#problems[@]} -gt 0 ]; then
     report | send "Your server needs attention" || { echo "The email could not be sent" >&2; exit 2; }
   elif [ "$mode" = email ] || [ "$(date +%u)" = 1 ]; then
