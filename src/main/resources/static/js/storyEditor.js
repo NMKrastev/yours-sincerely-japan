@@ -54,7 +54,7 @@
         [title, content, place, tags, ...categories].forEach(field => field.addEventListener('input', keep));
         document.getElementById('draft-discard').addEventListener('click', () => {
             title.value = content.value = place.value = tags.value = '';
-            categories.forEach(category => category.checked = false);
+            categories.forEach(category => category.checked = category.defaultChecked);
             storage.write(null);
             note.hidden = true;
             showCount();

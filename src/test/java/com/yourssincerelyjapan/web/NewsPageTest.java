@@ -50,6 +50,13 @@ class NewsPageTest {
     }
 
     @Test
+    void aSpaceInAnAddressIsWrittenAsBrowsersDo() throws Exception {
+        save("Spaces", "https://news.example/a story", "https://news.example/photo 1.jpg ", null);
+
+        assertThat(page()).contains("href=\"https://news.example/a%20story\"", "src=\"https://news.example/photo%201.jpg\"");
+    }
+
+    @Test
     void withoutNewsThePageSaysSo() throws Exception {
         this.newsDataRepository.deleteAllInBatch();
 
