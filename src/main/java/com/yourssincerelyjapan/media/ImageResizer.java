@@ -1,8 +1,5 @@
 package com.yourssincerelyjapan.media;
 
-import com.drew.imaging.ImageMetadataReader;
-import com.drew.metadata.Metadata;
-import com.drew.metadata.exif.ExifIFD0Directory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.yourssincerelyjapan.exception.PicturesBusyException;
@@ -24,7 +21,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.EnumMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
@@ -115,7 +111,7 @@ public class ImageResizer {
         if (decoded.isEmpty()) {
             return Map.of();
         }
-        final BufferedImage upright = applyOrientation(withoutUnusedTransparency(decoded.get()), orientationOf(data));
+        final BufferedImage upright = applyOrientation(withoutUnusedTransparency(decoded.get()), ExifOrientation.of(data));
         final Map<ImageSize, BufferedImage> scaled = new EnumMap<>(ImageSize.class);
         sizes.forEach((size, side) -> scaled.put(size, scaleDown(upright, side)));
         return scaled;
@@ -152,15 +148,12 @@ public class ImageResizer {
      */
     static Optional<BufferedImage> decode(byte[] data, int largest) {
 
+        final Optional<PictureFormat> format = PictureFormat.of(data);
+        if (format.isEmpty()) {
+            return Optional.empty();
+        }
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
-            if (input == null) {
-                return Optional.empty();
-            }
-            final Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) {
-                return Optional.empty();
-            }
-            final ImageReader reader = readers.next();
+            final ImageReader reader = ImageIO.getImageReadersByFormatName(format.get().readerName()).next();
             try {
                 reader.setInput(input, true, true);
                 final long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
@@ -191,20 +184,6 @@ public class ImageResizer {
             return 1;
         }
         return Math.max(1, Math.max(longest / (2 * largest), Math.min(2, longest / largest)));
-    }
-
-    /** The EXIF orientation (1 = upright), or 1 when the file has none. */
-    static int orientationOf(byte[] data) {
-        try {
-            final Metadata metadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(data));
-            final ExifIFD0Directory exif = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
-            if (exif != null && exif.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
-                return exif.getInt(ExifIFD0Directory.TAG_ORIENTATION);
-            }
-        } catch (Exception e) {
-            // No readable metadata: treat as upright.
-        }
-        return 1;
     }
 
     /** Turns and mirrors the picture as the EXIF orientation says (values 2–8). */

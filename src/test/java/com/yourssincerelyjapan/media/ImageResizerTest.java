@@ -104,7 +104,7 @@ class ImageResizerTest {
     @Test
     void phonePhotosAreTurnedUprightAndLoseTheirHiddenData() {
         final byte[] sideways = TestImages.jpegWithOrientation(400, 200, 6);
-        assertThat(ImageResizer.orientationOf(sideways)).isEqualTo(6);
+        assertThat(ExifOrientation.of(sideways)).isEqualTo(6);
 
         final EncodedImage large = resizer.resize(sideways, PictureKind.ARTICLE).get(ImageSize.LARGE);
         final BufferedImage upright = TestImages.read(large.bytes());
@@ -113,7 +113,7 @@ class ImageResizerTest {
         assertThat(upright.getHeight()).isEqualTo(400);
         // Re-encoded: no EXIF block (where cameras keep the GPS position) is copied.
         assertThat(new String(large.bytes(), StandardCharsets.ISO_8859_1)).doesNotContain("Exif");
-        assertThat(ImageResizer.orientationOf(large.bytes())).isEqualTo(1);
+        assertThat(ExifOrientation.of(large.bytes())).isEqualTo(1);
     }
 
     @Test
@@ -166,6 +166,41 @@ class ImageResizerTest {
     void filesThatAreNotPicturesGiveNoVersions() {
         assertThat(resizer.resize("<html>hello</html>".getBytes(StandardCharsets.UTF_8), PictureKind.ARTICLE)).isEmpty();
         assertThat(resizer.resize(new byte[0], PictureKind.ARTICLE)).isEmpty();
+    }
+
+    @Test
+    void onlyTheKindsOfPicturesTheSiteUsesAreRead() {
+        assertThat(PictureFormat.of(TestImages.jpeg(4, 4))).contains(PictureFormat.JPEG);
+        assertThat(PictureFormat.of(TestImages.png(4, 4, true))).contains(PictureFormat.PNG);
+        assertThat(PictureFormat.of("GIF89a".getBytes(StandardCharsets.US_ASCII))).contains(PictureFormat.GIF);
+        assertThat(PictureFormat.of("BM a bitmap".getBytes(StandardCharsets.US_ASCII))).isEmpty();
+    }
+
+    @Test
+    void theOrientationIsFoundInEveryKindOfFile() {
+        assertThat(ExifOrientation.of(TestImages.jpegWithOrientation(4, 4, 8))).isEqualTo(8);
+        assertThat(ExifOrientation.of(TestImages.pngWithOrientation(4, 4, 3))).isEqualTo(3);
+        assertThat(ExifOrientation.of(TestImages.webpWithOrientation(6))).isEqualTo(6);
+        assertThat(ExifOrientation.of(TestImages.png(4, 4, false))).isEqualTo(1);
+        assertThat(ExifOrientation.of(TestImages.jpegWithOrientation(4, 4, 9))).isEqualTo(1);
+    }
+
+    /** Cut off at every place, and with every byte of the first part changed: upright at worst, never an error. */
+    @Test
+    void damagedFilesNeverBreakTheOrientation() {
+        for (byte[] file : java.util.List.of(TestImages.jpegWithOrientation(4, 4, 6),
+                TestImages.pngWithOrientation(4, 4, 6), TestImages.webpWithOrientation(6))) {
+            for (int length = 0; length < file.length; length++) {
+                assertThat(ExifOrientation.of(java.util.Arrays.copyOf(file, length))).isBetween(1, 8);
+            }
+            for (int at = 0; at < Math.min(file.length, 120); at++) {
+                for (int value : new int[] {0, 1, 0x7F, 0x80, 0xFF}) {
+                    final byte[] damaged = file.clone();
+                    damaged[at] = (byte) value;
+                    assertThat(ExifOrientation.of(damaged)).isBetween(1, 8);
+                }
+            }
+        }
     }
 
     /**
