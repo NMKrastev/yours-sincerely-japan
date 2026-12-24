@@ -31,7 +31,7 @@
     };
 
     // Counts as asked only when the server answered: right after a device wakes, the network may not be back yet.
-    const ask = async () => {
+    const askServer = async () => {
         try {
             // A server that doesn't answer must not hold up a form being sent.
             const answer = await fetch('/session/keep', {credentials: 'same-origin', cache: 'no-store',
@@ -49,6 +49,10 @@
             // No connection just now: the next try will do it.
         }
     };
+
+    // One question at a time: typing goes on while the answer is on its way.
+    let asking = null;
+    const ask = () => asking ??= askServer().finally(() => asking = null);
 
     setInterval(() => typed() && ask(), 10 * MINUTE);
     document.addEventListener('visibilitychange', () => {
