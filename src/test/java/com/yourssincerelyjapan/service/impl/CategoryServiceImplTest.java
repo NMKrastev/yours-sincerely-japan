@@ -132,6 +132,15 @@ class CategoryServiceImplTest {
         assertEquals(expectedCategory, result.get(0));
     }
 
+    @Test
+    void aCategorySentTwiceIsTakenOnce() {
+
+        final Category food = new Category(CategoryEnum.FOOD, List.of());
+        when(categoryService.findCategoryByName("FOOD")).thenReturn(food);
+
+        assertEquals(List.of(food), categoryService.getSelectedCategories(List.of("food", "FOOD")));
+    }
+
     private List<Category> getCategory() {
         return List.of(new Category(
                 CategoryEnum.FOOD,

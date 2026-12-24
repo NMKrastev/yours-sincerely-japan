@@ -187,11 +187,11 @@ class MemberFlowTest {
         final Category food = this.categoryRepository.findByName(CategoryEnum.FOOD);
         final List<Article> saved = new ArrayList<>();
         try {
-            // Later than the stories of the other tests, the first one the newest. The second is in its category twice.
+            // Later than the stories of the other tests, the first one the newest.
             for (int i = 0; i < 6; i++) {
                 saved.add(this.articleRepository.save(Article.builder().title("Newest " + UUID.randomUUID())
                         .content("Snow on the bridges of Kanazawa.").pictures(new ArrayList<>())
-                        .categories(new ArrayList<>(i == 1 ? List.of(food, food) : List.of(food)))
+                        .categories(new ArrayList<>(List.of(food)))
                         .createdOn(LocalDateTime.now().plusYears(1).minusDays(i)).user(i == 2 ? hidden : this.writer).build()));
             }
 

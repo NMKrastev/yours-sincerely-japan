@@ -110,8 +110,9 @@ public class CategoryServiceImpl implements CategoryService {
             // Mutable on purpose: Hibernate updates an article's category list in place when saving.
             return selected
                         .stream()
-                        .distinct()
                         .map(this::findCategoryByName)
+                        // After finding them: "food" and "FOOD" are one category.
+                        .distinct()
                         .collect(Collectors.toCollection(ArrayList::new));
         } else {
 
