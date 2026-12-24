@@ -197,6 +197,10 @@ class EmailChangeFlowTest {
                 .andExpect(redirectedUrl("/"));
 
         // Copies of emails to and from the old address; deleting the account later couldn't find them.
+        // A contact message that couldn't be emailed yet goes with them, instead of being deleted.
+        final Long message = this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
+                .emailFrom(this.owner.getEmail()).emailTo("inbox@test.bg").emailSubject("Message from: Owner").emailContent("Hello")
+                .received(true).waiting(true).receivedOn(LocalDateTime.now()).build()).getId();
         this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
                 .emailTo(this.owner.getEmail()).emailSubject("Welcome").sent(true).createdOn(LocalDateTime.now()).build());
         this.emailRepository.save(com.yourssincerelyjapan.model.entity.Email.builder()
@@ -211,6 +215,8 @@ class EmailChangeFlowTest {
         assertThat(changed.getPendingEmail()).isNull();
         assertThat(changed.getPendingEmailToken()).isNull();
         verify(this.emailService).sendEmailChangedNotice("Change User", this.owner.getEmail(), this.newEmail);
+        assertThat(this.emailRepository.findById(message).orElseThrow().getEmailFrom()).isEqualTo(this.newEmail);
+        this.emailRepository.deleteById(message);
         assertThat(this.emailRepository.findAll()).noneMatch(email -> this.owner.getEmail().equals(email.getEmailTo())
                 || this.owner.getEmail().equals(email.getEmailFrom()));
 

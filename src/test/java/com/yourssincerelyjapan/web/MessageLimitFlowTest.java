@@ -11,6 +11,7 @@ import com.yourssincerelyjapan.repository.UserRoleRepository;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ReCaptchaService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,7 @@ class MessageLimitFlowTest {
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private CommentRepository commentRepository;
+    @Autowired private com.yourssincerelyjapan.repository.EmailRepository emailRepository;
     @MockitoBean private EmailService emailService;
     @MockitoBean private ReCaptchaService reCaptchaService;
 
@@ -71,6 +73,12 @@ class MessageLimitFlowTest {
                 .content("Some article content that is long enough.").createdOn(LocalDateTime.now())
                 .categories(new ArrayList<>()).pictures(new ArrayList<>()).comments(new ArrayList<>())
                 .user(this.member).build());
+    }
+
+    /** Nothing sends them here, and other tests look for messages that wait. */
+    @AfterEach
+    void deleteTheMessages() {
+        this.emailRepository.deleteAll(this.emailRepository.findAllFor("visitor@test.bg"));
     }
 
     @Test
