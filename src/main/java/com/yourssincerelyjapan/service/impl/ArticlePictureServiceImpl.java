@@ -1,20 +1,19 @@
 package com.yourssincerelyjapan.service.impl;
 
 import org.springframework.transaction.annotation.Transactional;
-import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.service.ArticlePictureService;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 @Service
 public class ArticlePictureServiceImpl implements ArticlePictureService {
@@ -29,38 +28,27 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
     }
 
     @Override
+    public <T> T prepareAndSave(List<MultipartFile> uploadImages, Function<List<PreparedPicture>, T> save) {
+
+        return this.pictureFiles.prepareAndSave(PictureKind.ARTICLE, uploadImages, save);
+    }
+
+    @Override
     @Transactional
-    public List<ArticlePicture> saveArticlePictures(List<MultipartFile> uploadImages) {
+    public List<ArticlePicture> saveArticlePictures(List<PreparedPicture> pictures) {
 
         final List<ArticlePicture> saved = new ArrayList<>();
-        if (uploadImages == null) {
-            return saved;
-        }
-
-        for (MultipartFile image : uploadImages) {
-            if (image == null || image.isEmpty()) {
-                continue;
-            }
-
-            final byte[] bytes;
-            try {
-                bytes = image.getBytes();
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-
+        for (PreparedPicture prepared : pictures) {
             // Saved first for its id, which names its folder on disk.
             final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture
                     .builder()
-                    .name(image.getOriginalFilename())
-                    .type(image.getContentType())
+                    .name(prepared.file().getOriginalFilename())
+                    .type(prepared.file().getContentType())
                     .storedOnDisk(true)
                     .build());
             saved.add(picture);
             // With any exception the database forgets all of them, and PictureFiles deletes their files.
-            if (this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), bytes) == 0) {
-                throw new UnreadablePictureException(image.getOriginalFilename());
-            }
+            this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), prepared);
         }
 
         return saved;

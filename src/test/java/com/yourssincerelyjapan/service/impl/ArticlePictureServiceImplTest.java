@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.repository.ArticlePictureRepository;
@@ -12,11 +13,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -34,19 +33,15 @@ class ArticlePictureServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(pictureFiles.store(any(), anyLong(), any())).thenReturn(3);
         articlePictureService = new ArticlePictureServiceImpl(articlePictureRepository, pictureFiles);
     }
 
     @Test
-    void saveArticlePictures() throws IOException {
+    void saveArticlePictures() {
 
         MultipartFile mockImage = mock(MultipartFile.class);
-        when(mockImage.getBytes()).thenReturn(new byte[]{1, 2, 3});
         when(mockImage.getOriginalFilename()).thenReturn("test.jpg");
         when(mockImage.getContentType()).thenReturn("image/jpeg");
-        MultipartFile emptyField = mock(MultipartFile.class);
-        when(emptyField.isEmpty()).thenReturn(true);
 
         when(articlePictureRepository.save(any(ArticlePicture.class))).thenAnswer(invocation -> {
             ArticlePicture picture = invocation.getArgument(0);
@@ -54,20 +49,13 @@ class ArticlePictureServiceImplTest {
             return picture;
         });
 
-        List<ArticlePicture> result = articlePictureService.saveArticlePictures(List.of(mockImage, emptyField));
+        final List<PreparedPicture> prepared = List.of(new PreparedPicture(mockImage, List.of()));
+        List<ArticlePicture> result = articlePictureService.saveArticlePictures(prepared);
 
         assertEquals(1, result.size());
         assertEquals("test.jpg", result.get(0).getName());
         assertEquals(true, result.get(0).isStoredOnDisk());
-        verify(pictureFiles).store(PictureKind.ARTICLE, 42L, new byte[]{1, 2, 3});
-    }
-
-    private static MultipartFile photo(String name) throws IOException {
-        MultipartFile photo = mock(MultipartFile.class);
-        when(photo.getBytes()).thenReturn(new byte[]{1, 2, 3});
-        when(photo.getOriginalFilename()).thenReturn(name);
-        when(photo.getContentType()).thenReturn("image/jpeg");
-        return photo;
+        verify(pictureFiles).store(PictureKind.ARTICLE, 42L, prepared.get(0));
     }
 
     @Test

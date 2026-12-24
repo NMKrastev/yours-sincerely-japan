@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.*;
@@ -26,6 +27,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -33,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -63,10 +67,13 @@ class ArticleServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        when(articlePictureService.prepareAndSave(any(), any())).thenAnswer(call ->
+                call.<Function<List<PreparedPicture>, ?>>getArgument(1).apply(List.of()));
 
         articleService = new ArticleServiceImpl(
                 articleRepository, userService, categoryService,
-                articlePictureService, articleMapper, eventPublisher);
+                articlePictureService, articleMapper, eventPublisher,
+                new TransactionTemplate(mock(PlatformTransactionManager.class)));
     }
 
     @Test
@@ -115,7 +122,7 @@ class ArticleServiceImplTest {
         Article newArticle = createTestArticle();
         when(articleMapper.newArticleDtoToArticle(articleDTO)).thenReturn(newArticle);
         when(categoryService.getSelectedCategories(articleDTO.getSelected())).thenReturn(Collections.emptyList());
-        when(articlePictureService.saveArticlePictures(articleDTO.getUploadImages())).thenReturn(Collections.emptyList());
+        when(articlePictureService.saveArticlePictures(any())).thenReturn(Collections.emptyList());
         when(userService.findUserByEmail(user.getEmail())).thenReturn(Optional.of(createTestUser()));
         when(articleRepository.save(any(Article.class))).thenReturn(newArticle);
 

@@ -1,17 +1,17 @@
 package com.yourssincerelyjapan.service.impl;
 
 import org.springframework.transaction.annotation.Transactional;
-import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import com.yourssincerelyjapan.service.ProfilePictureService;
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.function.Function;
 
 @Service
 public class ProfilePictureServiceImpl implements ProfilePictureService {
@@ -26,27 +26,25 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
     }
 
     @Override
-    @Transactional
-    public UserProfilePicture saveProfilePicture(MultipartFile image) {
+    public <T> T prepareAndSave(MultipartFile image, Function<PreparedPicture, T> save) {
 
-        final byte[] bytes;
-        try {
-            bytes = image.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return this.pictureFiles.prepareAndSave(PictureKind.PROFILE, image == null ? List.of() : List.of(image),
+                pictures -> save.apply(pictures.isEmpty() ? null : pictures.get(0)));
+    }
+
+    @Override
+    @Transactional
+    public UserProfilePicture saveProfilePicture(PreparedPicture prepared) {
 
         // Saved first for its id, which names its folder on disk.
         final UserProfilePicture picture = this.pictureRepository.save(UserProfilePicture
                 .builder()
-                .name(image.getOriginalFilename())
-                .type(image.getContentType())
+                .name(prepared.file().getOriginalFilename())
+                .type(prepared.file().getContentType())
                 .storedOnDisk(true)
                 .build());
         // With any exception the database forgets the picture, and PictureFiles deletes its files.
-        if (this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), bytes) == 0) {
-            throw new UnreadablePictureException(image.getOriginalFilename());
-        }
+        this.pictureFiles.store(PictureKind.PROFILE, picture.getId(), prepared);
         return picture;
     }
 

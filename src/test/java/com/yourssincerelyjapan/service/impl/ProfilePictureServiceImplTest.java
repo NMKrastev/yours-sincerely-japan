@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.media.PictureKind;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
 import com.yourssincerelyjapan.repository.ProfilePictureRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,8 +11,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyLong;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -30,7 +32,6 @@ class ProfilePictureServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(pictureFiles.store(any(), anyLong(), any())).thenReturn(3);
 
         pictureService = new ProfilePictureServiceImpl(pictureRepository, pictureFiles);
     }
@@ -38,7 +39,7 @@ class ProfilePictureServiceImplTest {
     @Test
     void saveProfilePicture() {
 
-        MockMultipartFile multipartFile = getImage();
+        final PreparedPicture prepared = new PreparedPicture(getImage(), List.of());
 
         when(pictureRepository.save(any())).thenAnswer(invocation -> {
             UserProfilePicture picture = invocation.getArgument(0);
@@ -46,13 +47,13 @@ class ProfilePictureServiceImplTest {
             return picture;
         });
 
-        UserProfilePicture savedProfilePicture = pictureService.saveProfilePicture(multipartFile);
+        UserProfilePicture savedProfilePicture = pictureService.saveProfilePicture(prepared);
 
         assertNotNull(savedProfilePicture);
         assertEquals("test.jpg", savedProfilePicture.getName());
         assertEquals("image/jpeg", savedProfilePicture.getType());
         assertEquals(true, savedProfilePicture.isStoredOnDisk());
-        verify(pictureFiles).store(PictureKind.PROFILE, 7L, "Mock image content".getBytes());
+        verify(pictureFiles).store(PictureKind.PROFILE, 7L, prepared);
     }
 
     @Test
