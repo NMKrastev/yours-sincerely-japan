@@ -121,6 +121,13 @@ untouched
 if grep "settings of .* wait" "$HOME/report"; then wrong "the morning check still says that settings wait"; fi
 ok "update-services.sh applies changed settings, once"
 
+on_network() { docker run --rm --network "yours-sincerely-japan_$1" alpine:3 nc -z -w 5 "$2" "$3" 2> /dev/null; }
+on_network sites caddy 80 || wrong "another site and Caddy can't reach each other"
+if on_network sites db 3306 || on_network sites app 8080; then wrong "another site reaches the database or the app"; fi
+if on_network default db 3306; then wrong "the database is reached without the app"; fi
+docker compose exec -T app nc -z -w 5 db 3306 < /dev/null || wrong "the app doesn't reach the database"
+ok "another site on this server reaches neither the app nor the database"
+
 docker compose down --timeout 5 2> /dev/null
 find . -mindepth 1 -maxdepth 1 ! -name .env -exec rm -rf {} +
 deploy

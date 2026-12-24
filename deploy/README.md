@@ -175,7 +175,7 @@ Caddy also reads the files `/data/sites/*.caddy` in its volume. They stay there 
 3. `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`. If it reports a mistake, fix or remove the file right away: with a mistake in it, deploys stop and Caddy can't restart.
 4. `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`
 
-The other site runs in its own containers, with a memory limit, on the network `yours-sincerely-japan_default`, where Caddy can reach it.
+The other site runs in its own containers, with a memory limit, on the network `yours-sincerely-japan_sites`. Caddy can reach it there, and it can reach neither the app nor the database.
 
 ## Prepared stories
 
