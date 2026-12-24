@@ -9,11 +9,15 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.TransientDataAccessResourceException;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.multipart.MultipartFile;
@@ -256,9 +260,10 @@ class StoryQueuePublisherTest {
         twoStories();
         Files.write(this.queue.resolve("waiting/01-first/photo.jpg"), new byte[]{1});
         when(this.articleService.createArticle(any(), any())).thenThrow(new PicturesBusyException())
-                .thenThrow(new QueryTimeoutException("busy")).thenReturn(1L);
+                .thenThrow(new CannotAcquireLockException("busy")).thenReturn(1L);
 
-        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
+        // Even if the timer itself was late.
+        assertThat(this.publisher.publishOnTime(at("19T10:02"))).isFalse();
         assertThat(this.queue.resolve("waiting/01-first/photo.jpg")).exists();
         assertThat(this.publisher.tryAgain(at("19T10:05"))).isFalse();
         assertThat(this.publisher.tryAgain(at("19T10:10"))).isTrue();
@@ -284,7 +289,7 @@ class StoryQueuePublisherTest {
     @Test
     void itIsGivenUpAfterSixHoursAndWaitsForTheUsualTime() throws IOException {
         twoStories();
-        when(this.articleService.createArticle(any(), any())).thenThrow(new QueryTimeoutException("busy"));
+        when(this.articleService.createArticle(any(), any())).thenThrow(new PicturesBusyException());
         assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
 
         assertThat(this.publisher.tryAgain(at("19T16:01"))).isFalse();
@@ -305,9 +310,23 @@ class StoryQueuePublisherTest {
     }
 
     @Test
-    void aStoryThatMayHaveBeenSavedIsNotTriedAgain() throws IOException {
+    void aStartAtTheVeryMomentPostsOnlyOneStory() throws IOException {
         twoStories();
-        when(this.articleService.createArticle(any(), any())).thenThrow(new DataAccessResourceFailureException("connection lost"));
+        Files.writeString(this.queue.resolve("last-run"), at("18T22:00").toInstant().toString());
+
+        assertThat(this.publisher.catchUp(at("19T10:00:00.010"))).isTrue();
+        assertThat(this.publisher.publishOnTime(at("19T10:00:00.020"))).isFalse();
+
+        assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+    }
+
+    /** What the database says when the saving itself was cut off: the story may be there. */
+    @ParameterizedTest
+    @ValueSource(classes = {DataAccessResourceFailureException.class, QueryTimeoutException.class, TransientDataAccessResourceException.class})
+    void aStoryThatMayHaveBeenSavedIsNotTriedAgain(Class<? extends RuntimeException> problem) throws Exception {
+        twoStories();
+        final RuntimeException thrown = problem.getConstructor(String.class).newInstance("cut off");
+        when(this.articleService.createArticle(any(), any())).thenThrow(thrown);
 
         assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
 

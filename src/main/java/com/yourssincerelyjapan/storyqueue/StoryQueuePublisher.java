@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
-import org.springframework.dao.TransientDataAccessException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
@@ -27,6 +27,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -75,7 +76,7 @@ public class StoryQueuePublisher {
     }
 
     @Scheduled(cron = "${yours.sincerely.japan.story-queue.cron:0 0 10,22 * * *}")
-    public void publishOnTime() {
+    public synchronized void publishOnTime() {
         publishOnTime(ZonedDateTime.now());
     }
 
@@ -85,15 +86,38 @@ public class StoryQueuePublisher {
             return false;
         }
         // A second later, because the clock may say 09:59:59.999 when this runs, and then the story of 10:00 would look missed.
-        return publishDue(now.minusMinutes(1), now.plusSeconds(1));
+        final ZonedDateTime run = now.plusSeconds(1);
+        final ZonedDateTime due = lastDue(run);
+        if (alreadyRanAt(due)) {
+            // The site started at this very moment, and the catch-up was first.
+            return false;
+        }
+        return publishDue(due, run);
+    }
+
+    private ZonedDateTime lastDue(ZonedDateTime now) {
+
+        ZonedDateTime last = now;
+        for (ZonedDateTime due = this.times.next(now.minusDays(1)); due != null && !due.isAfter(now); due = this.times.next(due)) {
+            last = due;
+        }
+        return last;
+    }
+
+    private boolean alreadyRanAt(ZonedDateTime due) {
+        try {
+            return !Instant.parse(Files.readString(this.queue.resolve(LAST_RUN)).strip()).isBefore(due.toInstant());
+        } catch (IOException | DateTimeParseException e) {
+            return false;
+        }
     }
 
     /**
      * Returns whether a story was posted. The time of the run is saved first: if it can't be, every restart would post
-     * another story, so none is posted. After a passing problem the time {@code before} the story was due is saved
+     * another story, so none is posted. After a passing problem a time just before the story was {@code due} is saved
      * instead, so the story is found again.
      */
-    private boolean publishDue(ZonedDateTime before, ZonedDateTime now) {
+    private boolean publishDue(ZonedDateTime due, ZonedDateTime now) {
 
         this.tryAgain = false;
         if (!rememberRun(now)) {
@@ -104,7 +128,7 @@ public class StoryQueuePublisher {
             return publishNext();
         } catch (PassingProblemException e) {
             LOGGER.warn("The prepared story could not be posted yet, so it is tried again soon: {}", e.getCause().toString());
-            if (rememberRun(before)) {
+            if (rememberRun(due.minusSeconds(1))) {
                 this.tryAgain = true;
             } else {
                 LOGGER.error("The prepared story waits for the next usual time, because this run could not be saved");
@@ -114,7 +138,7 @@ public class StoryQueuePublisher {
     }
 
     @Scheduled(initialDelay = 5, fixedDelay = 5, timeUnit = TimeUnit.MINUTES)
-    public void tryAgain() {
+    public synchronized void tryAgain() {
         tryAgain(ZonedDateTime.now());
     }
 
@@ -124,7 +148,7 @@ public class StoryQueuePublisher {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void catchUp() {
+    public synchronized void catchUp() {
         catchUp(ZonedDateTime.now());
     }
 
@@ -149,7 +173,7 @@ public class StoryQueuePublisher {
                 return false;
             }
             LOGGER.info("Posting the prepared story of {} now", missed.toLocalDateTime());
-            return publishDue(missed.minusSeconds(1), now);
+            return publishDue(missed, now);
         } catch (IOException | RuntimeException e) {
             // Never thrown: that would stop the whole site from starting.
             LOGGER.error("The prepared story that was missed could not be posted: {}", e.toString());
@@ -248,10 +272,16 @@ public class StoryQueuePublisher {
             }
             this.articleService.createArticle(story, this.author);
             LOGGER.info("Posted the prepared story {}", folder.getFileName());
-        } catch (PicturesBusyException | TransientDataAccessException | CannotCreateTransactionException e) {
-            // With each of these the story is certainly not saved. A connection lost at the very end isn't among them:
-            // the story may be saved then, and must not be posted twice.
-            move(folder, "waiting");
+        } catch (PicturesBusyException | CannotCreateTransactionException | PessimisticLockingFailureException e) {
+            // With each of these the story is certainly not saved. Any other problem with the database may also come
+            // after it was saved, and it must not be posted twice.
+            try {
+                move(folder, "waiting");
+            } catch (IOException notMoved) {
+                LOGGER.error("The prepared story {} was not posted, and could not go back to the queue from \"posted\": {}",
+                        folder.getFileName(), notMoved.toString());
+                return false;
+            }
             throw new PassingProblemException(e);
         } catch (IOException | RuntimeException e) {
             LOGGER.error("The prepared story {} could not be posted: {}", folder.getFileName(), e.toString());

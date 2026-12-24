@@ -183,7 +183,7 @@ The other site runs in its own containers, with a memory limit, on the network `
 
 The app can post prepared stories by itself, one at 10:00 and one at 22:00 (server time, `TZ`). It is off until `STORY_QUEUE_AUTHOR` in `.env` is the email of an existing account; the stories appear under that account's name.
 
-Each story is a folder, and they are posted in name order (`01-...`, `02-...`). A folder holds its photos (JPEG or PNG, the first by name is the cover) and a `story.txt`:
+Each story is a folder, and they are posted in name order (`01-...`, `02-...`). A folder holds its photos (JPEG, PNG or WebP, the first by name is the cover) and a `story.txt`:
 
 ```
 Title: The station with no way out
