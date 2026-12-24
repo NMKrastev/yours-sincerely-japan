@@ -69,7 +69,7 @@ update() {
 
 # Not together with a deploy, whose new version may be changing the database just then: they share this lock.
 exec 8> "$BACKUPS/update.lock"
-flock -w "${MAX_LOCK_SECONDS:-1800}" 8 || fail "nothing was updated: an update of the app is still running (see ~/backups/update.log)"
+flock -n 8 || { say "waiting for an update of the app to finish"; flock -w "${MAX_LOCK_SECONDS:-1800}" 8; } || fail "nothing was updated: an update of the app is still running (see ~/backups/update.log)"
 
 ./backup.sh
 update db

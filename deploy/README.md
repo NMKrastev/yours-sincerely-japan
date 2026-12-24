@@ -401,7 +401,7 @@ The copies don't include `.env`. Keep its values in your password manager too.
 
 ### After a failed migration
 
-If a new version stops while Flyway changes the database, `update.sh` goes back to the version before, and the site keeps running. But Flyway has noted the failure, and the corrected version doesn't start while that note is there. MySQL also keeps what the migration had already done before it stopped. To see the note:
+If a new version stops while Flyway changes the database, `update.sh` goes back to the version before, and normally the site keeps running. But Flyway has noted the failure, and the corrected version doesn't start while that note is there. MySQL also keeps what the migration had already done before it stopped. To see the note:
 
 ```bash
 cd ~/yours-sincerely-japan
