@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.DreamDTO;
 import com.yourssincerelyjapan.model.dto.DreamFormDTO;
 import com.yourssincerelyjapan.model.entity.Article;
@@ -23,9 +24,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -43,10 +44,12 @@ public class DreamServiceImpl implements DreamService {
     private final ArticleRepository articleRepository;
     private final ArticlePictureService articlePictureService;
     private final NotificationService notificationService;
+    private final TransactionTemplate transaction;
 
     public DreamServiceImpl(DreamRepository dreamRepository, DreamMeTooRepository meTooRepository,
                             UserRepository userRepository, ArticleRepository articleRepository,
-                            ArticlePictureService articlePictureService, NotificationService notificationService) {
+                            ArticlePictureService articlePictureService, NotificationService notificationService,
+                            TransactionTemplate transaction) {
 
         this.dreamRepository = dreamRepository;
         this.meTooRepository = meTooRepository;
@@ -54,6 +57,7 @@ public class DreamServiceImpl implements DreamService {
         this.articleRepository = articleRepository;
         this.articlePictureService = articlePictureService;
         this.notificationService = notificationService;
+        this.transaction = transaction;
     }
 
     @Override
@@ -91,11 +95,17 @@ public class DreamServiceImpl implements DreamService {
     }
 
     @Override
-    @Transactional
     public Long create(DreamFormDTO form, UserDetails principal) {
 
-        final List<ArticlePicture> photo = form.getPhoto() == null ? List.of()
-                : this.articlePictureService.saveArticlePictures(Arrays.asList(form.getPhoto()));
+        final List<PreparedPicture> photo = form.getPhoto() == null ? List.of()
+                : this.articlePictureService.prepare(List.of(form.getPhoto()));
+
+        return this.transaction.execute(status -> this.create(form, photo, principal));
+    }
+
+    private Long create(DreamFormDTO form, List<PreparedPicture> prepared, UserDetails principal) {
+
+        final List<ArticlePicture> photo = this.articlePictureService.saveArticlePictures(prepared);
 
         return this.dreamRepository.save(Dream.builder()
                 .user(this.findUser(principal))

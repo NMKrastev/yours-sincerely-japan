@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.config.AdminConfiguration;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.model.dto.UserRoleDTO;
@@ -22,6 +23,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -76,7 +79,8 @@ class UserServiceImplTest {
                         passwordEncoder,
                         eventPublisher,
                         attemptLimits,
-                        emailService);
+                        emailService,
+                        new TransactionTemplate(mock(PlatformTransactionManager.class)));
     }
 
     @Test
@@ -187,7 +191,7 @@ class UserServiceImplTest {
 
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.empty());
         when(passwordEncoder.encode("password")).thenReturn("encoded_password");
-        when(pictureService.saveProfilePicture(any(MultipartFile.class))).thenReturn(profilePicture);
+        when(pictureService.saveProfilePicture(any())).thenReturn(profilePicture);
         when(userMapper.userRegistrationDtoToUserEntity(userDTO)).thenReturn(new User());
         when(userRepository.save(any(User.class))).thenReturn(new User());
 
@@ -275,7 +279,7 @@ class UserServiceImplTest {
         MultipartFile profilePicture = getMockMultipartFile();
 
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        when(pictureService.saveProfilePicture(any(MultipartFile.class))).thenReturn(new UserProfilePicture());
+        when(pictureService.saveProfilePicture(any())).thenReturn(new UserProfilePicture());
         when(userRepository.save(any(User.class))).thenReturn(new User());
 
         boolean result = !userService.updateProfilePicture(principal, profilePicture);

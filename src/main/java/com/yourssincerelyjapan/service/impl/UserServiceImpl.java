@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.config.AdminConfiguration;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.model.entity.UserProfilePicture;
@@ -24,6 +25,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -48,12 +50,13 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final AttemptLimits attemptLimits;
     private final EmailService emailService;
+    private final TransactionTemplate transaction;
 
     public UserServiceImpl(UserRepository userRepository, UserRoleRepository userRoleRepository,
                            ProfilePictureService pictureService, UserMapper userMapper,
                            AdminConfiguration adminConfiguration, PasswordEncoder passwordEncoder,
                            ApplicationEventPublisher eventPublisher, AttemptLimits attemptLimits,
-                           EmailService emailService) {
+                           EmailService emailService, TransactionTemplate transaction) {
 
         this.userRepository = userRepository;
         this.pictureService = pictureService;
@@ -64,6 +67,7 @@ public class UserServiceImpl implements UserService {
         this.eventPublisher = eventPublisher;
         this.attemptLimits = attemptLimits;
         this.emailService = emailService;
+        this.transaction = transaction;
     }
 
     @Override
@@ -138,46 +142,46 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional
     public boolean registerUser(UserRegistrationDTO userDTO) {
 
         if (!userDTO.getPassword().equals(userDTO.getConfirmPassword())) {
             return false;
         }
 
+        final PreparedPicture picture = userDTO.getProfilePicture().isEmpty() ? null
+                : this.pictureService.prepare(userDTO.getProfilePicture());
+
+        this.transaction.executeWithoutResult(status -> this.registerUser(userDTO, picture));
+
+        return true;
+    }
+
+    private void registerUser(UserRegistrationDTO userDTO, PreparedPicture picture) {
+
         final Optional<User> member = this.userRepository.findByEmailIgnoreCase(userDTO.getEmail());
         if (member.isPresent()) {
-            this.answerLikeANewAccount(userDTO, member.get());
-            return true;
-        }
-
-        UserProfilePicture profilePicture = null;
-
-        if (!userDTO.getProfilePicture().isEmpty()) {
-            profilePicture = this.pictureService.saveProfilePicture(userDTO.getProfilePicture());
+            this.answerLikeANewAccount(userDTO, picture, member.get());
+            return;
         }
 
         final User newUser = this.userMapper.userRegistrationDtoToUserEntity(userDTO);
-        newUser.setProfilePicture(profilePicture);
+        newUser.setProfilePicture(picture == null ? null : this.pictureService.saveProfilePicture(picture));
         newUser.setRoles(this.userRoleRepository.findByName(UserRoleEnum.USER));
         newUser.setCreatedOn(LocalDateTime.now());
 
         final User savedUser = this.userRepository.save(newUser);
 
         this.eventPublisher.publishEvent(new OnRegistrationCompleteEvent(savedUser));
-
-        return true;
     }
 
     /**
      * The sign-up page must not tell who has an account, so this looks the same to the visitor as a new one: the same
      * checks of the photo, the same work, the same answer. Only the member hears of it, by email.
      */
-    private void answerLikeANewAccount(UserRegistrationDTO userDTO, User member) {
+    private void answerLikeANewAccount(UserRegistrationDTO userDTO, PreparedPicture picture, User member) {
 
-        if (!userDTO.getProfilePicture().isEmpty()) {
-            // Throws, like for a new account, if it isn't a picture.
-            this.pictureService.deleteProfilePicture(this.pictureService.saveProfilePicture(userDTO.getProfilePicture()));
+        if (picture != null) {
+            this.pictureService.deleteProfilePicture(this.pictureService.saveProfilePicture(picture));
         }
         // Takes as long as for a new account.
         this.passwordEncoder.encode(userDTO.getPassword());
@@ -250,12 +254,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional
     public boolean updateProfilePicture(UserDetails principal, MultipartFile profilePicture) {
 
         if (profilePicture == null || profilePicture.isEmpty()) {
             return false;
         }
+
+        final PreparedPicture picture = this.pictureService.prepare(profilePicture);
+
+        return Boolean.TRUE.equals(this.transaction.execute(status -> this.updateProfilePicture(principal, picture)));
+    }
+
+    private boolean updateProfilePicture(UserDetails principal, PreparedPicture picture) {
 
         final User user = this.userRepository
                 .findByEmail(principal.getUsername())
@@ -264,7 +274,7 @@ public class UserServiceImpl implements UserService {
         final UserProfilePicture oldProfilePicture = user.getProfilePicture();
 
         final UserProfilePicture userProfilePicture =
-                this.pictureService.saveProfilePicture(profilePicture);
+                this.pictureService.saveProfilePicture(picture);
 
         user.setProfilePicture(userProfilePicture);
 

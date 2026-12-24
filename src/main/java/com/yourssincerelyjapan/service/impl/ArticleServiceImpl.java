@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import com.yourssincerelyjapan.utils.Tags;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.Article;
@@ -28,6 +29,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -50,10 +52,12 @@ public class ArticleServiceImpl implements ArticleService {
     private final ArticlePictureService articlePictureService;
     private final ArticleMapper articleMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate transaction;
 
     public ArticleServiceImpl(ArticleRepository articleRepository, UserService userService,
                               CategoryService categoryService, ArticlePictureService articlePictureService,
-                              ArticleMapper articleMapper, ApplicationEventPublisher eventPublisher) {
+                              ArticleMapper articleMapper, ApplicationEventPublisher eventPublisher,
+                              TransactionTemplate transaction) {
 
         this.articleRepository = articleRepository;
         this.userService = userService;
@@ -61,11 +65,18 @@ public class ArticleServiceImpl implements ArticleService {
         this.articlePictureService = articlePictureService;
         this.articleMapper = articleMapper;
         this.eventPublisher = eventPublisher;
+        this.transaction = transaction;
     }
 
     @Override
-    @Transactional
     public Long createArticle(ArticleDTO newArticleDTO, String username) {
+
+        final List<PreparedPicture> pictures = this.articlePictureService.prepare(newArticleDTO.getUploadImages());
+
+        return this.transaction.execute(status -> this.createArticle(newArticleDTO, pictures, username));
+    }
+
+    private Long createArticle(ArticleDTO newArticleDTO, List<PreparedPicture> pictures, String username) {
 
         final Article newArticle = this.articleMapper.newArticleDtoToArticle(newArticleDTO);
 
@@ -76,7 +87,7 @@ public class ArticleServiceImpl implements ArticleService {
         newArticle.setTags(new LinkedHashSet<>(Tags.parse(newArticleDTO.getTags())));
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(newArticleDTO.getUploadImages());
+                this.articlePictureService.saveArticlePictures(pictures);
         newArticle.setPictures(savedArticlePictures);
 
         final User articleOwner = this.userService
@@ -209,8 +220,15 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    @Transactional
     public boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal) {
+
+        final List<PreparedPicture> newPictures = this.articlePictureService.prepare(articleDTO.getUploadImages());
+
+        return Boolean.TRUE.equals(this.transaction.execute(
+                status -> this.saveEditedArticle(id, articleDTO, newPictures, principal)));
+    }
+
+    private boolean saveEditedArticle(Long id, ArticleDTO articleDTO, List<PreparedPicture> newPictures, UserDetails principal) {
 
         final Article article = this.articleRepository
                 .findById(id)
@@ -220,7 +238,7 @@ public class ArticleServiceImpl implements ArticleService {
             return false;
         }
 
-        final Article editedArticle = mapToEditedArticle(article, articleDTO);
+        final Article editedArticle = mapToEditedArticle(article, articleDTO, newPictures);
 
         return this.articleRepository
                 .findById(editedArticle.getId())
@@ -264,7 +282,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.articlePictureService.deletePictures(removed);
     }
 
-    private Article mapToEditedArticle(Article article, ArticleDTO articleDTO) {
+    private Article mapToEditedArticle(Article article, ArticleDTO articleDTO, List<PreparedPicture> newPictures) {
 
         if (!article.getTitle().equals(articleDTO.getTitle())) {
             article.setTitle(articleDTO.getTitle());
@@ -277,7 +295,7 @@ public class ArticleServiceImpl implements ArticleService {
         this.removePictures(article, articleDTO.getRemovePictures());
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(articleDTO.getUploadImages());
+                this.articlePictureService.saveArticlePictures(newPictures);
         article.getPictures().addAll(savedArticlePictures);
 
         final List<Category> selectedCategories =

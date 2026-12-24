@@ -67,8 +67,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void uploadedArticlePhotosAreStoredOnDiskAndServedInThreeSizes() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "kyoto.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "kyoto.jpg", "image/jpeg", TestImages.jpeg(2400, 1600))))).get(0);
 
         assertThat(picture.isStoredOnDisk()).isTrue();
         assertThat(folder("articles", picture.getId()).resolve("original")).exists();
@@ -85,8 +85,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void photosUploadedBeforeTheMediumSizeGetItAndServeTheLargeOneMeanwhile() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "nara.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "nara.jpg", "image/jpeg", TestImages.jpeg(2400, 1600))))).get(0);
         final Path medium = folder("articles", picture.getId()).resolve("medium.jpg");
         Files.delete(medium);
 
@@ -113,8 +113,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void browsersThatKnowWebpGetItAndAllOthersGetJpeg() throws Exception {
-        final long id = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "uji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0).getId();
+        final long id = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "uji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600))))).get(0).getId();
         final String safari = "image/webp,image/avif,image/jxl,image/heic,image/heic-sequence,video/*;q=0.8,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
 
         // Not made yet: a JPEG for everybody.
@@ -150,8 +150,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void phonePhotosStoredSidewaysAreUprightInWebpToo() throws Exception {
-        final long id = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "phone.jpg", "image/jpeg", TestImages.jpegWithOrientation(1200, 800, 6)))).get(0).getId();
+        final long id = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "phone.jpg", "image/jpeg", TestImages.jpegWithOrientation(1200, 800, 6))))).get(0).getId();
         this.pictureFiles.addWebp(PictureKind.ARTICLE, id);
         final var webp = TestImages.read(Files.readAllBytes(folder("articles", id).resolve("large.v2.webp")));
         assertThat(webp.getWidth()).isEqualTo(800);
@@ -160,8 +160,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void transparentAndUnreadablePicturesGetNoWebp() throws Exception {
-        final var saved = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "logo.png", "image/png", TestImages.png(900, 900, true))));
+        final var saved = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "logo.png", "image/png", TestImages.png(900, 900, true)))));
         this.pictureFiles.store(PictureKind.ARTICLE, 9_000_002L, "not a picture".getBytes());
         for (long id : new long[]{saved.get(0).getId(), 9_000_002L}) {
             assertThat(this.pictureFiles.addWebp(PictureKind.ARTICLE, id)).isFalse();
@@ -171,8 +171,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void storyPagesLetPhonesPickASmallerPhoto() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "osaka.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "osaka.jpg", "image/jpeg", TestImages.jpeg(2400, 1600))))).get(0);
         final long id = picture.getId();
 
         assertThat(this.storyPhotos.srcset(id)).isEqualTo(
@@ -184,8 +184,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void sharePreviewsGetThePhotosSizeAndHeadRequestsAreAnswered() throws Exception {
-        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(List.of(
-                new MockMultipartFile("uploadImages", "fuji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600)))).get(0);
+        final ArticlePicture picture = this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                new MockMultipartFile("uploadImages", "fuji.jpg", "image/jpeg", TestImages.jpeg(2400, 1600))))).get(0);
 
         assertThat(this.mediaService.getArticlePictureDimensions(picture.getId()))
                 .contains(new PictureDimensionsDTO(1600, 1067));
@@ -198,8 +198,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void profilePicturesAreServedLargeAndSmall() throws Exception {
-        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
-                new MockMultipartFile("profilePicture", "me.png", "image/png", TestImages.png(1200, 1200, false)));
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(this.profilePictureService.prepare(
+                new MockMultipartFile("profilePicture", "me.png", "image/png", TestImages.png(1200, 1200, false))));
         this.userRepository.save(com.yourssincerelyjapan.model.entity.User.builder().fullName("Photo Owner").password("x")
                 .email("photo-owner-" + java.util.UUID.randomUUID() + "@test.bg").enabled(true)
                 .createdOn(java.time.LocalDateTime.now()).profilePicture(picture).build());
@@ -213,9 +213,9 @@ class PhotoStorageFlowTest {
         final long before = this.articlePictureRepository.count();
         final List<Long> folders = this.storage.ids(PictureKind.ARTICLE);
 
-        assertThatThrownBy(() -> this.articlePictureService.saveArticlePictures(List.of(
+        assertThatThrownBy(() -> this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
                 new MockMultipartFile("uploadImages", "good.jpg", "image/jpeg", TestImages.jpeg(900, 600)),
-                new MockMultipartFile("uploadImages", "page.png", "image/png", "<script>alert(1)</script>".getBytes()))))
+                new MockMultipartFile("uploadImages", "page.png", "image/png", "<script>alert(1)</script>".getBytes())))))
                 .isInstanceOf(UnreadablePictureException.class).hasMessageContaining("page.png");
 
         assertThat(this.articlePictureRepository.count()).isEqualTo(before);
@@ -224,8 +224,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void deletingAPictureDeletesItsFilesAfterTheCommit() {
-        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
-                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400)));
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(this.profilePictureService.prepare(
+                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400))));
         final Path files = folder("profiles", picture.getId());
         assertThat(files).exists();
 
@@ -247,8 +247,8 @@ class PhotoStorageFlowTest {
 
         // The photos themselves are fine; something after them fails.
         assertThatThrownBy(() -> this.transaction.executeWithoutResult(status -> {
-            this.articlePictureService.saveArticlePictures(List.of(photo, photo));
-            this.profilePictureService.saveProfilePicture(photo);
+            this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(photo, photo)));
+            this.profilePictureService.saveProfilePicture(this.profilePictureService.prepare(photo));
             assertThat(this.storage.ids(PictureKind.ARTICLE)).hasSize(articles.size() + 2);
             assertThat(this.storage.ids(PictureKind.PROFILE)).hasSize(profiles.size() + 1);
             throw new IllegalStateException("later");
@@ -266,8 +266,8 @@ class PhotoStorageFlowTest {
 
         // The title is too long, which is noticed only at the commit.
         assertThatThrownBy(() -> this.transaction.executeWithoutResult(status -> {
-            this.articlePictureService.saveArticlePictures(List.of(
-                    new MockMultipartFile("photo", "kyoto.jpg", "image/jpeg", TestImages.jpeg(400, 300))));
+            this.articlePictureService.saveArticlePictures(this.articlePictureService.prepare(List.of(
+                    new MockMultipartFile("photo", "kyoto.jpg", "image/jpeg", TestImages.jpeg(400, 300)))));
             this.articleRepository.findById(story).orElseThrow().setTitle("x".repeat(60));
         })).isInstanceOf(org.springframework.transaction.TransactionSystemException.class);
 
@@ -308,8 +308,8 @@ class PhotoStorageFlowTest {
 
     @Test
     void aRolledBackDeletionKeepsTheFiles() {
-        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
-                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400)));
+        final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(this.profilePictureService.prepare(
+                new MockMultipartFile("profilePicture", "me.jpg", "image/jpeg", TestImages.jpeg(400, 400))));
 
         this.transaction.executeWithoutResult(status -> {
             this.profilePictureRepository.delete(this.profilePictureRepository.findById(picture.getId()).orElseThrow());

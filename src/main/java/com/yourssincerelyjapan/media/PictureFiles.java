@@ -1,12 +1,15 @@
 package com.yourssincerelyjapan.media;
 
+import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
@@ -42,21 +45,39 @@ public class PictureFiles {
         this.webpEncoder = webpEncoder;
     }
 
-    /**
-     * Writes the original and its versions. If the transaction around it is undone, they are deleted again.
-     * Returns how many versions could be made (0 if not a readable picture).
-     */
-    public int store(PictureKind kind, long id, byte[] original) {
+    /** Makes the versions of an upload. Call it outside a transaction: it can take many seconds. */
+    public PreparedPicture prepare(PictureKind kind, MultipartFile file) {
+        final Map<ImageSize, EncodedImage> versions = this.resizer.resize(bytes(file), kind);
+        if (versions.isEmpty()) {
+            throw new UnreadablePictureException(file.getOriginalFilename());
+        }
+        return new PreparedPicture(file, versions);
+    }
+
+    /** Writes the original and its versions. If the transaction around it is undone, they are deleted again. */
+    public void store(PictureKind kind, long id, PreparedPicture picture) {
+        this.store(kind, id, bytes(picture.file()), picture.versions());
+    }
+
+    private static byte[] bytes(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The same for a file at hand. One that isn't a readable picture is stored without versions. */
+    public void store(PictureKind kind, long id, byte[] original) {
+        this.store(kind, id, original, this.resizer.resize(original, kind));
+    }
+
+    private void store(PictureKind kind, long id, byte[] original, Map<ImageSize, EncodedImage> versions) {
         this.storage.deleteAfterRollback(kind, id);
-        final Map<ImageSize, EncodedImage> versions = this.resizer.resize(original, kind);
         versions.forEach((size, image) ->
                 this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
         // Last, so a picture with an original has all its versions: WebpCopies may look at any moment.
         this.storage.write(kind, id, MediaStorage.ORIGINAL, original);
-        if (versions.isEmpty()) {
-            LOGGER.info("Picture {}/{} could not be resized", kind.folder(), id);
-        }
-        return versions.size();
     }
 
     /**

@@ -40,8 +40,8 @@ public class ImageResizer {
     static final int AT_A_TIME = 2;
     private static final Semaphore TURNS = new Semaphore(AT_A_TIME, true);
     /**
-     * How long a picture waits for its turn. Uploads wait inside a database transaction, holding a connection, so
-     * the wait is short: after it the writer is asked to send the photo again.
+     * How long a picture waits for its turn. The writer waits too, so it is short: after it they are asked to send the
+     * photo again.
      */
     static final long WAIT_SECONDS = 15;
     private static final AtomicInteger WORKING = new AtomicInteger();
