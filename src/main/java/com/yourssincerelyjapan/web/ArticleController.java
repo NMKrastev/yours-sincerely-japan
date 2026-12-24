@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import org.springframework.http.HttpStatus;
+import com.yourssincerelyjapan.exception.StoryChangedMeanwhileException;
 import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.utils.SecurityUtils;
@@ -206,6 +207,7 @@ public class ArticleController {
                 .toList());
         story.setPlace(article.getPlace());
         story.setTags(String.join(", ", article.getTags()));
+        story.setLastChanged(ArticleDTO.changedOn(article.getModifiedOn()));
 
         return new ModelAndView(EDITOR_VIEW, "story", story)
                 .addObject("storyId", id)
@@ -218,7 +220,8 @@ public class ArticleController {
                                     BindingResult bindingResult,
                                     @AuthenticationPrincipal UserDetails principal) {
 
-        final var pictures = this.articleService.getArticleToEdit(id, principal).getPictures();
+        var pictures = this.articleService.getArticleToEdit(id, principal).getPictures();
+        boolean changedMeanwhile = false;
         final List<Long> removed = story.getRemovePictures() == null ? List.of() : story.getRemovePictures();
         checkSize(story, pictures.stream().filter(picture -> !removed.contains(picture.getId())).count(), bindingResult);
 
@@ -233,10 +236,17 @@ public class ArticleController {
                 return new ModelAndView(String.format("redirect:/articles/single-article/%d", id));
             } catch (UnreadablePictureException e) {
                 bindingResult.rejectValue("uploadImages", "unreadable", e.getMessage());
+            } catch (StoryChangedMeanwhileException e) {
+                // Nothing they wrote is lost. If they save once more, they have been told and mean it.
+                final GetArticleDTO now = this.articleService.getArticleToEdit(id, principal);
+                story.setLastChanged(ArticleDTO.changedOn(now.getModifiedOn()));
+                pictures = now.getPictures();
+                changedMeanwhile = true;
             }
         }
 
         return new ModelAndView(EDITOR_VIEW)
+                .addObject("changedMeanwhile", changedMeanwhile)
                 .addObject("storyId", id)
                 .addObject("pictures", pictures);
     }

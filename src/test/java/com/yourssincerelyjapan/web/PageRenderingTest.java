@@ -810,6 +810,42 @@ class PageRenderingTest {
     }
 
     @Test
+    void aSecondEditorHearsThatTheStoryWasChangedBeforeReplacingIt() throws Exception {
+        final String url = "/articles/edit/" + this.travelArticle.getId();
+        final var author = user(this.author.getEmail()).roles("USER");
+        final String opened = lastChanged(this.mockMvc.perform(get(url).with(author)).andReturn());
+        assertThat(opened).isEmpty();
+
+        editWith(opened, "The version of the admin, saved first.").andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+        final var refused = editWith(opened, "The version of the writer, saved second.")
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("this story was saved after you opened it")))
+                .andExpect(content().string(containsString("The version of the writer, saved second.")))
+                .andReturn();
+        assertEquals("The version of the admin, saved first.", this.articleRepository.findById(this.travelArticle.getId()).orElseThrow().getContent());
+
+        // A mistake in the form must not hide that the story was changed.
+        final var mistake = editWith(opened, "short").andExpect(status().isOk()).andReturn();
+        assertThat(lastChanged(mistake)).isEqualTo(opened);
+
+        editWith(lastChanged(refused), "The version of the writer, saved second.")
+                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+        assertEquals("The version of the writer, saved second.", this.articleRepository.findById(this.travelArticle.getId()).orElseThrow().getContent());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions editWith(String lastChanged, String content) throws Exception {
+        return this.mockMvc.perform(edit().param("title", this.travelTitle).param("content", content).param("selected", "travel")
+                .param("lastChanged", lastChanged).with(user(this.author.getEmail()).roles("USER")).with(csrf()));
+    }
+
+    private static String lastChanged(org.springframework.test.web.servlet.MvcResult page) throws Exception {
+        final java.util.regex.Matcher field = java.util.regex.Pattern
+                .compile("name=\"lastChanged\" value=\"([^\"]*)\"").matcher(page.getResponse().getContentAsString());
+        assertThat(field.find()).isTrue();
+        return field.group(1);
+    }
+
+    @Test
     void aWriterCanRemoveOwnPhotosButNotSomebodyElses() throws Exception {
         final Article other = saveArticle("Other story", CategoryEnum.FOOD);
         final Long otherPicture = other.getPictures().get(0).getId();

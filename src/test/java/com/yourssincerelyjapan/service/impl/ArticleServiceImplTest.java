@@ -174,7 +174,7 @@ class ArticleServiceImplTest {
         Article article = createTestArticle();
         ArticleDTO articleDTO = createTestArticleDTO();
         UserDetails userDetails = createUserDetails();
-        when(articleRepository.findById(articleId)).thenReturn(Optional.of(article));
+        when(articleRepository.findToEdit(articleId)).thenReturn(Optional.of(article));
         when(articleRepository.save(article)).thenReturn(article);
 
         boolean result = !articleService.saveEditedArticle(articleId, articleDTO, userDetails);
