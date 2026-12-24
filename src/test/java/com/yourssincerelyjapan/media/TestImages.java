@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
 
 /** Small pictures made in code for the tests. */
 public final class TestImages {
@@ -42,6 +43,44 @@ public final class TestImages {
         out.write(exif, 0, exif.length);
         out.write(plain, 2, plain.length - 2);
         return out.toByteArray();
+    }
+
+    /** A 1×1 PNG whose hidden text unpacks to this many megabytes of nothing. */
+    public static byte[] pngWithPackedText(int megabytes) {
+        try {
+            final ByteArrayOutputStream text = new ByteArrayOutputStream();
+            text.write("Comment\0\0".getBytes(StandardCharsets.ISO_8859_1));
+            try (DeflaterOutputStream packed = new DeflaterOutputStream(text)) {
+                for (int i = 0; i < megabytes; i++) {
+                    packed.write(new byte[1 << 20]);
+                }
+            }
+            final byte[] plain = png(1, 1, false);
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            out.write(plain, 0, 33);                         // signature and IHDR
+            out.write(pngChunk("zTXt", text.toByteArray()));
+            out.write(plain, 33, plain.length - 33);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** A 1×1 TIFF of 260 bytes that says its one tile is {@code side} pixels wide and high. */
+    public static byte[] tiffWithTile(int side) {
+        final int shortType = 3;
+        final int longType = 4;
+        final int[][] entries = {{256, longType, 1}, {257, longType, 1}, {258, shortType, 8}, {259, shortType, 5},
+                {262, shortType, 1}, {277, shortType, 1}, {322, longType, side}, {323, longType, side},
+                {324, longType, 200}, {325, longType, 9}};
+        final ByteBuffer file = ByteBuffer.allocate(260).order(ByteOrder.LITTLE_ENDIAN);
+        file.put((byte) 'I').put((byte) 'I').putShort((short) 42).putInt(8).putShort((short) entries.length);
+        for (int[] entry : entries) {
+            file.putShort((short) entry[0]).putShort((short) entry[1]).putInt(1).putInt(entry[2]);
+        }
+        file.putInt(0);
+        file.put(200, (byte) 0x80).put(202, (byte) 0x80);
+        return file.array();
     }
 
     /** The same picture with an EXIF block, where PNG (eXIf) and WebP (EXIF) keep it. */
