@@ -175,6 +175,21 @@ class ImageResizerTest {
         assertThat(PictureFormat.of("GIF89a".getBytes(StandardCharsets.US_ASCII))).contains(PictureFormat.GIF);
         assertThat(PictureFormat.of("BM a bitmap".getBytes(StandardCharsets.US_ASCII))).isEmpty();
         assertThat(resizer.resize(TestImages.encode(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "bmp"), PictureKind.PROFILE)).isEmpty();
+        assertThat(resizer.resize(TestImages.tiffWithTile(64), PictureKind.PROFILE)).isEmpty();
+    }
+
+    /** The text would unpack to 64 MB: whatever is hidden in a file must not be unpacked to find out how it's turned. */
+    @Test
+    void hiddenTextInAPictureIsNeverUnpacked() {
+        final byte[] picture = TestImages.pngWithPackedText(64);
+        final var thread = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+
+        final long before = thread.getCurrentThreadAllocatedBytes();
+        final Map<ImageSize, EncodedImage> versions = resizer.resize(picture, PictureKind.PROFILE);
+        final long used = thread.getCurrentThreadAllocatedBytes() - before;
+
+        assertThat(versions).containsOnlyKeys(ImageSize.LARGE, ImageSize.SMALL);
+        assertThat(used).isLessThan(16L << 20);
     }
 
     @Test
