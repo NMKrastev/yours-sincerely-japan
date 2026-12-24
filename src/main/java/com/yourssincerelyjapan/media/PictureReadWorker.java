@@ -72,8 +72,9 @@ public final class PictureReadWorker {
 
     private static BufferedImage read(byte[] file, String format, int largest, long mostDots) {
 
+        // Outside the block below: without its reader the program is broken, not the file.
+        final ImageReader reader = ImageIO.getImageReadersByFormatName(format).next();
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(file))) {
-            final ImageReader reader = ImageIO.getImageReadersByFormatName(format).next();
             reader.setInput(input, true, true);
             final int width = reader.getWidth(0);
             final int height = reader.getHeight(0);
@@ -88,9 +89,7 @@ public final class PictureReadWorker {
             }
             final BufferedImage picture = reader.read(0, param);
             return picture == null ? null : inPlainColours(picture);
-        } catch (IOException | IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException
-                 | NegativeArraySizeException | ArithmeticException | NullPointerException | ClassCastException
-                 | UnsupportedOperationException | StackOverflowError e) {
+        } catch (IOException | RuntimeException | StackOverflowError e) {
             // What the readers throw at damaged files.
             return null;
         }
