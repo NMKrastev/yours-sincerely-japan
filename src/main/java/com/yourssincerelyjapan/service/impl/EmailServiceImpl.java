@@ -2,7 +2,6 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.config.MailSenderConfiguration;
 import com.yourssincerelyjapan.config.SiteConfiguration;
-import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.model.email.EmailMessage;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
@@ -60,9 +59,7 @@ public class EmailServiceImpl implements EmailService {
      */
     @Override
     @Async
-    public void sendSimpleEmail(ContactDTO contactDTO) {
-
-        final String subject = String.format(MESSAGE_FROM, contactDTO.getFullName());
+    public void sendContactMessage(Email message, String name) {
 
         try {
 
@@ -70,25 +67,16 @@ public class EmailServiceImpl implements EmailService {
             final MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, EMAIL_ENCODING);
 
             helper.setFrom(this.fromAddress());
-            helper.setTo(this.mailSenderConfiguration.getContactInbox());
-            helper.setReplyTo(new InternetAddress(contactDTO.getEmail(), contactDTO.getFullName(), EMAIL_ENCODING));
-            helper.setSubject(subject);
-            helper.setText(contactDTO.getContactContent());
+            helper.setTo(message.getEmailTo());
+            helper.setReplyTo(new InternetAddress(message.getEmailFrom(), name, EMAIL_ENCODING));
+            helper.setSubject(message.getEmailSubject());
+            helper.setText(message.getEmailContent());
 
             this.javaMailSender.send(mimeMessage);
-
-            this.emailRepository.save(Email
-                    .builder()
-                    .emailFrom(contactDTO.getEmail())
-                    .emailTo(this.mailSenderConfiguration.getContactInbox())
-                    .emailSubject(subject)
-                    .emailContent(contactDTO.getContactContent())
-                    .receivedOn(LocalDateTime.now())
-                    .received(true)
-                    .build());
+            this.emailRepository.markPassedOn(message.getId());
 
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
-            LOGGER.error("Could not send a contact message", e);
+            LOGGER.error("Could not send contact message {}. It is saved and will be tried again", message.getId(), e);
         }
     }
 

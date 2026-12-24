@@ -34,6 +34,10 @@ public class Email extends BaseEntity {
     @Column
     private boolean received;
 
+    /** A contact message that hasn't reached the site's inbox yet. */
+    @Column(nullable = false)
+    private boolean waiting;
+
     @Column(name = "created_on")
     private LocalDateTime createdOn;
 

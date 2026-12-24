@@ -1,10 +1,11 @@
 package com.yourssincerelyjapan.service;
 
-import com.yourssincerelyjapan.model.dto.ContactDTO;
+import com.yourssincerelyjapan.model.entity.Email;
 
 public interface EmailService {
 
-    void sendSimpleEmail(ContactDTO contactDTO);
+    /** Emails a saved contact message to the site's inbox, in the background. */
+    void sendContactMessage(Email message, String name);
 
     void sendHtmlVerificationEmail(String name, String to, String token);
 

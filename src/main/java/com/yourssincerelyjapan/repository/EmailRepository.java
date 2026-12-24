@@ -6,7 +6,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -16,6 +18,15 @@ public interface EmailRepository extends JpaRepository<Email, Long> {
     @Query("SELECT e FROM Email e WHERE (e.sent = true AND LOWER(e.emailTo) = LOWER(:address)) "
             + "OR (e.received = true AND LOWER(e.emailFrom) = LOWER(:address)) ORDER BY e.id DESC")
     List<Email> findAllFor(@Param("address") String address);
+
+    /** Contact messages that haven't reached the site's inbox. */
+    List<Email> findTop20ByWaitingTrueAndReceivedOnBetweenOrderByIdDesc(LocalDateTime from, LocalDateTime to);
+
+    /** Does nothing if the message was deleted in the meantime. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Email e SET e.waiting = false WHERE e.id = :id")
+    void markPassedOn(@Param("id") Long id);
 
     /** Removes the saved copies of emails sent to or received from this address (on account deletion). */
     @Modifying
@@ -30,6 +41,6 @@ public interface EmailRepository extends JpaRepository<Email, Long> {
     /** Removes saved copies older than the given time (sent or received). */
     @Modifying
     @Query("DELETE FROM Email e WHERE COALESCE(e.createdOn, e.receivedOn) < :before")
-    int deleteOlderThan(@Param("before") java.time.LocalDateTime before);
+    int deleteOlderThan(@Param("before") LocalDateTime before);
 
 }
