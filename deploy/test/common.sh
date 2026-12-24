@@ -28,7 +28,7 @@ FROM alpine:3
 RUN apk add --no-cache curl tar busybox-extras \
  && mkdir -p /www/actuator /data/media/articles/1 && echo '{"status":"UP"}' > /www/actuator/health \
  && echo $1 > /www/index.html && echo picture > /data/media/articles/1/original \\
- && adduser -S -D app && chown -R app /data/media
+ && adduser -S -D app && chown -R app /data/media /www
 USER app
 CMD $2
 DOCKERFILE
