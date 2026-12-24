@@ -63,12 +63,18 @@ runs good2; untouched
 grep -q "runs version good2 again" "$BACKUPS/update.log" || wrong "the log doesn't say how it ended"
 ok "an update whose connection broke still goes back to the version before"
 
+# Its log keeps the name it was shown under. The next update deletes it, once it is an hour old.
+[ "$(find "$BACKUPS" -name 'update.log.*' | wc -l)" = 1 ] || wrong "other logs were left behind"
+find "$BACKUPS" -name 'update.log.*' -exec touch -d '2 hours ago' {} +
+
 # Nobody reads what it says any more.
 { ./update.sh good1; echo "$?" > "$HOME/code"; } | head -n 1 > /dev/null || true
 [ "$(cat "$HOME/code")" = 0 ] || wrong "it ended with $(cat "$HOME/code")"
 [ "$(cat "$BACKUPS/update.result")" = "good1 0" ] || wrong "the result is: $(cat "$BACKUPS/update.result")"
-[ -z "$(find "$BACKUPS" -name 'update.log.*')" ] || wrong "a log was left behind"
 runs good1; untouched
+./update.sh good1 > "$HOME/said" 2>&1
+cmp "$HOME/said" "$BACKUPS/update.log" || wrong "not everything it said was shown"
+[ -z "$(find "$BACKUPS" -name 'update.log.*')" ] || wrong "a log was left behind"
 ok "going to another version by hand works"
 
 ./check.sh show > "$HOME/report" || true

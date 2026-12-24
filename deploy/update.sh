@@ -22,12 +22,12 @@ mkdir -p "$BACKUPS"
 
 if [ "${UPDATE_ON_ITS_OWN:-}" != yes ]; then
   log=$(umask 077; mktemp "$BACKUPS/update.log.XXXXXX")
-  exec 7< "$log"   # opened before the update gives the file its final name
   UPDATE_ON_ITS_OWN=yes UPDATE_LOG="$log" setsid bash "$PWD/$(basename "$0")" "$new" > "$log" 2>&1 < /dev/null &
   update=$!
-  tail -n +1 -f --pid="$update" <&7 || true
+  # By name: Ubuntu's tail doesn't follow a file that it gets already open.
+  tail -n +1 -f --pid="$update" "$log" || true
   result=0; wait "$update" || result=$?
-  rm -f "$log"   # still there only if another update was running
+  rm -f "$log"   # it stays as update.log
   exit "$result"
 fi
 
@@ -37,7 +37,10 @@ if ! flock -n 8; then
   echo "Another update is still running. See $BACKUPS/update.log" >&2
   exit 1
 fi
-mv "$UPDATE_LOG" "$BACKUPS/update.log"
+# A second name for the same file, which is still being shown under the first one.
+ln -f "$UPDATE_LOG" "$BACKUPS/update.log"
+# First names left behind by updates whose connection broke.
+find "$BACKUPS" -maxdepth 1 -name 'update.log.*' ! -samefile "$UPDATE_LOG" -mmin +60 -delete
 rm -f "$BACKUPS/update.result"
 # The deploy reads it if its connection broke.
 trap 'echo "$new $?" > "$BACKUPS/update.result"' EXIT
