@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
@@ -79,7 +80,7 @@ public class PasswordChangeServiceImpl implements PasswordChangeService {
         this.userRepository.save(user);
 
         this.userSignOut.everywhereExcept(user.getEmail(), currentSessionId);
-        this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail());
+        AfterCommit.send(() -> this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail()));
 
         return PasswordChangeStatus.CHANGED;
     }

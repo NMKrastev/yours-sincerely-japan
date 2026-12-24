@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import java.util.List;
 import com.yourssincerelyjapan.model.entity.Comment;
@@ -142,7 +143,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         final String email = user.getEmail();
 
         this.deleteAccount(user.getId());
-        this.emailService.sendAccountDeletedNotice(name, email);
+        AfterCommit.send(() -> this.emailService.sendAccountDeletedNotice(name, email));
 
         return AccountDeletionStatus.DELETED;
     }

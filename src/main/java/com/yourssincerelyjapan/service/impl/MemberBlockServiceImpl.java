@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.ReportReason;
@@ -57,7 +58,8 @@ public class MemberBlockServiceImpl implements MemberBlockService {
         LOGGER.info("Member {} was blocked: {}", id, reason);
 
         if (tellMember) {
-            this.emailService.sendBlockedNotice(user.getFullName(), user.getEmail(), reason.getLabel(), hidePosts);
+            AfterCommit.send(() -> this.emailService.sendBlockedNotice(
+                    user.getFullName(), user.getEmail(), reason.getLabel(), hidePosts));
         }
     }
 
@@ -76,7 +78,7 @@ public class MemberBlockServiceImpl implements MemberBlockService {
         this.userRepository.save(user);
         LOGGER.info("Member {} was unblocked", id);
 
-        this.emailService.sendUnblockedNotice(user.getFullName(), user.getEmail());
+        AfterCommit.send(() -> this.emailService.sendUnblockedNotice(user.getFullName(), user.getEmail()));
     }
 
     private User findUser(Long id) {

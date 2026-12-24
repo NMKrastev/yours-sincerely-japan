@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.event.listener;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.event.OnRegistrationCompleteEvent;
@@ -7,8 +8,6 @@ import com.yourssincerelyjapan.service.UserAccountConfirmationService;
 import com.yourssincerelyjapan.service.EmailService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 
 @Component
@@ -33,11 +32,7 @@ public class RegistrationListener {
         this.confirmationService.saveVerificationToken(confirmation);
 
         // Once the account is really saved: otherwise the link in the email could lead nowhere.
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                emailService.sendHtmlVerificationEmail(user.getFullName(), user.getEmail(), confirmation.getToken());
-            }
-        });
+        AfterCommit.send(() -> this.emailService.sendHtmlVerificationEmail(
+                user.getFullName(), user.getEmail(), confirmation.getToken()));
     }
 }
