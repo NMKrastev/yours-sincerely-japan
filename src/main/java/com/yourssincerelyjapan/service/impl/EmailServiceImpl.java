@@ -124,6 +124,7 @@ public class EmailServiceImpl implements EmailService {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
 
+        // No copy: the address isn't theirs until they confirm it, so deleting the account couldn't find the copy.
         this.send(newEmail, new EmailMessage(
                 SUBJECT_CONFIRM_NEW_EMAIL,
                 PREHEADER_CONFIRM_NEW_EMAIL,
@@ -132,7 +133,7 @@ public class EmailServiceImpl implements EmailService {
                         TEXT_CONFIRM_NEW_EMAIL_HOW),
                 BUTTON_CONFIRM_NEW_EMAIL,
                 EmailUtils.getEmailChangeUrl(baseUrl, token),
-                String.format(FOOTER_EMAIL_CHANGE, EmailUtils.siteHost(baseUrl))));
+                String.format(FOOTER_EMAIL_CHANGE, EmailUtils.siteHost(baseUrl))), false);
     }
 
     @Override
@@ -245,6 +246,7 @@ public class EmailServiceImpl implements EmailService {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
 
+        // No copy: it may hold words of the reported dream, and deleting its writer's account couldn't find it.
         this.send(this.mailSenderConfiguration.getContactInbox(), new EmailMessage(
                 SUBJECT_REPORT,
                 PREHEADER_REPORT,
@@ -252,7 +254,7 @@ public class EmailServiceImpl implements EmailService {
                 List.of(String.format(TEXT_REPORT, what), String.format(TEXT_REPORT_REASON, reason)),
                 BUTTON_REPORT,
                 EmailUtils.siteUrl(baseUrl) + "/admin/reports",
-                String.format(FOOTER_REPORT, EmailUtils.siteHost(baseUrl))));
+                String.format(FOOTER_REPORT, EmailUtils.siteHost(baseUrl))), false);
     }
 
     @Override

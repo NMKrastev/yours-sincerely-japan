@@ -189,11 +189,22 @@ class EmailServiceImplTest {
 
         emailService.sendEmailChangeConfirmation("Ana", "new@example.com", "tok-9");
 
+        // Nobody has confirmed the address, so no copy is kept for it.
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(message.getSubject()).isEqualTo("Confirm your new email address");
         assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("new@example.com");
         assertThat(partOfType(message, "text/plain"))
                 .contains("https://yourssincerelyjapan.com/users/profile/email/confirm?token=tok-9", "24 hours");
+    }
+
+    @Test
+    void aReportNoticeKeepsNoCopyOfTheReportedWords() throws Exception {
+
+        emailService.sendReportNotice("the dream \"To see snow\"", "Spam");
+
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
+        assertThat(partOfType(greenMail.getReceivedMessages()[0], "text/plain")).contains("To see snow", "Spam");
     }
 
     @Test

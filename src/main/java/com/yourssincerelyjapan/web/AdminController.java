@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.exception.LastAdminException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.dto.UserRoleDTO;
 import com.yourssincerelyjapan.service.AdminService;
@@ -82,10 +83,14 @@ public class AdminController {
 
         if (!bindingResult.hasErrors()) {
 
-            if (this.adminService.saveEditedUser(userDTO, selectedRoles)) {
-                return new ModelAndView("redirect:/admin/users/all");
+            try {
+                if (this.adminService.saveEditedUser(userDTO, selectedRoles)) {
+                    return new ModelAndView("redirect:/admin/users/all");
+                }
+                bindingResult.rejectValue("email", "taken", EMAIL_TAKEN);
+            } catch (LastAdminException e) {
+                bindingResult.rejectValue("roles", "lastAdmin", e.getMessage());
             }
-            bindingResult.rejectValue("email", "taken", EMAIL_TAKEN);
         }
 
         // The form again, with what they wrote and the roles they chose still in it.
