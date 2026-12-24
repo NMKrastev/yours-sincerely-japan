@@ -11,7 +11,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockMultipartFile;
 
-import java.util.Map;
+import java.util.List;
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,7 +39,7 @@ class ProfilePictureServiceImplTest {
     @Test
     void saveProfilePicture() {
 
-        final PreparedPicture prepared = new PreparedPicture(getImage(), Map.of());
+        final PreparedPicture prepared = new PreparedPicture(getImage(), List.of());
 
         when(pictureRepository.save(any())).thenAnswer(invocation -> {
             UserProfilePicture picture = invocation.getArgument(0);

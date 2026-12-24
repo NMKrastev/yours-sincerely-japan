@@ -6,6 +6,7 @@ import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
@@ -14,6 +15,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -58,8 +60,7 @@ public class PictureFiles {
      * Makes the versions of the uploads, then saves them. {@code save} starts the transaction: it must not be there
      * already, because making the versions can take many seconds.
      *
-     * <p>The versions of one story can take over 100 MB of memory until they are saved, so only {@link #AT_ONCE} do this
-     * at the same time.
+     * <p>Only {@link #AT_ONCE} do this at the same time, so the uploads can't fill the memory or the disk.
      */
     public <T> T prepareAndSave(PictureKind kind, List<MultipartFile> uploads, Function<List<PreparedPicture>, T> save) {
 
@@ -77,23 +78,59 @@ public class PictureFiles {
             throw new PicturesBusyException();
         }
         try {
-            return save.apply(files.stream().map(file -> this.prepare(kind, file)).toList());
+            final Path folder = Files.createTempDirectory("uploads");
+            try {
+                final List<PreparedPicture> pictures = new ArrayList<>();
+                for (MultipartFile file : files) {
+                    pictures.add(this.prepare(kind, file, Files.createTempDirectory(folder, "picture")));
+                }
+                return save.apply(pictures);
+            } finally {
+                deleteTemporary(folder);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         } finally {
             this.room.release();
         }
     }
 
-    private PreparedPicture prepare(PictureKind kind, MultipartFile file) {
+    /** The upload itself went well or not by now, whatever happens here. */
+    private static void deleteTemporary(Path folder) {
+        try {
+            FileSystemUtils.deleteRecursively(folder);
+        } catch (IOException e) {
+            LOGGER.warn("The temporary folder {} could not be deleted: {}", folder, e.toString());
+        }
+    }
+
+    private PreparedPicture prepare(PictureKind kind, MultipartFile file, Path folder) throws IOException {
         final Map<ImageSize, EncodedImage> versions = this.resizer.resize(bytes(file), kind);
         if (versions.isEmpty()) {
             throw new UnreadablePictureException(file.getOriginalFilename());
         }
-        return new PreparedPicture(file, versions);
+        final List<Path> written = new ArrayList<>();
+        for (Map.Entry<ImageSize, EncodedImage> version : versions.entrySet()) {
+            written.add(Files.write(folder.resolve(fileName(version.getKey(), version.getValue())), version.getValue().bytes()));
+        }
+        return new PreparedPicture(file, written);
     }
 
     /** Writes the original and its versions. If the transaction around it is undone, they are deleted again. */
     public void store(PictureKind kind, long id, PreparedPicture picture) {
-        this.store(kind, id, bytes(picture.file()), picture.versions());
+        this.storage.deleteAfterRollback(kind, id);
+        try {
+            for (Path version : picture.versions()) {
+                this.storage.write(kind, id, version.getFileName().toString(), Files.readAllBytes(version));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        this.storeOriginal(kind, id, bytes(picture.file()));
+    }
+
+    private static String fileName(ImageSize size, EncodedImage image) {
+        return size.fileName() + "." + image.extension();
     }
 
     private static byte[] bytes(MultipartFile file) {
@@ -106,14 +143,13 @@ public class PictureFiles {
 
     /** The same for a file at hand. One that isn't a readable picture is stored without versions. */
     public void store(PictureKind kind, long id, byte[] original) {
-        this.store(kind, id, original, this.resizer.resize(original, kind));
+        this.storage.deleteAfterRollback(kind, id);
+        this.resizer.resize(original, kind).forEach((size, image) -> this.storage.write(kind, id, fileName(size, image), image.bytes()));
+        this.storeOriginal(kind, id, original);
     }
 
-    private void store(PictureKind kind, long id, byte[] original, Map<ImageSize, EncodedImage> versions) {
-        this.storage.deleteAfterRollback(kind, id);
-        versions.forEach((size, image) ->
-                this.storage.write(kind, id, size.fileName() + "." + image.extension(), image.bytes()));
-        // Last, so a picture with an original has all its versions: WebpCopies may look at any moment.
+    /** Last, so a picture with an original has all its versions: WebpCopies may look at any moment. */
+    private void storeOriginal(PictureKind kind, long id, byte[] original) {
         this.storage.write(kind, id, MediaStorage.ORIGINAL, original);
     }
 
