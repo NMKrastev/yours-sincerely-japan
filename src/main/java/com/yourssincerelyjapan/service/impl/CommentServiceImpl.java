@@ -148,8 +148,10 @@ public class CommentServiceImpl implements CommentService {
 
         final Map<Long, GetCommentDTO> byId = new HashMap<>();
         articleComments.forEach(comment -> byId.put(comment.getId(), comment));
-        this.commentRepository.findReplies(byId.keySet()).forEach(reply ->
-                byId.get(reply.getReplyTo().getId()).getReplies().add(this.commentMapper.commentToGetCommentDto(reply)));
+        if (!byId.isEmpty()) {
+            this.commentRepository.findReplies(byId.keySet()).forEach(reply ->
+                    byId.get(reply.getReplyTo().getId()).getReplies().add(this.commentMapper.commentToGetCommentDto(reply)));
+        }
 
         return new PageImpl<>(articleComments, pageable, comments.getTotalElements());
     }
