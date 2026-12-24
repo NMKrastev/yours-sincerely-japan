@@ -1,6 +1,8 @@
 package com.yourssincerelyjapan.config;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -95,11 +97,12 @@ class StaticFileCachingTest {
                         "(?s).*/images/guide-himeji-[0-9a-f]{32}\\.jpg.*")));
     }
 
-    /** Every file in fonts.css is there, and is asked for with a fingerprint. */
-    @Test
-    void theFontsComeFromOurOwnSite() throws Exception {
+    /** Every file in the two font stylesheets is there, and is asked for with a fingerprint. */
+    @ParameterizedTest
+    @ValueSource(strings = {"fonts", "fonts-japanese"})
+    void theFontsComeFromOurOwnSite(String stylesheet) throws Exception {
         final String home = this.mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
-        final Matcher link = Pattern.compile("/css/fonts-[0-9a-f]{32}\\.css").matcher(home);
+        final Matcher link = Pattern.compile("/css/" + stylesheet + "-[0-9a-f]{32}\\.css").matcher(home);
         assertThat(link.find()).isTrue();
 
         final String css = this.mockMvc.perform(get(link.group())).andExpect(status().isOk())
