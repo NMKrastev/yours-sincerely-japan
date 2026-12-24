@@ -42,7 +42,8 @@ ln -f "$UPDATE_LOG" "$BACKUPS/update.log"
 # First names left behind by updates whose connection broke.
 find "$BACKUPS" -maxdepth 1 -name 'update.log.*' ! -samefile "$UPDATE_LOG" -mmin +60 -delete
 rm -f "$BACKUPS/update.result"
-# The deploy reads it if its connection broke.
+# The deploy reads it if its connection broke. Being stopped, as when the server restarts, doesn't count as success.
+trap 'exit 143' TERM HUP INT
 trap 'echo "$new $?" > "$BACKUPS/update.result"' EXIT
 
 new_files=""

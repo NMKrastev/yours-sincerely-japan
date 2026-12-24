@@ -136,12 +136,15 @@ jobs:
           server "IMAGE='$IMAGE' bash yours-sincerely-japan/.new/update.sh '$TAG'" || result=$?
           # 255: the connection broke. The update goes on by itself, so wait for it and ask how it ended.
           if [ "$result" = 255 ]; then
-            for _ in 1 2 3 4 5; do
+            for _ in 1 2 3; do
               sleep 20
-              said=$(server "flock -w 900 backups/update.lock cat backups/update.result") && break
+              said=$(server "flock -w 600 backups/update.lock cat backups/update.result") && break
             done
-            echo "The connection broke. The update ended with: ${said:-no answer}"
-            [ "${said:-}" = "$TAG 0" ] && result=0
+            case "${said:-}" in
+              "$TAG 0") echo "The connection broke, but the update went well."; result=0 ;;
+              "$TAG "*) echo "The connection broke. The update didn't work: see ~/backups/update.log on the server." ;;
+              *) echo "The connection broke, and the server doesn't say how the update ended." ;;
+            esac
           fi
           server "docker logout ghcr.io" || true
           [ "$result" = 0 ] || exit "$result"

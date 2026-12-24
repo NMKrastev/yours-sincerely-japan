@@ -50,11 +50,13 @@ grep -q 900m docker-compose.yml || wrong "the docker-compose.yml before didn't c
 ok "a version that doesn't start is taken back, with its files"
 
 # As when the connection to the server breaks while the new version starts.
+make_app broken 'sleep 1; exit 1'   # the update before deleted it
 deploy
-MAX_WAIT_SECONDS=20 bash .new/update.sh broken > "$HOME/said" 2>&1 &
+MAX_WAIT_SECONDS=20 setsid bash .new/update.sh broken > "$HOME/said-before" 2>&1 &
 started=$!
 for _ in $(seq 60); do grep -q "^APP_TAG=broken" .env && break; sleep 0.5; done
-kill -9 "$started"
+# Everything that the connection started.
+kill -HUP -- "-$started"; sleep 0.5; kill -9 -- "-$started" 2> /dev/null || true
 if ./update.sh good1 > "$HOME/said" 2>&1; then wrong "two updates ran at once"; fi
 grep -q "still running" "$HOME/said" || wrong "it says: $(cat "$HOME/said")"
 flock -w 120 "$BACKUPS/update.lock" true || wrong "the update didn't end"
