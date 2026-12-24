@@ -204,13 +204,15 @@ Posted stories move to `story-queue/posted`, without their photos: the site keep
 
 Two checks, because the server can't tell you that it is down itself.
 
-**1. The server checks itself** every morning at 06:30 (the server's clock is UTC) with `check.sh`, which the deploy installs: backups, off-server copies, disk space, memory and swap, the HTTPS certificates of both addresses, that the site and its database answer, whether a program ran out of memory or was restarted, whether security updates wait for a server restart, prepared stories (when 8 or fewer are left, or one couldn't be posted), and errors in the app's log over the last day. It emails the site's contact inbox if something is wrong, and on Mondays also when all is well. **No email on a Monday means the check itself needs a look.**
+**1. The server checks itself** every morning at 06:30 (the server's clock is UTC) with `check.sh`, which the deploy installs: backups, off-server copies, disk space, memory and swap, the HTTPS certificates of both addresses, that the site and its database answer, whether a program ran out of memory or was restarted, whether security updates wait for a server restart, prepared stories (when 8 or fewer are left, or one couldn't be posted), and errors in the app's log over the last day, also of versions that a deploy has replaced since. It emails the site's contact inbox if something is wrong, and on Mondays also when all is well. **No email on a Monday means the check itself needs a look.**
 
 ```bash
 cd ~/yours-sincerely-japan && ./check.sh email
 ```
 
 sends the result now; `./check.sh show` only prints it.
+
+Every ten minutes `./check.sh site` looks only whether the site answers. After two failures in a row it sends one email, and another when the site is back. What it noticed is in `~/backups/site.log`. It runs on the server itself, so it can't tell you when the whole server is down.
 
 **2. An outside service watches the site**, for example the free plan of [UptimeRobot](https://uptimerobot.com), which looks every 5 minutes. Add two HTTP(s) monitors that alert you by email:
 
@@ -309,7 +311,7 @@ Which copy to use:
 | Something was deleted or changed by mistake in the last 7 days | [The server's own copy](#from-the-servers-own-copy) |
 | The server is lost, or the mistake is older | [The off-server copy](#from-the-off-server-copy) |
 
-All of these **replace** the current database: whatever was posted or changed after the copy is lost. While the app is stopped, visitors get an error page.
+All of these **replace** the current database: whatever was posted or changed after the copy is lost. While the app is stopped, visitors get an error page, and after about ten minutes you get the "Your site doesn't answer" email. That is fine.
 
 To be able to change your mind, first save the database as it is now. **Don't use `./backup.sh` for this:** it would replace last night's copy, which may be the one you need.
 

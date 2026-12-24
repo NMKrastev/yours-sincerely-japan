@@ -115,6 +115,7 @@ jobs:
           server() { ssh -i ~/.ssh/deploy_key "$TARGET" "$@"; }
 
           # Nightly backup of the database and the pictures at 03:00, and a check at 06:30 that emails about problems.
+          # Every ten minutes a look whether the site answers.
           # On the 1st of the month at 03:30, MySQL and Caddy are updated.
           # The server's clock is UTC.
           server bash -s <<'SCRIPT'
@@ -124,6 +125,7 @@ jobs:
           { crontab -l 2>/dev/null || true; } | { grep -v -e 'backup-db.sh' -e 'yours-sincerely-japan/backup.sh' -e 'yours-sincerely-japan/check.sh' -e 'yours-sincerely-japan/update-services.sh' || true; } > /tmp/ysj-cron
           echo '0 3 * * * $HOME/yours-sincerely-japan/backup.sh >> $HOME/backups/backup.log 2>&1' >> /tmp/ysj-cron
           echo '30 6 * * * $HOME/yours-sincerely-japan/check.sh > $HOME/backups/check.log 2>&1' >> /tmp/ysj-cron
+          echo '*/10 * * * * $HOME/yours-sincerely-japan/check.sh site >> $HOME/backups/site.log 2>&1' >> /tmp/ysj-cron
           echo '30 3 1 * * $HOME/yours-sincerely-japan/update-services.sh >> $HOME/backups/services.log 2>&1' >> /tmp/ysj-cron
           crontab /tmp/ysj-cron
           rm -f /tmp/ysj-cron

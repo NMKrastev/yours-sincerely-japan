@@ -148,6 +148,23 @@ save_database() {
   ls -t "$BACKUPS"/before-update-*.sql.gz | tail -n +$((KEEP_BEFORE_UPDATE + 1)) | xargs -r rm -f
 }
 
+# Docker throws the log of the app away with the version that wrote it. The morning check (check.sh) still wants to know
+# about its errors of the last day, and whether it crashed. Each line starts with the time in UTC.
+keep_app_errors() {
+  local container count killed started file
+  container=$(docker compose ps -aq app | head -1)
+  [ -n "$container" ] || return 0
+  file="$BACKUPS/old-app-${container:0:12}.log"
+  read -r count killed started <<< "$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}} {{.State.StartedAt}}' "$container")"
+  (umask 077
+   {
+     if [ "$killed" = true ]; then echo "$(date -u +%FT%TZ) RESTART a program in the app before the last update ran out of memory"; fi
+     if [ "$count" -gt 0 ]; then echo "$started RESTART the app restarted by itself before the last update, last at ${started%%.*} UTC"; fi
+     timeout 60 docker compose logs --no-color --timestamps --since 24h app < /dev/null | grep -E '^[^|]*\|\s*\S+\s+\S+\s+ERROR ' | tail -n 1000 | sed -E 's/^[^|]*\|\s*//'
+   } > "$file")
+  [ -s "$file" ] || rm -f "$file"
+}
+
 # What runs now, whatever .env says.
 before=""
 container=""
@@ -176,6 +193,8 @@ if [ -n "$new_files" ]; then
     exit 1
   fi
 fi
+
+keep_app_errors || echo "The errors in the app's log couldn't be kept for the morning check." >&2
 
 if ! start "$new"; then
   # Kept on the server: it may name members, and GitHub shows the output of a deploy to everyone.
