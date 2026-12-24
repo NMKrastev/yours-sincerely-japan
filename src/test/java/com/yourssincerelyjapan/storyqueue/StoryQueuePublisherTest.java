@@ -320,6 +320,16 @@ class StoryQueuePublisherTest {
         assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
     }
 
+    @Test
+    void aClockThatWasPutRightStopsNoStory() throws IOException {
+        twoStories();
+        Files.writeString(this.queue.resolve("last-run"), "2027-01-19T10:00:00Z");
+        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isTrue();
+
+        assertThat(this.publisher.publishOnTime(at("19T21:59:58.500"))).isTrue();
+        assertThat(this.publisher.catchUp(at("19T22:20"))).isFalse();
+    }
+
     /** What the database says when the saving itself was cut off: the story may be there. */
     @ParameterizedTest
     @ValueSource(classes = {DataAccessResourceFailureException.class, QueryTimeoutException.class, TransientDataAccessResourceException.class})

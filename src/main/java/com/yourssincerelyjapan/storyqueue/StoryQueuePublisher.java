@@ -85,11 +85,11 @@ public class StoryQueuePublisher {
         if (this.author.isEmpty()) {
             return false;
         }
-        // A second later, because the clock may say 09:59:59.999 when this runs, and then the story of 10:00 would look missed.
-        final ZonedDateTime run = now.plusSeconds(1);
+        // A minute later, because the clock may say 09:59:59 when this runs, and then the story of 10:00 would look missed.
+        final ZonedDateTime run = now.plusMinutes(1);
         final ZonedDateTime due = lastDue(run);
-        if (alreadyRanAt(due)) {
-            // The site started at this very moment, and the catch-up was first.
+        if (alreadyRan(due, run)) {
+            LOGGER.info("The prepared story of {} was already posted as the site started", due.toLocalDateTime());
             return false;
         }
         return publishDue(due, run);
@@ -104,9 +104,11 @@ public class StoryQueuePublisher {
         return last;
     }
 
-    private boolean alreadyRanAt(ZonedDateTime due) {
+    /** The site started at this very moment, and the catch-up was first. A time in the future is a clock put right since. */
+    private boolean alreadyRan(ZonedDateTime due, ZonedDateTime now) {
         try {
-            return !Instant.parse(Files.readString(this.queue.resolve(LAST_RUN)).strip()).isBefore(due.toInstant());
+            final Instant last = Instant.parse(Files.readString(this.queue.resolve(LAST_RUN)).strip());
+            return !last.isBefore(due.toInstant()) && !last.isAfter(now.toInstant());
         } catch (IOException | DateTimeParseException e) {
             return false;
         }
