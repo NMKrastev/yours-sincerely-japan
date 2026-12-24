@@ -3,7 +3,7 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.security.AttemptLimits;
-import com.yourssincerelyjapan.service.EmailService;
+import com.yourssincerelyjapan.service.ContactMessageService;
 import com.yourssincerelyjapan.service.ReCaptchaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -22,14 +22,14 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 public class ContactController {
 
-    private final EmailService emailService;
+    private final ContactMessageService contactMessageService;
     private final AttemptLimits attemptLimits;
     private final ReCaptchaService reCaptchaService;
     private final ReCaptchaConfig reCaptchaConfig;
 
-    public ContactController(EmailService emailService, AttemptLimits attemptLimits,
+    public ContactController(ContactMessageService contactMessageService, AttemptLimits attemptLimits,
                              ReCaptchaService reCaptchaService, ReCaptchaConfig reCaptchaConfig) {
-        this.emailService = emailService;
+        this.contactMessageService = contactMessageService;
         this.attemptLimits = attemptLimits;
         this.reCaptchaService = reCaptchaService;
         this.reCaptchaConfig = reCaptchaConfig;
@@ -95,7 +95,7 @@ public class ContactController {
             return modelAndView;
         }
 
-        this.emailService.sendSimpleEmail(contactDTO);
+        this.contactMessageService.receive(contactDTO);
 
         modelAndView.setViewName("redirect:/contacts?emailSent=true");
 

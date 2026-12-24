@@ -76,6 +76,10 @@ class AdminServiceImplTest {
         assertEquals(1, savedUser.getRoles().size());
         assertEquals(userRole.getName(), savedUser.getRoles().get(0).getName());
         assertNotNull(savedUser.getModifiedOn());
+        // Their contact messages that still wait move first, then the copies for the old address go.
+        final var inOrder = org.mockito.Mockito.inOrder(this.emailRepository);
+        inOrder.verify(this.emailRepository).moveWaitingMessages("old.email@example.com", "new.email@example.com");
+        inOrder.verify(this.emailRepository).deleteAllFor("old.email@example.com");
     }
 
     @Test

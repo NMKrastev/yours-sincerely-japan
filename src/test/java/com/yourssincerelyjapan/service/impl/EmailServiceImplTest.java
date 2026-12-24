@@ -5,7 +5,6 @@ import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import com.yourssincerelyjapan.config.MailSenderConfiguration;
 import com.yourssincerelyjapan.config.SiteConfiguration;
-import com.yourssincerelyjapan.model.dto.ContactDTO;
 import com.yourssincerelyjapan.model.entity.Email;
 import com.yourssincerelyjapan.repository.EmailRepository;
 import jakarta.mail.Multipart;
@@ -131,12 +130,7 @@ class EmailServiceImplTest {
     @Test
     void contactMessageComesFromTheSiteWithTheVisitorAsReplyTo() throws Exception {
 
-        ContactDTO contact = new ContactDTO();
-        contact.setFullName("John Doe");
-        contact.setEmail("john@example.com");
-        contact.setContactContent("Hello!");
-
-        emailService.sendSimpleEmail(contact);
+        emailService.sendContactMessage(contactMessage(), "John Doe", false);
 
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(((InternetAddress) message.getFrom()[0]).getAddress()).isEqualTo("noreply@yourssincerelyjapan.com");
@@ -144,7 +138,40 @@ class EmailServiceImplTest {
         assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("hello@yourssincerelyjapan.com");
         assertThat(message.getSubject()).isEqualTo("Message from: John Doe");
         assertThat(GreenMailUtil.getBody(message)).contains("Hello!");
-        verify(emailRepository).save(any(Email.class));
+        verify(emailRepository).markPassedOn(7L);
+    }
+
+    @Test
+    void aContactMessageThatCouldNotBeSentKeepsWaiting() {
+
+        greenMail.stop();
+
+        emailService.sendContactMessage(contactMessage(), "John Doe", false);
+
+        verifyNoInteractions(emailRepository);
+    }
+
+    /** The mail server took it and only the goodbye failed: sending it again would make two. */
+    @Test
+    void aContactMessageTheServerTookIsNotSentTwice() {
+
+        final var mailSender = mock(org.springframework.mail.javamail.JavaMailSender.class);
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((jakarta.mail.Session) null));
+        org.springframework.test.util.ReflectionTestUtils.setField(emailService, "javaMailSender", mailSender);
+        doThrow(new org.springframework.mail.MailSendException("Failed to close server connection after message sending"))
+                .when(mailSender).send(any(MimeMessage.class));
+
+        emailService.sendContactMessage(contactMessage(), "John Doe", false);
+
+        verify(emailRepository).markPassedOn(7L);
+    }
+
+    private static Email contactMessage() {
+
+        final Email message = Email.builder().emailFrom("john@example.com").emailTo("an-older-inbox@example.com")
+                .emailSubject("Message from: John Doe").emailContent("Hello!").received(true).waiting(true).build();
+        org.springframework.test.util.ReflectionTestUtils.setField(message, "id", 7L);
+        return message;
     }
 
     @Test

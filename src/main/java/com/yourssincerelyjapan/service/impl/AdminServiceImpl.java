@@ -113,6 +113,7 @@ public class AdminServiceImpl implements AdminService {
 
         // Copies of emails to the old address: deleting the account later couldn't find them any more.
         if (emailChanged) {
+            this.emailRepository.moveWaitingMessages(originalEmail, user.getEmail());
             this.emailRepository.deleteAllFor(originalEmail);
         }
 
