@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.ReportDTO;
@@ -116,7 +117,8 @@ public class ReportServiceImpl implements ReportService {
                 .build());
 
         if (first) {
-            this.emailService.sendReportNotice(this.describe(type, id), report.getReason().getLabel());
+            final String what = this.describe(type, id);
+            AfterCommit.send(() -> this.emailService.sendReportNotice(what, report.getReason().getLabel()));
         }
     }
 
@@ -180,7 +182,9 @@ public class ReportServiceImpl implements ReportService {
         LOGGER.info("Reported {} {} was removed: {}", type.word(), id, reason);
 
         if (tellWriter && writer != null) {
-            this.emailService.sendRemovedNotice(writer.getFullName(), writer.getEmail(), what, reason.getLabel());
+            final String name = writer.getFullName();
+            final String email = writer.getEmail();
+            AfterCommit.send(() -> this.emailService.sendRemovedNotice(name, email, what, reason.getLabel()));
         }
 
         return canBeBlocked(writer) ? writer.getId() : null;

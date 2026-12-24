@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.PasswordResetStatus;
 import com.yourssincerelyjapan.repository.ConfirmationRepository;
@@ -70,7 +71,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         user.setPasswordResetRequestedOn(LocalDateTime.now());
         this.userRepository.save(user);
 
-        this.emailService.sendPasswordResetLink(user.getFullName(), user.getEmail(), token);
+        AfterCommit.send(() -> this.emailService.sendPasswordResetLink(user.getFullName(), user.getEmail(), token));
         return true;
     }
 
@@ -116,7 +117,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         this.confirmationRepository.deleteByUserId(user.getId());
 
         this.userSignOut.everywhere(user.getEmail());
-        this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail());
+        AfterCommit.send(() -> this.emailService.sendPasswordChangedNotice(user.getFullName(), user.getEmail()));
 
         return PasswordResetStatus.RESET;
     }

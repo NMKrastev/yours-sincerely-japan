@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.utils.AfterCommit;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
 import com.yourssincerelyjapan.model.entity.User;
@@ -94,12 +95,14 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         this.userRepository.findByEmailIgnoreCase(email).ifPresentOrElse(
                 member -> {
                     if (this.attemptLimits.tryAccountExistsNotice(member.getEmail())) {
-                        this.emailService.sendAccountExistsNotice(member.getFullName(), member.getEmail());
+                        AfterCommit.send(() ->
+                                this.emailService.sendAccountExistsNotice(member.getFullName(), member.getEmail()));
                     }
                 },
-                () -> this.emailService.sendEmailChangeConfirmation(user.getFullName(), email, token));
+                () -> AfterCommit.send(() ->
+                        this.emailService.sendEmailChangeConfirmation(user.getFullName(), email, token)));
         // The account's own inbox hears of it too, so the owner can stop it by changing the password.
-        this.emailService.sendEmailChangeRequestedNotice(user.getFullName(), user.getEmail(), email);
+        AfterCommit.send(() -> this.emailService.sendEmailChangeRequestedNotice(user.getFullName(), user.getEmail(), email));
 
         return EmailChangeStatus.SENT;
     }
@@ -140,7 +143,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         // Copies of emails to and from the old address: deleting the account later couldn't find them any more.
         this.emailRepository.moveWaitingMessages(oldEmail, newEmail);
         this.emailRepository.deleteAllFor(oldEmail);
-        this.emailService.sendEmailChangedNotice(user.getFullName(), oldEmail, newEmail);
+        AfterCommit.send(() -> this.emailService.sendEmailChangedNotice(user.getFullName(), oldEmail, newEmail));
 
         LOGGER.info("User {} changed their email", user.getId());
 
