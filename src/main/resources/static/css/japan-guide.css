@@ -42,10 +42,6 @@
     color: var(--ink-soft);
 }
 
-.guide-credit {
-    white-space: nowrap;
-}
-
 .guide h2 {
     margin: 2.25rem 0 0.75rem;
     font-size: 1.6rem;
