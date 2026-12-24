@@ -36,8 +36,39 @@ jobs:
       - name: Run tests
         run: ./mvnw -B test
 
+  # The same tests on the database the live site uses, with the real migrations. Each pull request passed them, but
+  # after several merges in a row this is the first time they run on all of it together.
+  test-mysql:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        # The version in deploy/docker-compose.yml, from Google's copy of Docker Hub (see below).
+        image: mirror.gcr.io/library/mysql:8.4
+        env:
+          MYSQL_DATABASE: ysj_test
+          MYSQL_ROOT_PASSWORD: test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -ptest-only --silent"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Download the build tools
+        run: .github/download-build-tools.sh
+      - name: Run tests on MySQL
+        run: ./mvnw -B test
+        env:
+          SPRING_PROFILES_ACTIVE: mysql
+
   image:
-    needs: test
+    needs: [test, test-mysql]
     # Same CPU type as the OVHcloud server (Intel/AMD, x86-64).
     runs-on: ubuntu-latest
     permissions:
