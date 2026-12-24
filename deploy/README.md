@@ -311,7 +311,7 @@ Which copy to use:
 | Something was deleted or changed by mistake in the last 7 days | [The server's own copy](#from-the-servers-own-copy) |
 | The server is lost, or the mistake is older | [The off-server copy](#from-the-off-server-copy) |
 
-All of these **replace** the current database: whatever was posted or changed after the copy is lost. While the app is stopped, visitors get an error page.
+All of these **replace** the current database: whatever was posted or changed after the copy is lost. While the app is stopped, visitors get an error page, and after about ten minutes you get the "Your site doesn't answer" email. That is fine.
 
 To be able to change your mind, first save the database as it is now. **Don't use `./backup.sh` for this:** it would replace last night's copy, which may be the one you need.
 
@@ -355,7 +355,7 @@ The last two lines bring back the pictures deleted since, and let the prepared s
 
 **On a new server**, first do the setup steps at the top of this page, with the values of `.env` from your password manager. Then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
 
-To put the restored copy live (if the app is stopped for more than ten minutes, you get the "Your site doesn't answer" email; that is fine):
+To put the restored copy live:
 
 ```bash
 (
