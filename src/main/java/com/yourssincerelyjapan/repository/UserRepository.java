@@ -19,6 +19,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByRolesName(UserRoleEnum role);
 
+    /** Whether an admin other than this one can sign in. */
+    @Query("select count(u) > 0 from User u join u.roles r where r.name = :admin and u.id <> :id "
+            + "and u.enabled = true and u.blockedOn is null")
+    boolean existsAnotherWorking(@Param("admin") UserRoleEnum admin, @Param("id") Long id);
+
     Optional<User> findByPendingEmailToken(String pendingEmailToken);
 
     Optional<User> findByPasswordResetTokenHash(String passwordResetTokenHash);

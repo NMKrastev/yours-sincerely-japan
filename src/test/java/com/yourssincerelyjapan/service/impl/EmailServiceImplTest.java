@@ -189,6 +189,8 @@ class EmailServiceImplTest {
 
         emailService.sendEmailChangeConfirmation("Ana", "new@example.com", "tok-9");
 
+        // Nobody has confirmed the address, so no copy is kept for it.
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
         MimeMessage message = greenMail.getReceivedMessages()[0];
         assertThat(message.getSubject()).isEqualTo("Confirm your new email address");
         assertThat(((InternetAddress) message.getAllRecipients()[0]).getAddress()).isEqualTo("new@example.com");

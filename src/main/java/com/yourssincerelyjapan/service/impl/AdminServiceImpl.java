@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.service.impl;
 
+import com.yourssincerelyjapan.exception.LastAdminException;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.UserDTO;
 import com.yourssincerelyjapan.model.entity.User;
@@ -77,6 +78,13 @@ public class AdminServiceImpl implements AdminService {
 
         if (emailChanged && this.userRepository.findByEmailIgnoreCase(userDTO.getEmail()).isPresent()) {
             return false;
+        }
+
+        final boolean staysAdmin = userDTO.isEnabled() && roleNames(roles).contains(UserRoleEnum.ADMIN);
+
+        if (user.isEnabled() && roleNames(user.getRoles()).contains(UserRoleEnum.ADMIN) && !staysAdmin
+                && !this.userRepository.existsAnotherWorking(UserRoleEnum.ADMIN, user.getId())) {
+            throw new LastAdminException();
         }
 
         if (!user.getFullName().equals(userDTO.getFullName())) {
