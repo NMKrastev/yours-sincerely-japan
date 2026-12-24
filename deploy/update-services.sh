@@ -67,6 +67,10 @@ update() {
   fail "$service: neither the new version of $name nor the one before works. The site may be DOWN"
 }
 
+# Not together with a deploy, whose new version may be changing the database just then: they share this lock.
+exec 8> "$BACKUPS/update.lock"
+flock -w "${MAX_LOCK_SECONDS:-1800}" 8 || fail "nothing was updated: an update of the app is still running (see ~/backups/update.log)"
+
 ./backup.sh
 update db
 update caddy

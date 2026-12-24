@@ -23,9 +23,9 @@
 # HTTPS for the site. Caddy gets and renews the certificates from Let's Encrypt by itself.
 {$SITE_DOMAIN} {
 	encode gzip
-	# While a new version starts (about 12 seconds), visitors wait for it instead of getting an error page.
+	# While a new version starts (about 20 seconds), visitors wait for it instead of getting an error page.
 	reverse_proxy app:8080 {
-		lb_try_duration 30s
+		lb_try_duration 45s
 		lb_try_interval 250ms
 	}
 }

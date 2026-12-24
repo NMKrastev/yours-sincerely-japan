@@ -236,16 +236,19 @@ check_services() {
 
 # Prepared stories still to be posted, and any that couldn't be. Only when the site posts them (STORY_QUEUE_AUTHOR).
 check_stories() {
-  local counts waiting failed
+  local counts waiting failed stopped
   [ -n "$(setting STORY_QUEUE_AUTHOR)" ] || return
   counts=$(docker compose exec -T app sh -c 'cd /data/media/story-queue &&
-    echo $(ls -d waiting/*/story.txt 2>/dev/null | wc -l) $(ls -d failed/*/ 2>/dev/null | wc -l)' 2>/dev/null </dev/null)
-  read -r waiting failed <<< "$counts"
+    echo $(ls -d waiting/*/story.txt 2>/dev/null | wc -l) $(ls -d failed/*/ 2>/dev/null | wc -l) \
+      $(find posted -mindepth 2 -type f ! -name story.txt 2>/dev/null | cut -d/ -f2 | sort -u | wc -l)' 2>/dev/null </dev/null)
+  read -r waiting failed stopped <<< "$counts"
   if [ -z "$waiting" ]; then problems+=("Prepared stories: couldn't be counted"); return; fi
   if [ "$waiting" -eq 0 ]; then problems+=("Prepared stories: none left, nothing will be posted")
   elif [ "$waiting" -le "$MIN_STORIES" ]; then problems+=("Prepared stories: only $waiting left, two are posted a day")
   else fine+=("Prepared stories: $waiting left"); fi
   if [ "$failed" -gt 0 ]; then problems+=("Prepared stories: $failed couldn't be posted (see story-queue/failed)"); fi
+  # A posted story loses its photos there: the site keeps them. These still have theirs.
+  if [ "${stopped:-0}" -gt 0 ]; then problems+=("Prepared stories: $stopped stopped halfway through posting. If it isn't on the site, move its folder from story-queue/posted back to waiting"); fi
 }
 
 # Errors in the app's log over the last 24 hours. Docker keeps the log of the app that runs now, and an update keeps
