@@ -24,14 +24,15 @@
                     <div class="label-holder">
                         <label for="email">Email</label>
                     </div>
-                    <input type="text"
+                    <input type="email"
                            class="form-control"
                            id="email"
                            name="email"
+                           th:value="${email}"
                            maxlength="255"
                            placeholder="email@example.com"
                            autocomplete="username"
-                           autofocus
+                           th:autofocus="${#strings.isEmpty(email)}"
                            size="40"
                            required/>
                     <div class="invalid-feedback alert alert-danger" id="email-alert">
@@ -48,6 +49,7 @@
                            id="password"
                            name="password"
                            autocomplete="current-password"
+                           th:autofocus="${!#strings.isEmpty(email)}"
                            required/>
                     <div class="invalid-feedback alert alert-danger" id="password-alert">
 

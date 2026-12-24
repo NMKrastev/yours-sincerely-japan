@@ -45,7 +45,7 @@
                     <div class="label-holder">
                         <label for="email">Email</label>
                     </div>
-                    <input type="text"
+                    <input type="email"
                            class="form-control"
                            id="email"
                            name="email"
@@ -71,9 +71,13 @@
                            id="password"
                            name="password"
                            autocomplete="new-password"
+                           aria-describedby="password-rules"
                            th:errorclass="is-invalid"
                            th:field="*{password}"
                            required/>
+                    <p class="form-help" id="password-rules">
+                        8–20 characters, with a number, a lowercase and an uppercase letter, and one of ! @ # % &amp; $ *
+                    </p>
                     <div class="invalid-feedback alert alert-danger" id="password-alert">
                         <th:block th:if="${#fields.hasErrors()}"
                                   th:errorclass="error"

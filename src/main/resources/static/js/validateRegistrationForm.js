@@ -62,29 +62,13 @@ function validateRegistrationForm(token) {
     passwordInput.classList.remove('is-invalid');
     passwordAlert.innerHTML = '';
 
-    if (passwordValue.length < 8) {
-        isValid = false;
-        smallPassword.textContent = 'Password must be at least 8 characters long.';
-        passwordInput.classList.add('is-invalid');
-        passwordAlert.appendChild(smallPassword);
-    } else if (passwordValue.length > 20) {
-        isValid = false;
-        smallPassword.textContent = 'Password must not be longer than 20 characters.';
-        passwordInput.classList.add('is-invalid');
-        passwordAlert.appendChild(smallPassword);
-    }
-
-    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*])/;
+    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*]).{8,20}$/;
 
     if (!passwordPattern.test(passwordValue)) {
         isValid = false;
-        passwordAlert.innerHTML =
-            'Password must contain at least:<br>' +
-            '- One lower case<br>' +
-            '- One uppercase<br>' +
-            '- One number<br>' +
-            '- One special symbol: !, @, #, %, &, $, *';
+        smallPassword.textContent = 'This password does not follow the rules above.';
         passwordInput.classList.add('is-invalid');
+        passwordAlert.appendChild(smallPassword);
     }
 
     let confirmPasswordInput = document.getElementById('confirmPassword');
