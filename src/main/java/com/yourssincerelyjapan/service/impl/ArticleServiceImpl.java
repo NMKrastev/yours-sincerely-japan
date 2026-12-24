@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.service.impl;
 import java.util.LinkedHashSet;
 import com.yourssincerelyjapan.utils.Tags;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
+import com.yourssincerelyjapan.exception.StoryChangedMeanwhileException;
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
 import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
@@ -228,11 +229,17 @@ public class ArticleServiceImpl implements ArticleService {
     private boolean saveEditedArticle(Long id, ArticleDTO articleDTO, List<PreparedPicture> newPictures, UserDetails principal) {
 
         final Article article = this.articleRepository
-                .findById(id)
+                .findToEdit(id)
                 .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
         if (!SecurityUtils.isOwnerOrAdmin(article.getUser(), principal)) {
             return false;
+        }
+
+        // A form opened before the site knew of this has no such field, and is saved as before.
+        if (articleDTO.getLastChanged() != null
+                && !articleDTO.getLastChanged().equals(ArticleDTO.changedOn(article.getModifiedOn()))) {
+            throw new StoryChangedMeanwhileException(id);
         }
 
         final Article editedArticle = mapToEditedArticle(article, articleDTO, newPictures);

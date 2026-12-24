@@ -2,11 +2,13 @@ package com.yourssincerelyjapan.repository;
 
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,9 +19,15 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpecificationExecutor<Article> {
+
+    /** For an edit: of two at the same moment, the second waits here and then sees what the first saved. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Article a where a.id = :id")
+    Optional<Article> findToEdit(@Param("id") Long id);
 
     Page<Article> findArticleByUserOrderByCreatedOnDesc(Pageable pageable, User user);
 

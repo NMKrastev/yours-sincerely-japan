@@ -32,6 +32,15 @@
                     Nothing is saved yet. Please look at the notes below. If you chose new photos, choose them again.
                 </p>
 
+                <input type="hidden" name="lastChanged" th:if="${storyId != null}" th:value="*{lastChanged}"/>
+
+                <p class="field-error mb-3" role="alert" th:if="${changedMeanwhile}">
+                    Nothing is saved yet: this story was changed after you opened it, in another window or by an admin.
+                    <a th:href="@{/articles/single-article/{id}(id=${storyId})}" target="_blank">See it as it is
+                    now<span class="visually-hidden"> (opens in a new tab)</span></a>. To replace it with your version below, save
+                    again. If you chose new photos, choose them again.
+                </p>
+
                 <p class="field-error mb-3" role="alert" th:if="${tooMany}">
                     You have posted ten stories today, so this one was not posted. Please try again tomorrow.
                     If you chose photos, choose them again then.

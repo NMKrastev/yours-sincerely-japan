@@ -38,6 +38,7 @@ public interface ArticleService {
     /** The stories with all these words, see StorySearch. None when there is nothing to look for. */
     Page<GetArticleDTO> search(String text, Pageable pageable);
 
+    /** Throws StoryChangedMeanwhileException if the story isn't as it was when the editor was opened. */
     boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal);
 
     boolean deleteArticle(Long id, UserDetails principal);

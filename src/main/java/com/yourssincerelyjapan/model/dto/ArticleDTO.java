@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
@@ -45,6 +46,13 @@ public class ArticleDTO {
     @Size(max = 1000, message = ARTICLE_TAGS)
     @FewTags(message = ARTICLE_TAGS)
     private String tags;
+
+    /** When editing: when the story was last changed as the form was opened, empty if never. See {@link #changedOn}. */
+    private String lastChanged;
+
+    public static String changedOn(LocalDateTime modifiedOn) {
+        return modifiedOn == null ? "" : modifiedOn.toString();
+    }
 
     public void setTitle(String title) {
         this.title = FormText.cut(title, 50);
