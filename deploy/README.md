@@ -140,7 +140,7 @@ On the same page, under **Environment secrets**, add these four. Not under the r
 | `DEPLOY_SSH_KEY` | the contents of `~/.ssh/ysj_deploy` (the private key) |
 | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan SERVER_IP` |
 
-Then open **Settings → Secrets and variables → Actions → Variables**, and add:
+Then open **Settings → Secrets and variables → Actions → Variables**, and add these two for the repository, not for the environment, because they are also read outside it:
 
 | Variable | Value |
 |---|---|
