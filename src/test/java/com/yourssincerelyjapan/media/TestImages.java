@@ -8,6 +8,10 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
 
 /** Small pictures made in code for the tests. */
 public final class TestImages {
@@ -26,13 +30,8 @@ public final class TestImages {
     /** A JPEG with an EXIF block saying "rotate to display", like photos from a phone held upright. */
     public static byte[] jpegWithOrientation(int width, int height, int orientation) {
         final byte[] plain = jpeg(width, height);
-        final byte[] exif = {
-                'E', 'x', 'i', 'f', 0, 0,
-                'M', 'M', 0, 0x2A, 0, 0, 0, 8,              // big-endian TIFF header, first IFD at 8
-                0, 1,                                        // one entry
-                0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte) orientation, 0, 0, // Orientation, SHORT, 1 value
-                0, 0, 0, 0                                   // no next IFD
-        };
+        final byte[] exif = ByteBuffer.allocate(6 + 26).put("Exif\0\0".getBytes(StandardCharsets.US_ASCII))
+                .put(exif(orientation)).array();
         final int length = exif.length + 2;
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(plain, 0, 2);                              // SOI
@@ -43,6 +42,44 @@ public final class TestImages {
         out.write(exif, 0, exif.length);
         out.write(plain, 2, plain.length - 2);
         return out.toByteArray();
+    }
+
+    /** The same picture with an EXIF block, where PNG (eXIf) and WebP (EXIF) keep it. */
+    public static byte[] pngWithOrientation(int width, int height, int orientation) {
+        final byte[] plain = png(width, height, false);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(plain, 0, 33);
+        out.writeBytes(pngChunk("eXIf", exif(orientation)));
+        out.write(plain, 33, plain.length - 33);
+        return out.toByteArray();
+    }
+
+    /** Only the parts of a WebP that say how it is turned; there is no picture in it. */
+    public static byte[] webpWithOrientation(int orientation) {
+        final byte[] exif = exif(orientation);
+        final ByteBuffer file = ByteBuffer.allocate(12 + 8 + 4 + 8 + exif.length).order(ByteOrder.LITTLE_ENDIAN);
+        file.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(file.capacity() - 8)
+                .put("WEBP".getBytes(StandardCharsets.US_ASCII));
+        file.put("ICCP".getBytes(StandardCharsets.US_ASCII)).putInt(3).put(new byte[4]);   // filled up to even
+        file.put("EXIF".getBytes(StandardCharsets.US_ASCII)).putInt(exif.length).put(exif);
+        return file.array();
+    }
+
+    private static byte[] exif(int orientation) {
+        return new byte[] {
+                'M', 'M', 0, 0x2A, 0, 0, 0, 8,              // big-endian TIFF header, first IFD at 8
+                0, 1,                                        // one entry
+                0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte) orientation, 0, 0, // Orientation, SHORT, 1 value
+                0, 0, 0, 0                                   // no next IFD
+        };
+    }
+
+    private static byte[] pngChunk(String kind, byte[] content) {
+        final ByteBuffer chunk = ByteBuffer.allocate(12 + content.length);
+        chunk.putInt(content.length).put(kind.getBytes(StandardCharsets.US_ASCII)).put(content);
+        final CRC32 checksum = new CRC32();
+        checksum.update(chunk.array(), 4, 4 + content.length);
+        return chunk.putInt((int) checksum.getValue()).array();
     }
 
     public static BufferedImage read(byte[] bytes) {
@@ -62,7 +99,7 @@ public final class TestImages {
         return image;
     }
 
-    private static byte[] encode(BufferedImage image, String format) {
+    static byte[] encode(BufferedImage image, String format) {
         try {
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             ImageIO.write(image, format, out);
