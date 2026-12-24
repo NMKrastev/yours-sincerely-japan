@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.event.OnArticleDeletionEvent;
+import com.yourssincerelyjapan.media.PreparedPicture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.model.entity.*;
@@ -35,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -65,6 +67,8 @@ class ArticleServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        when(articlePictureService.prepareAndSave(any(), any())).thenAnswer(call ->
+                call.<Function<List<PreparedPicture>, ?>>getArgument(1).apply(List.of()));
 
         articleService = new ArticleServiceImpl(
                 articleRepository, userService, categoryService,

@@ -34,7 +34,6 @@ class ArticlePictureServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(pictureFiles.prepare(any(), any())).thenAnswer(call -> new PreparedPicture(call.getArgument(1), Map.of()));
         articlePictureService = new ArticlePictureServiceImpl(articlePictureRepository, pictureFiles);
     }
 
@@ -44,8 +43,6 @@ class ArticlePictureServiceImplTest {
         MultipartFile mockImage = mock(MultipartFile.class);
         when(mockImage.getOriginalFilename()).thenReturn("test.jpg");
         when(mockImage.getContentType()).thenReturn("image/jpeg");
-        MultipartFile emptyField = mock(MultipartFile.class);
-        when(emptyField.isEmpty()).thenReturn(true);
 
         when(articlePictureRepository.save(any(ArticlePicture.class))).thenAnswer(invocation -> {
             ArticlePicture picture = invocation.getArgument(0);
@@ -53,7 +50,7 @@ class ArticlePictureServiceImplTest {
             return picture;
         });
 
-        final List<PreparedPicture> prepared = articlePictureService.prepare(List.of(mockImage, emptyField));
+        final List<PreparedPicture> prepared = List.of(new PreparedPicture(mockImage, Map.of()));
         List<ArticlePicture> result = articlePictureService.saveArticlePictures(prepared);
 
         assertEquals(1, result.size());

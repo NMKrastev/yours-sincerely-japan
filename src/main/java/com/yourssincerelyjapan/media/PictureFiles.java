@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.media;
 
+import com.yourssincerelyjapan.exception.PicturesBusyException;
 import com.yourssincerelyjapan.exception.UnreadablePictureException;
 import com.yourssincerelyjapan.model.dto.ImageContentDTO;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.List;
@@ -19,6 +21,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 /** Stores an uploaded picture with its served versions, and finds the version to serve. */
 @Component
@@ -38,6 +43,10 @@ public class PictureFiles {
     private final MediaStorage storage;
     private final ImageResizer resizer;
     private final WebpEncoder webpEncoder;
+    /** How many uploads are opened and saved at the same moment. */
+    static final int AT_ONCE = 4;
+    private static final Duration ROOM_WAIT = Duration.ofSeconds(20);
+    private final Semaphore room = new Semaphore(AT_ONCE, true);
 
     public PictureFiles(MediaStorage storage, ImageResizer resizer, WebpEncoder webpEncoder) {
         this.storage = storage;
@@ -45,8 +54,36 @@ public class PictureFiles {
         this.webpEncoder = webpEncoder;
     }
 
-    /** Makes the versions of an upload. Call it outside a transaction: it can take many seconds. */
-    public PreparedPicture prepare(PictureKind kind, MultipartFile file) {
+    /**
+     * Makes the versions of the uploads, then saves them. {@code save} starts the transaction: it must not be there
+     * already, because making the versions can take many seconds.
+     *
+     * <p>The versions of one story can take over 100 MB of memory until they are saved, so only {@link #AT_ONCE} do this
+     * at the same time.
+     */
+    public <T> T prepareAndSave(PictureKind kind, List<MultipartFile> uploads, Function<List<PreparedPicture>, T> save) {
+
+        final List<MultipartFile> files = uploads == null ? List.of()
+                : uploads.stream().filter(file -> file != null && !file.isEmpty()).toList();
+        if (files.isEmpty()) {
+            return save.apply(List.of());
+        }
+        try {
+            if (!this.room.tryAcquire(ROOM_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
+                throw new PicturesBusyException();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new PicturesBusyException();
+        }
+        try {
+            return save.apply(files.stream().map(file -> this.prepare(kind, file)).toList());
+        } finally {
+            this.room.release();
+        }
+    }
+
+    private PreparedPicture prepare(PictureKind kind, MultipartFile file) {
         final Map<ImageSize, EncodedImage> versions = this.resizer.resize(bytes(file), kind);
         if (versions.isEmpty()) {
             throw new UnreadablePictureException(file.getOriginalFilename());

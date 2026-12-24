@@ -280,8 +280,8 @@ class MemberBlockFlowTest {
     }
 
     private Long saveProfilePicture(User user) {
-        user.setProfilePicture(this.profilePictureService.saveProfilePicture(this.profilePictureService.prepare(new org.springframework.mock.web.MockMultipartFile(
-                "profilePicture", "me.png", "image/png", com.yourssincerelyjapan.media.TestImages.png(300, 300, false)))));
+        user.setProfilePicture(this.profilePictureService.prepareAndSave(new org.springframework.mock.web.MockMultipartFile(
+                "profilePicture", "me.png", "image/png", com.yourssincerelyjapan.media.TestImages.png(300, 300, false)), this.profilePictureService::saveProfilePicture));
         return this.userRepository.save(user).getProfilePicture().getId();
     }
 

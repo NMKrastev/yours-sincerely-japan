@@ -19,11 +19,20 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Opening a picture can take many seconds. No upload may hold a database connection meanwhile: there are only ten. */
@@ -41,6 +50,44 @@ class PicturesBeforeDatabaseTest {
     @MockitoBean private EmailService emailService;
 
     private final AtomicBoolean insideTransaction = new AtomicBoolean();
+
+    @Test
+    void onlyAFewUploadsAreInMemoryUntilTheyAreSaved() throws Exception {
+        final ImageResizer quick = mock(ImageResizer.class);
+        when(quick.resize(any(), any(PictureKind.class))).thenReturn(Map.of(ImageSize.SMALL, new EncodedImage(new byte[0], "image/jpeg", "jpg")));
+        final PictureFiles files = new PictureFiles(mock(MediaStorage.class), quick, mock(WebpEncoder.class));
+        final CountDownLatch saving = new CountDownLatch(PictureFiles.AT_ONCE);
+        final CountDownLatch finish = new CountDownLatch(1);
+        final AtomicInteger saved = new AtomicInteger();
+
+        try (ExecutorService uploads = Executors.newVirtualThreadPerTaskExecutor()) {
+            try {
+                for (int i = 0; i < PictureFiles.AT_ONCE + 3; i++) {
+                    uploads.submit(() -> files.prepareAndSave(PictureKind.ARTICLE, List.of(PHOTO), pictures -> {
+                        saving.countDown();
+                        awaitQuietly(finish);
+                        return saved.incrementAndGet();
+                    }));
+                }
+                assertThat(saving.await(5, TimeUnit.SECONDS)).isTrue();
+                Thread.sleep(300);
+                verify(quick, times(PictureFiles.AT_ONCE)).resize(any(), any(PictureKind.class));
+                // Without a picture there is nothing to wait for.
+                assertThat(files.<Integer>prepareAndSave(PictureKind.ARTICLE, List.of(), List::size)).isZero();
+            } finally {
+                finish.countDown();
+            }
+        }
+        assertThat(saved).hasValue(PictureFiles.AT_ONCE + 3);
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     @BeforeEach
     void allBusy() {

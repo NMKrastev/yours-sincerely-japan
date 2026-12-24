@@ -148,20 +148,16 @@ public class UserServiceImpl implements UserService {
             return false;
         }
 
-        final PreparedPicture picture = userDTO.getProfilePicture().isEmpty() ? null
-                : this.pictureService.prepare(userDTO.getProfilePicture());
-
-        this.transaction.executeWithoutResult(status -> this.registerUser(userDTO, picture));
-
-        return true;
+        return this.pictureService.prepareAndSave(userDTO.getProfilePicture(), picture ->
+                this.transaction.execute(status -> this.registerUser(userDTO, picture)));
     }
 
-    private void registerUser(UserRegistrationDTO userDTO, PreparedPicture picture) {
+    private boolean registerUser(UserRegistrationDTO userDTO, PreparedPicture picture) {
 
         final Optional<User> member = this.userRepository.findByEmailIgnoreCase(userDTO.getEmail());
         if (member.isPresent()) {
             this.answerLikeANewAccount(userDTO, picture, member.get());
-            return;
+            return true;
         }
 
         final User newUser = this.userMapper.userRegistrationDtoToUserEntity(userDTO);
@@ -172,6 +168,8 @@ public class UserServiceImpl implements UserService {
         final User savedUser = this.userRepository.save(newUser);
 
         this.eventPublisher.publishEvent(new OnRegistrationCompleteEvent(savedUser));
+
+        return true;
     }
 
     /**
@@ -260,9 +258,8 @@ public class UserServiceImpl implements UserService {
             return false;
         }
 
-        final PreparedPicture picture = this.pictureService.prepare(profilePicture);
-
-        return Boolean.TRUE.equals(this.transaction.execute(status -> this.updateProfilePicture(principal, picture)));
+        return this.pictureService.prepareAndSave(profilePicture, picture ->
+                this.transaction.execute(status -> this.updateProfilePicture(principal, picture)));
     }
 
     private boolean updateProfilePicture(UserDetails principal, PreparedPicture picture) {

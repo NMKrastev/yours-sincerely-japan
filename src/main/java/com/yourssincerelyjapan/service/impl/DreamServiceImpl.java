@@ -97,10 +97,8 @@ public class DreamServiceImpl implements DreamService {
     @Override
     public Long create(DreamFormDTO form, UserDetails principal) {
 
-        final List<PreparedPicture> photo = form.getPhoto() == null ? List.of()
-                : this.articlePictureService.prepare(List.of(form.getPhoto()));
-
-        return this.transaction.execute(status -> this.create(form, photo, principal));
+        return this.articlePictureService.prepareAndSave(form.getPhoto() == null ? List.of() : List.of(form.getPhoto()),
+                photo -> this.transaction.execute(status -> this.create(form, photo, principal)));
     }
 
     private Long create(DreamFormDTO form, List<PreparedPicture> prepared, UserDetails principal) {

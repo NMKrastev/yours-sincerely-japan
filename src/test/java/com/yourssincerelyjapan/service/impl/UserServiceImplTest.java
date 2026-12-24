@@ -29,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -69,6 +70,8 @@ class UserServiceImplTest {
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
+        when(pictureService.prepareAndSave(any(), any())).thenAnswer(call ->
+                call.<Function<PreparedPicture, ?>>getArgument(1).apply(new PreparedPicture(call.getArgument(0), Map.of())));
 
         userService =
                 new UserServiceImpl(userRepository,

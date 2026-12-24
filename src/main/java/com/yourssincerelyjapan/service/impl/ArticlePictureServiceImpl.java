@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 @Service
 public class ArticlePictureServiceImpl implements ArticlePictureService {
@@ -27,12 +28,9 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
     }
 
     @Override
-    public List<PreparedPicture> prepare(List<MultipartFile> uploadImages) {
+    public <T> T prepareAndSave(List<MultipartFile> uploadImages, Function<List<PreparedPicture>, T> save) {
 
-        return uploadImages == null ? List.of() : uploadImages.stream()
-                .filter(image -> image != null && !image.isEmpty())
-                .map(image -> this.pictureFiles.prepare(PictureKind.ARTICLE, image))
-                .toList();
+        return this.pictureFiles.prepareAndSave(PictureKind.ARTICLE, uploadImages, save);
     }
 
     @Override

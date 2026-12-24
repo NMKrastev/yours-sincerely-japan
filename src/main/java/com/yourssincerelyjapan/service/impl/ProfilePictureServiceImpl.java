@@ -10,6 +10,9 @@ import com.yourssincerelyjapan.media.PreparedPicture;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+import java.util.function.Function;
+
 @Service
 public class ProfilePictureServiceImpl implements ProfilePictureService {
 
@@ -23,9 +26,10 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
     }
 
     @Override
-    public PreparedPicture prepare(MultipartFile image) {
+    public <T> T prepareAndSave(MultipartFile image, Function<PreparedPicture, T> save) {
 
-        return this.pictureFiles.prepare(PictureKind.PROFILE, image);
+        return this.pictureFiles.prepareAndSave(PictureKind.PROFILE, image == null ? List.of() : List.of(image),
+                pictures -> save.apply(pictures.isEmpty() ? null : pictures.get(0)));
     }
 
     @Override

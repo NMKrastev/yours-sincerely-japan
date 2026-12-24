@@ -71,9 +71,8 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public Long createArticle(ArticleDTO newArticleDTO, String username) {
 
-        final List<PreparedPicture> pictures = this.articlePictureService.prepare(newArticleDTO.getUploadImages());
-
-        return this.transaction.execute(status -> this.createArticle(newArticleDTO, pictures, username));
+        return this.articlePictureService.prepareAndSave(newArticleDTO.getUploadImages(), pictures ->
+                this.transaction.execute(status -> this.createArticle(newArticleDTO, pictures, username)));
     }
 
     private Long createArticle(ArticleDTO newArticleDTO, List<PreparedPicture> pictures, String username) {
@@ -222,10 +221,8 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public boolean saveEditedArticle(Long id, ArticleDTO articleDTO, UserDetails principal) {
 
-        final List<PreparedPicture> newPictures = this.articlePictureService.prepare(articleDTO.getUploadImages());
-
-        return Boolean.TRUE.equals(this.transaction.execute(
-                status -> this.saveEditedArticle(id, articleDTO, newPictures, principal)));
+        return this.articlePictureService.prepareAndSave(articleDTO.getUploadImages(), newPictures ->
+                this.transaction.execute(status -> this.saveEditedArticle(id, articleDTO, newPictures, principal)));
     }
 
     private boolean saveEditedArticle(Long id, ArticleDTO articleDTO, List<PreparedPicture> newPictures, UserDetails principal) {
