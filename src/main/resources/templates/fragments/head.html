@@ -17,8 +17,10 @@
     <meta property="og:url" th:content="${@pageMeta.canonicalUrl()}"/>
     <meta property="og:image" th:content="${@pageMeta.absolute(image)}"/>
     <!--/* Without the size, Facebook leaves the picture out of a link's first share. */-->
-    <meta property="og:image:width" th:if="${imageSize}" th:content="${imageSize.width}"/>
-    <meta property="og:image:height" th:if="${imageSize}" th:content="${imageSize.height}"/>
+    <th:block th:with="shared=${@pageMeta.imageSize(image, imageSize)}">
+        <meta property="og:image:width" th:if="${shared}" th:content="${shared.width}"/>
+        <meta property="og:image:height" th:if="${shared}" th:content="${shared.height}"/>
+    </th:block>
     <meta property="og:image:alt" th:if="${type == 'article'}" th:content="${title}"/>
     <!--/* X reads its own tags first; spelling them out is safer than relying on it falling back to og:. */-->
     <meta name="twitter:card" content="summary_large_image"/>

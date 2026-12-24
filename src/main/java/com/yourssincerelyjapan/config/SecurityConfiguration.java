@@ -125,7 +125,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/", "/users/registration", "/users/login", "/users/login-error", "/users/account-verification").permitAll()
                                 // Forgot password: asking for a link, and setting a new password with it
                                 .requestMatchers("/users/password/forgot", "/users/password/reset").permitAll()
-                                .requestMatchers("/japan/api/news", "/japan/news", "/japan/history", "/japan/regions", "/japan/seasons",
+                                .requestMatchers("/japan/news", "/japan/history", "/japan/regions", "/japan/seasons",
                                         "/japan/manners", "/japan/phrases", "/japan/good-to-know").permitAll()
                                 // Article and profile pictures shown on public pages
                                 .requestMatchers(HttpMethod.GET, "/media/articles/{id}", "/media/articles/{id}/wide", "/media/articles/{id}/medium", "/media/articles/{id}/thumb",

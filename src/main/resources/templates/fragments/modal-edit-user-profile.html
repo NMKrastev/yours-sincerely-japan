@@ -197,7 +197,7 @@
                                autocomplete="new-password"
                                required/>
                         <p class="text-body-secondary small mt-3 mb-0" id="password-rules">
-                            8–20 characters with a lower case letter, an upper case letter, a number and one of
+                            8–20 characters with a lowercase letter, an uppercase letter, a number and one of
                             ! @ # % &amp; $ *. Other devices signed in to your account will be signed out.
                         </p>
                         <div class="invalid-feedback alert alert-danger" id="confirm-password-alert"></div>
@@ -260,7 +260,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Keep my account</button>
-                        <button type="submit" class="g-recaptcha btn btn-danger"
+                        <button type="submit" class="g-recaptcha btn btn-primary"
                                 th:attr="data-sitekey=${reCaptchaSiteKey}"
                                 data-action="account_deletion">Delete my account</button>
                     </div>

@@ -15,7 +15,7 @@
 
             <h1 class="mb-4">Create an account</h1>
 
-            <form class="needs-validation" id="registration-form" data-enter-sends
+            <form class="needs-validation" id="registration-form" data-enter-sends data-send-once
                   novalidate th:action="@{/users/registration}" th:method="POST" th:object="${userRegistrationDTO}" enctype="multipart/form-data">
 
                 <div class="form-group pb-3">
@@ -133,9 +133,8 @@
                 <p th:replace="~{fragments/recaptcha.html :: note}"></p>
 
                 <div class="button-holder">
-                    <button class="g-recaptcha btn btn-lg btn-primary mt-3"
+                    <button type="submit" class="g-recaptcha btn btn-lg btn-primary mt-3"
                             th:attr="data-sitekey=${reCaptchaSiteKey}"
-                            data-callback="validateRegistrationForm"
                             data-action="register">Sign up</button>
                 </div>
 
@@ -149,6 +148,10 @@
 </div>
 
 <script th:src="@{/js/validateRegistrationForm.js}"></script>
+
+<script th:src="@{/js/checkedForm.js}"></script>
+
+<script th:src="@{/js/sendOnce.js}"></script>
 
 <script th:src="@{/js/formErrors.js}"></script>
 

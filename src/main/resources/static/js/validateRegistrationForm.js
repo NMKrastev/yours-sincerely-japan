@@ -1,4 +1,4 @@
-function validateRegistrationForm(token) {
+function validateRegistrationForm(event) {
 
     let isValid = true;
 
@@ -91,8 +91,9 @@ function validateRegistrationForm(token) {
         confirmPasswordAlert.appendChild(smallConfirmPassword);
     }
 
-    if (isValid) {
-        document.getElementById("registration-form").submit();
-        return true;
+    if (!isValid) {
+        event.preventDefault();
     }
 }
+
+document.getElementById('registration-form').addEventListener('submit', validateRegistrationForm);

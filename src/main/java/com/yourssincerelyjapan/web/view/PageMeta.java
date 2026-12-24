@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web.view;
 
 import com.yourssincerelyjapan.config.SiteConfiguration;
+import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
 import com.yourssincerelyjapan.utils.EmailUtils;
 import com.yourssincerelyjapan.utils.FormText;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ public class PageMeta {
     public static final String DEFAULT_DESCRIPTION = "Stories, tips and dreams about Japan, shared by travellers "
             + "and everyone who longs to go. Read them, and share your own.";
     public static final String DEFAULT_IMAGE = "/images/header.jpg";
+    static final PictureDimensionsDTO DEFAULT_IMAGE_SIZE = new PictureDimensionsDTO(1920, 1280);
     private static final int EXCERPT_LENGTH = 160;
     private static final String STORY_LISTS = "/dreams|/(categories|places|tags)/.+";
 
@@ -80,6 +82,11 @@ public class PageMeta {
             return path;
         }
         return siteUrl + (path.startsWith("/") ? path : "/" + path);
+    }
+
+    /** The size of the picture in share previews, or null if the page doesn't know it. */
+    public PictureDimensionsDTO imageSize(String image, PictureDimensionsDTO size) {
+        return image == null || image.isBlank() ? DEFAULT_IMAGE_SIZE : size;
     }
 
     /** First ~160 characters of a text on one line, cut at a word boundary. */

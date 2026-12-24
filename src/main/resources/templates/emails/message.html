@@ -45,7 +45,7 @@
                     </td>
                 </tr>
                 <tr th:if="${message.hasButton()}">
-                    <td style="padding:0 32px 24px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:13px; line-height:1.5; color:#777777;">
+                    <td style="padding:0 32px 24px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:13px; line-height:1.5; color:#666666;">
                         If the button doesn't work, copy this link into your browser:<br>
                         <a th:href="${message.buttonUrl()}" th:text="${message.buttonUrl()}" href="#"
                            style="color:#bc002d; word-break:break-all;">link</a>
@@ -59,10 +59,10 @@
             </table>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
                 <tr>
-                    <td align="center" style="padding:20px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.5; color:#8a8580;">
+                    <td align="center" style="padding:20px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.5; color:#6b6661;">
                         <span th:text="${message.footerNote()}">Why you got this email.</span><br>
-                        Questions? <a th:href="${siteUrl + '/contacts'}" href="#" style="color:#8a8580;">Contact us</a>
-                        &middot; <a th:href="${siteUrl}" th:text="${siteHost}" href="#" style="color:#8a8580;">site</a>
+                        Questions? <a th:href="${siteUrl + '/contacts'}" href="#" style="color:#6b6661;">Contact us</a>
+                        &middot; <a th:href="${siteUrl}" th:text="${siteHost}" href="#" style="color:#6b6661;">site</a>
                     </td>
                 </tr>
             </table>

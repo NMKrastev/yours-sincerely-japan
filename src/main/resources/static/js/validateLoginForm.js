@@ -59,7 +59,7 @@ function validateLoginForm(event) {
         isValid = false;
         passwordAlert.innerHTML =
             'Password must contain at least:<br>' +
-            '- One lower case<br>' +
+            '- One lowercase<br>' +
             '- One uppercase<br>' +
             '- One number<br>' +
             '- One special symbol: !, @, #, %, &, $, *';

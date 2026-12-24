@@ -67,6 +67,7 @@
 
 /* A tall photo fits on the screen instead of filling several. */
 .story-photos img {
+    height: auto;
     max-height: 80vh;
     object-fit: contain;
     background: var(--sky);

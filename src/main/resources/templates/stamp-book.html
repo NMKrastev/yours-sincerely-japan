@@ -27,7 +27,7 @@
                         <a class="ink-stamp" th:if="${stamp != null}" th:href="@{/articles/single-article/{id}(id=${stamp.storyId()})}" th:title="${stamp.storyTitle()}">
                             <span class="ink-stamp-sun" aria-hidden="true"><span class="ink-stamp-ja" lang="ja" th:classappend="${place.japanese.length() == 3} ? 'is-long'" th:text="${place.japanese}"></span></span>
                             <span class="ink-stamp-name" th:text="${place.label}"></span>
-                            <span class="ink-stamp-date" th:text="${#temporals.format(stamp.earnedOn(), 'd.M.yyyy')}"></span>
+                            <span class="ink-stamp-date" th:text="${@friendlyDates.day(stamp.earnedOn())}"></span>
                             <span class="visually-hidden" th:text="|, for the story ${stamp.storyTitle()}|"></span>
                         </a>
                         <span class="ink-stamp ink-stamp-empty" th:if="${stamp == null}">

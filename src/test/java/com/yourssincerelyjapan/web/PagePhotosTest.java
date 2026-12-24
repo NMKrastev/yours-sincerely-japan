@@ -48,6 +48,26 @@ class PagePhotosTest {
         assertThat(found).isEqualTo(page.equals("/japan/history") ? 2 : 1);
     }
 
+    /** Facebook shows a link's picture on the first share only when it knows the size up front. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/about", "/categories/all", "/dreams", "/japan/regions", "/japan/seasons",
+            "/japan/manners", "/japan/phrases", "/japan/good-to-know", "/japan/history"})
+    void sharePreviewsSayTheSizeOfTheirPicture(String page) throws Exception {
+        final String html = this.mockMvc.perform(get(page)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        final java.awt.image.BufferedImage picture;
+        try (InputStream in = new ClassPathResource("static" + shared(html, "").replaceFirst("https?://[^/]+", "")).getInputStream()) {
+            picture = ImageIO.read(in);
+        }
+        assertThat(shared(html, ":width")).isEqualTo(String.valueOf(picture.getWidth()));
+        assertThat(shared(html, ":height")).isEqualTo(String.valueOf(picture.getHeight()));
+    }
+
+    private static String shared(String html, String what) {
+        final Matcher tag = Pattern.compile("<meta property=\"og:image" + what + "\" content=\"([^\"]+)\"/>").matcher(html);
+        assertThat(tag.find()).isTrue();
+        return tag.group(1);
+    }
+
     /** The home page shows one season at a time, so the files of the other three are checked here. */
     @Test
     void everySeasonHasItsFiles() throws IOException {

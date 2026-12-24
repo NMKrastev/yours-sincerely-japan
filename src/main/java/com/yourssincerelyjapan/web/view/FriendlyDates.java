@@ -69,6 +69,11 @@ public class FriendlyDates {
         return date == null ? "" : FULL.format(date);
     }
 
+    /** E.g. "11 Dec 2026". */
+    public String day(LocalDateTime date) {
+        return date == null ? "" : OTHER_YEAR.format(date);
+    }
+
     /** For the {@code datetime} attribute of a {@code <time>} element. */
     public String machine(LocalDateTime date) {
         return date == null ? "" : MACHINE.format(date);

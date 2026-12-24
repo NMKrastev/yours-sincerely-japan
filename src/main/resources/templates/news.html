@@ -13,13 +13,22 @@
             <h1>News about Japan</h1>
         </div>
         <p>Headlines about Japan from news sites around the world. Each one opens on the site that wrote it.</p>
-        <p id="news-note" role="status">Loading the news…</p>
-        <div id="news-article-container" class="story-grid news-list"></div>
+        <p th:if="${#lists.isEmpty(news)}">No news right now. Please come back a little later.</p>
+        <div class="story-grid news-list" th:unless="${#lists.isEmpty(news)}">
+            <article class="story-card" th:each="item : ${news}">
+                <!--/* The picture comes from the news site itself, which needn't learn that its visitor is here (see the privacy policy). */-->
+                <img class="story-card-photo" loading="lazy" alt="" referrerpolicy="no-referrer" th:src="${item.imageUrl} ?: '/images/news.svg'"/>
+                <div class="story-card-text">
+                    <h2 class="story-card-title fs-5"><a target="_blank" rel="noopener noreferrer" th:href="${item.newsUrl}" th:text="${item.title}"></a></h2>
+                    <p class="story-card-excerpt" th:unless="${#strings.isEmpty(item.description)}" th:text="|${item.description}…|"></p>
+                </div>
+            </article>
+        </div>
     </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>
 
 </div>
-<script th:src="@{/js/news.js}"></script>
+<script th:src="@{/js/newsPictures.js}"></script>
 </body>
 </html>

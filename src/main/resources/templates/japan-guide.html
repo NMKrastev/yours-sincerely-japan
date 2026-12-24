@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/head.html :: head(title=${title}, description=${description}, image=${'/images/guide-' + page + '.jpg'})}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${title}, description=${description}, image=${'/images/guide-' + page + '.jpg'}, imageSize=${photoSize})}"></head>
 
 <body>
 
@@ -22,7 +22,7 @@
             <figure class="guide-photo">
                 <picture th:with="photo=|/images/guide-${page}.jpg|, sizes=${@storyPhotos.sizes()}">
                     <source th:replace="~{fragments/webp.html :: webp(${photo}, 1280, ${sizes})}"/>
-                    <img th:src="@{|/images/guide-${page}.jpg|}" width="1280" th:height="${photoHeight}" th:alt="${photoAlt}"/>
+                    <img th:src="@{|/images/guide-${page}.jpg|}" width="1280" th:height="${photoSize.height}" th:alt="${photoAlt}"/>
                 </picture>
                 <figcaption th:text="|${photoCaption} Photo: ${photoBy}, Wikimedia Commons|"></figcaption>
             </figure>

@@ -63,6 +63,10 @@ class FeedControllerTest {
             assertThat(text(item, "link")).matches("https?://.+/articles/single-article/\\d+");
             assertThat(text(item, "guid")).isEqualTo(text(item, "link"));
             assertThat(text(item, "description")).isNotBlank();
+            final NodeList categories = item.getElementsByTagName("category");
+            for (int c = 0; c < categories.getLength(); c++) {
+                assertThat(categories.item(c).getTextContent()).matches("[A-Z][a-z]+");   // as on the site
+            }
             final ZonedDateTime date = ZonedDateTime.parse(text(item, "pubDate"), DateTimeFormatter.RFC_1123_DATE_TIME);
             if (previous != null) {
                 assertThat(date).isBeforeOrEqualTo(previous);   // newest first

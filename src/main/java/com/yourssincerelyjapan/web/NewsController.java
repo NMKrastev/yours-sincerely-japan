@@ -1,18 +1,12 @@
 package com.yourssincerelyjapan.web;
 
-import com.yourssincerelyjapan.model.dto.NewsDataDTO;
 import com.yourssincerelyjapan.service.impl.NewsDataServiceImpl;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.List;
-
-@CrossOrigin("*")
-@RestController
+@Controller
 @RequestMapping("/japan")
 public class NewsController {
 
@@ -22,15 +16,11 @@ public class NewsController {
         this.newsDataService = newsDataService;
     }
 
-    @GetMapping("/api/news")
-    public ResponseEntity<List<NewsDataDTO>> getLatestNews() {
-        return ResponseEntity.ok(this.newsDataService.getLatestNews());
-    }
-
     @GetMapping("/news")
     public ModelAndView news(ModelAndView modelAndView) {
 
         modelAndView.setViewName("news");
+        modelAndView.addObject("news", this.newsDataService.getLatestNews());
 
         return modelAndView;
     }

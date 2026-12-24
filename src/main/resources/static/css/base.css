@@ -159,7 +159,8 @@ main:focus {
     --bs-btn-active-bg: var(--sky-deep);
 }
 
-/* Deleting something: outlined, so it never competes with the page's main button. */
+/* Deleting something: outlined, so it never competes with the page's main button. When a window asks once more,
+   its button is an ordinary main button. */
 .btn-danger {
     --bs-btn-border-width: 2px;
     --bs-btn-color: var(--red);
@@ -195,6 +196,16 @@ main:focus {
 .form-check-input:focus {
     border-color: var(--navy);
     box-shadow: 0 0 0 2px var(--navy);
+}
+
+.form-control.is-invalid {
+    background-image: var(--invalid-icon);
+}
+
+/* Bootstrap would give the field the page's colour while somebody writes in it. */
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--paper);
 }
 
 .form-control::placeholder {

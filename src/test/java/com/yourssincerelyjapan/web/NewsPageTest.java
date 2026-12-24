@@ -1,0 +1,58 @@
+package com.yourssincerelyjapan.web;
+
+import com.yourssincerelyjapan.model.entity.NewsData;
+import com.yourssincerelyjapan.repository.NewsDataRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The headlines are in the page itself, so it works without JavaScript. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class NewsPageTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private NewsDataRepository newsDataRepository;
+
+    private void save(String title, String link, String picture, String description) {
+        this.newsDataRepository.save(new NewsData(title, title, link, description, picture, LocalDateTime.now().plusYears(1)));
+    }
+
+    private String page() throws Exception {
+        return this.mockMvc.perform(get("/japan/news")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void theHeadlinesAreInThePage() throws Exception {
+        save("Snow in <Tokyo>", "https://news.example/snow?a=1&b=2", "https://news.example/snow.jpg", "It snowed all day...");
+
+        assertThat(page()).contains("Snow in &lt;Tokyo&gt;", "href=\"https://news.example/snow?a=1&amp;b=2\"",
+                "src=\"https://news.example/snow.jpg\"", ">It snowed all day…</p>", "rel=\"noopener noreferrer\"",
+                "referrerpolicy=\"no-referrer\"").doesNotContain("No news right now");
+    }
+
+    @Test
+    void onlyWebAddressesBecomeLinksAndPictures() throws Exception {
+        save("Bad link", " JavaScript:alert(1)", "data:image/svg+xml,x", null);
+
+        assertThat(page()).contains("Bad link", "href=\"#\"", "src=\"/images/news.svg\"")
+                .doesNotContainIgnoringCase("javascript:alert").doesNotContain("data:image", "null…");
+    }
+
+    @Test
+    void withoutNewsThePageSaysSo() throws Exception {
+        this.newsDataRepository.deleteAllInBatch();
+
+        assertThat(page()).contains("No news right now").doesNotContain("news-list");
+    }
+}
