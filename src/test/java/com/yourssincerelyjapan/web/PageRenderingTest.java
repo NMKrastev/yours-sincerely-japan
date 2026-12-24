@@ -819,10 +819,14 @@ class PageRenderingTest {
         editWith(opened, "The version of the admin, saved first.").andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
         final var refused = editWith(opened, "The version of the writer, saved second.")
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("this story was changed after you opened it")))
+                .andExpect(content().string(containsString("this story was saved after you opened it")))
                 .andExpect(content().string(containsString("The version of the writer, saved second.")))
                 .andReturn();
         assertEquals("The version of the admin, saved first.", this.articleRepository.findById(this.travelArticle.getId()).orElseThrow().getContent());
+
+        // A mistake in the form must not hide that the story was changed.
+        final var mistake = editWith(opened, "short").andExpect(status().isOk()).andReturn();
+        assertThat(lastChanged(mistake)).isEqualTo(opened);
 
         editWith(lastChanged(refused), "The version of the writer, saved second.")
                 .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));

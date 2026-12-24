@@ -35,10 +35,10 @@
                 <input type="hidden" name="lastChanged" th:if="${storyId != null}" th:value="*{lastChanged}"/>
 
                 <p class="field-error mb-3" role="alert" th:if="${changedMeanwhile}">
-                    Nothing is saved yet: this story was changed after you opened it, in another window or by an admin.
+                    These changes are not saved yet: this story was saved after you opened it, by someone else or by you.
                     <a th:href="@{/articles/single-article/{id}(id=${storyId})}" target="_blank">See it as it is
                     now<span class="visually-hidden"> (opens in a new tab)</span></a>. To replace it with your version below, save
-                    again. If you chose new photos, choose them again.
+                    again. If you chose new photos and they aren't in the list below, choose them again.
                 </p>
 
                 <p class="field-error mb-3" role="alert" th:if="${tooMany}">
