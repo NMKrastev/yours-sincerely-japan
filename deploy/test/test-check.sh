@@ -51,12 +51,10 @@ touch -d '8 days ago' "$BACKUPS"/old-app-*.log
 [ -z "$(find "$BACKUPS" -name 'old-app-*')" ] || wrong "the errors of old versions stay for good"
 ok "but only for a day, and they are deleted after a week"
 
-SITE_DOWN=/dev/shm/ysj-site-down
-rm -f "$HOME"/mails/* "$SITE_DOWN"
+rm -f "$HOME"/mails/*
 ./check.sh site
-[ "$(mails)" = 0 ] && [ ! -f "$SITE_DOWN" ] || wrong "a site that answers is reported"
+[ "$(mails)" = 0 ] && [ ! -f "$BACKUPS/site-down" ] || wrong "a site that answers is reported"
 docker compose stop app 2> /dev/null
-touch "$SITE_DOWN"   # empty, as if it was only half written
 if ./check.sh site; then wrong "a site that doesn't answer isn't noticed"; fi
 [ "$(mails)" = 0 ] || wrong "one failure alone is reported"
 touch "$HOME/no-mail"
@@ -71,4 +69,5 @@ docker compose start app 2> /dev/null
 for _ in $(seq 30); do site_answers && break; sleep 1; done
 ./check.sh site; ./check.sh site
 [ "$(mails)" = 2 ] && grep -q "Subject: Your site is back" "$HOME/mails/2" || wrong "no email that the site is back"
+[ -z "$(find "$BACKUPS" -name 'site-down*')" ] || wrong "it still thinks that the site is down"
 ok "a site that stops answering is reported once, and once more when it is back"

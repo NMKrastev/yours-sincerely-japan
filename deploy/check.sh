@@ -24,9 +24,9 @@ MAX_SWAP_PERCENT=50
 MIN_CERTIFICATE_DAYS=14
 # Two are posted a day, so this is four days to write more.
 MIN_STORIES=8
-# While the site doesn't answer: how many times in a row, since when, and whether the email went out.
-# In memory: a full disk is one of the reasons for the site to be down.
-SITE_DOWN=/dev/shm/ysj-site-down
+# There since the site stopped answering, and once the email about it went out. Empty, so they work with a full disk too.
+SITE_DOWN="$BACKUPS/site-down"
+SITE_DOWN_TOLD="$BACKUPS/site-down-told"
 
 problems=()
 fine=()
@@ -93,26 +93,24 @@ site_answers() {
 
 # A deploy or a restart takes a minute or two, so one failure alone means nothing.
 check_site() {
-  local failures=0 since told=no
-  since=$(date -u '+%F %H:%M UTC')
-  if [ -s "$SITE_DOWN" ]; then IFS='|' read -r failures since told < "$SITE_DOWN"; fi
+  local since
+  since=$(date -u -r "$SITE_DOWN" '+%F %H:%M UTC' 2>/dev/null)
   if site_answers; then
-    if [ "$told" = yes ]; then
+    if [ -f "$SITE_DOWN_TOLD" ]; then
       echo "$(date -Is) the site answers again"
       printf 'The site answers again. It did not answer properly since %s.\n' "$since" | send "Your site is back" || return 2
     fi
-    rm -f "$SITE_DOWN"
+    rm -f "$SITE_DOWN" "$SITE_DOWN_TOLD"
     return 0
   fi
-  failures=$((failures + 1))
-  echo "$(date -Is) the site doesn't answer properly ($failures time(s) in a row)"
-  if [ "$failures" -ge 2 ] && [ "$told" = no ]; then
+  echo "$(date -Is) the site doesn't answer properly"
+  if [ ! -f "$SITE_DOWN" ]; then touch "$SITE_DOWN"; return 1; fi
+  if [ ! -f "$SITE_DOWN_TOLD" ]; then
     if printf '%s\n' "The site hasn't answered properly since $since." "" \
         "What runs on the server now:" "$(timeout 30 docker compose ps -a --format '{{.Service}}: {{.Status}}' 2>&1)" "" \
         "The log of the app: docker compose logs --tail 100 app" \
-        "You get one more email when the site is back." | send "Your site doesn't answer"; then told=yes; fi
+        "You get one more email when the site is back." | send "Your site doesn't answer"; then touch "$SITE_DOWN_TOLD"; fi
   fi
-  echo "$failures|$since|$told" > "$SITE_DOWN"
   return 1
 }
 
