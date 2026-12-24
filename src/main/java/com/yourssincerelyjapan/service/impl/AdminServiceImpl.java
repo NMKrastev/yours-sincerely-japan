@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -58,7 +59,7 @@ public class AdminServiceImpl implements AdminService {
 
         final List<UserRole> roles = new ArrayList<>();
 
-        for (Long selectedRole : selectedRoles) {
+        for (Long selectedRole : new LinkedHashSet<>(selectedRoles)) {
 
             final Optional<UserRole> userRole = this.userRoleRepository.findById(selectedRole);
 

@@ -131,7 +131,8 @@ class AdminServiceImplTest {
         when(this.userRoleRepository.findById(2L)).thenReturn(Optional.of(new UserRole(UserRoleEnum.ADMIN)));
         when(this.userRepository.save(any())).thenReturn(existingUser);
 
-        this.adminService.saveEditedUser(userDTO, List.of(1L, 2L));
+        // One role sent twice is given once.
+        this.adminService.saveEditedUser(userDTO, List.of(1L, 2L, 1L));
 
         assertEquals(2, existingUser.getRoles().size());
         verify(this.userSignOut).everywhere("old.email@example.com");

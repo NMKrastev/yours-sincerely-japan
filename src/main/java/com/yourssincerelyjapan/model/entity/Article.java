@@ -34,7 +34,8 @@ public class Article extends BaseEntity {
     @ManyToMany
     @JoinTable(name = "articles_categories",
             joinColumns = @JoinColumn(name = "article_id"),
-            inverseJoinColumns = @JoinColumn(name = "category_id"))
+            inverseJoinColumns = @JoinColumn(name = "category_id"),
+            uniqueConstraints = @UniqueConstraint(columnNames = {"article_id", "category_id"}))
     @Builder.Default
     private List<Category> categories = new ArrayList<>();
 
