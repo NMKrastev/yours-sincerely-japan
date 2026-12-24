@@ -17,6 +17,8 @@ Local development doesn't change: `./run-local.sh` with your own MySQL works as 
 
 If the new version isn't healthy within three minutes, `update.sh` goes back to the one before by itself. The deploy then fails, so GitHub emails you, and the app's log is in `~/backups/failed-update.log` on the server. What the new version already changed in the database stays changed.
 
+`update.sh` runs on the server by itself: if GitHub's connection breaks, it still gets to its end, and the deploy asks afterwards how it went. What it said is in `~/backups/update.log`. Pressing Ctrl+C while it runs only stops the showing, not the update.
+
 Flyway migrates the server's database when the new version starts. The deploy step is skipped until the repository variable `DEPLOY_ENABLED` is `true` (step 6).
 
 The app's secrets (passwords, API keys) live only in the `.env` file on the server. GitHub only holds the SSH key it uses to reach the server. The app gets only the settings it uses, listed in `docker-compose.yml`, never the whole `.env`: it doesn't see the database's root password.

@@ -49,8 +49,34 @@ grep -q 29s Caddyfile || wrong "the Caddyfile before didn't come back"
 grep -q 900m docker-compose.yml || wrong "the docker-compose.yml before didn't come back"
 ok "a version that doesn't start is taken back, with its files"
 
-./update.sh good1
+# As when the connection to the server breaks while the new version starts.
+make_app broken 'sleep 1; exit 1'   # the update before deleted it
+deploy
+MAX_WAIT_SECONDS=20 setsid bash .new/update.sh broken > "$HOME/said-before" 2>&1 &
+started=$!
+for _ in $(seq 60); do grep -q "^APP_TAG=broken" .env && break; sleep 0.5; done
+# Everything that the connection started.
+kill -HUP -- "-$started"; sleep 0.5; kill -9 -- "-$started" 2> /dev/null || true
+if ./update.sh good1 > "$HOME/said" 2>&1; then wrong "two updates ran at once"; fi
+grep -q "still running" "$HOME/said" || wrong "it says: $(cat "$HOME/said")"
+flock -w 120 "$BACKUPS/update.lock" true || wrong "the update didn't end"
+runs good2; untouched
+[ "$(cat "$BACKUPS/update.result")" = "broken 1" ] || wrong "the result is: $(cat "$BACKUPS/update.result")"
+grep -q "runs version good2 again" "$BACKUPS/update.log" || wrong "the log doesn't say how it ended"
+ok "an update whose connection broke still goes back to the version before"
+
+# Its log keeps the name it was shown under. The next update deletes it, once it is an hour old.
+[ "$(find "$BACKUPS" -name 'update.log.*' | wc -l)" = 1 ] || wrong "other logs were left behind"
+find "$BACKUPS" -name 'update.log.*' -exec touch -d '2 hours ago' {} +
+
+# Nobody reads what it says any more.
+{ ./update.sh good1; echo "$?" > "$HOME/code"; } | head -n 1 > /dev/null || true
+[ "$(cat "$HOME/code")" = 0 ] || wrong "it ended with $(cat "$HOME/code")"
+[ "$(cat "$BACKUPS/update.result")" = "good1 0" ] || wrong "the result is: $(cat "$BACKUPS/update.result")"
 runs good1; untouched
+./update.sh good1 > "$HOME/said" 2>&1
+cmp "$HOME/said" "$BACKUPS/update.log" || wrong "not everything it said was shown"
+[ -z "$(find "$BACKUPS" -name 'update.log.*')" ] || wrong "a log was left behind"
 ok "going to another version by hand works"
 
 ./check.sh show > "$HOME/report" || true

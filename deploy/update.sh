@@ -10,21 +10,52 @@
 #
 # It can't undo what the new version already changed in the database, so it saves the database first: see
 # "Going back after a bad update" in README.md.
+#
+# It runs on its own, away from the terminal or connection that started it, so it always gets to its end: with the new
+# version, or back with the one before. What it says goes to ~/backups/update.log and is shown from there. Stopping
+# this command or losing the connection only stops the showing.
 set -euo pipefail
 cd "$(dirname "$0")"
+BACKUPS="${BACKUPS:-$HOME/backups}"
+new="${1:?Which version? ./update.sh <commit SHA>}"
+mkdir -p "$BACKUPS"
+
+if [ "${UPDATE_ON_ITS_OWN:-}" != yes ]; then
+  log=$(umask 077; mktemp "$BACKUPS/update.log.XXXXXX")
+  UPDATE_ON_ITS_OWN=yes UPDATE_LOG="$log" setsid bash "$PWD/$(basename "$0")" "$new" > "$log" 2>&1 < /dev/null &
+  update=$!
+  # By name: Ubuntu's tail doesn't follow a file that it gets already open.
+  tail -n +1 -f --pid="$update" "$log" || true
+  result=0; wait "$update" || result=$?
+  rm -f "$log"   # it stays as update.log
+  exit "$result"
+fi
+
+# One at a time: the deploy waits for this lock before it copies its files (deploy.yml).
+exec 8> "$BACKUPS/update.lock"
+if ! flock -n 8; then
+  echo "Another update is still running. See $BACKUPS/update.log" >&2
+  exit 1
+fi
+# A second name for the same file, which is still being shown under the first one.
+ln -f "$UPDATE_LOG" "$BACKUPS/update.log"
+# First names left behind by updates whose connection broke.
+find "$BACKUPS" -maxdepth 1 -name 'update.log.*' ! -samefile "$UPDATE_LOG" -mmin +60 -delete
+rm -f "$BACKUPS/update.result"
+# The deploy reads it if its connection broke. Being stopped, as when the server restarts, doesn't count as success.
+trap 'exit 143' TERM HUP INT
+trap 'echo "$new $?" > "$BACKUPS/update.result"' EXIT
+
 new_files=""
 if [ "$(basename "$PWD")" = .new ]; then new_files="$PWD"; cd ..; fi
 
 IMAGE="${IMAGE:-ghcr.io/nmkrastev/yours-sincerely-japan}"
 # Normally it takes about half a minute until the app answers and reaches the database.
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
-BACKUPS="${BACKUPS:-$HOME/backups}"
 FAILED_LOG="${FAILED_LOG:-$BACKUPS/failed-update.log}"
 # Copies of the database made just before an update; the newest ones are kept.
 # Five, because going back with ./update.sh <older version> makes one too, and must not push out the one needed.
 KEEP_BEFORE_UPDATE=5
-
-new="${1:?Which version? ./update.sh <commit SHA>}"
 
 # Starts the version and waits until the app is healthy. The database and Caddy are only started if they don't run.
 start() {
