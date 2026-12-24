@@ -10,6 +10,7 @@ deploy() { rm -rf .new; mkdir .new; cp "$REPO"/deploy/*.sh "$REPO"/deploy/docker
 runs() { docker inspect -f '{{.Config.Image}}' "$(container app)" | grep -q ":$1$" || wrong "the app isn't $1"; site_answers || wrong "the site doesn't answer"; }
 untouched() { [ "$(container db)" = "$db" ] && [ "$(container caddy)" = "$caddy" ] || wrong "the database or Caddy was replaced"; }
 
+for age in 1 2 3 4 5 6 20; do touch -d "$age days ago" "$BACKUPS/before-update-$age.sql.gz"; done
 deploy
 sed -i 's/mem_limit: 1g/mem_limit: 900m/; s/mem_limit: 512m/mem_limit: 500m/' .new/docker-compose.yml
 sed -i 's/lb_try_duration 30s/lb_try_duration 29s/' .new/Caddyfile
@@ -20,6 +21,11 @@ grep -q 900m docker-compose.yml || wrong "the new docker-compose.yml isn't in pl
 docker compose exec -T caddy grep -q 29s /etc/caddy/Caddyfile || wrong "Caddy doesn't see the new Caddyfile"
 [ -x update.sh ] || wrong "update.sh can't be run"
 ok "a deploy changes the app, not the database or Caddy"
+
+[ -f "$BACKUPS/before-update-6.sql.gz" ] || wrong "a copy of this week was deleted"
+[ ! -f "$BACKUPS/before-update-20.sql.gz" ] || wrong "an older copy than the newest five stays"
+rm "$BACKUPS"/before-update-?.sql.gz
+ok "the copies from before the updates of the last week are kept"
 
 docker compose exec -T caddy sh -c 'mkdir -p /data/sites && cat > /data/sites/other.caddy' <<< $'other.localhost {\n\trespond "another site"\n}'
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null

@@ -377,7 +377,7 @@ Open the site, sign in, and look at the newest story with its pictures. `./check
 
 ### Going back after a bad update
 
-Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest five are kept, for 30 days at most). If a new version damaged the database, put that copy back and start the version before it. Pick the copy made by the bad version's deploy: the version in its name is the bad one. This **replaces** the current database, so anything posted after the update is lost:
+Every deploy saves the database just before the new version starts, in `~/backups/before-update-<date>-<version>.sql.gz` (the newest five and all of the last week are kept, for 30 days at most). If a new version damaged the database, put that copy back and start the version before it. Pick the copy made by the bad version's deploy: the version in its name is the bad one. This **replaces** the current database, so anything posted after the update is lost:
 
 ```bash
 ls -t ~/backups/before-update-*.sql.gz

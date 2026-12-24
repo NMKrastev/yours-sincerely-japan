@@ -17,6 +17,19 @@ touch -d '28 days ago' "$BACKUPS/before-update-new.sql.gz"
 rm "$BACKUPS/before-update-new.sql.gz" "$BACKUPS/other-old.log"
 ok "copies from before an update are deleted after a month"
 
+# Without the app the pictures can't be saved. The rest still is, and the backup says that something failed.
+docker compose stop --timeout 2 app 2> /dev/null
+printf '#!/bin/bash\ntouch "$HOME/offsite-ran"\n' > "$HOME/offsite.sh"
+mv offsite.sh offsite-real.sh; install -m 700 "$HOME/offsite.sh" offsite.sh; touch .offsite.env
+rm -f "$BACKUPS/media-last-success"
+if output=$(./backup.sh 2>&1); then wrong "a backup without the pictures counts as good"; fi
+[[ "$output" == *"the pictures FAILED"* ]] || wrong "it says: $output"
+[ -f "$HOME/offsite-ran" ] || wrong "no off-server copy was made"
+[ ! -f "$BACKUPS/media-last-success" ] || wrong "the morning check wouldn't notice"
+mv offsite-real.sh offsite.sh; rm .offsite.env
+docker compose up -d --wait app 2> /dev/null
+ok "the off-server copy is made even when the pictures can't be saved"
+
 # In a terminal, as when a person starts it.
 timeout 60 script -qec ./backup.sh /dev/null < /dev/null || wrong "a backup started by hand doesn't finish"
 ok "a backup started by hand runs"
