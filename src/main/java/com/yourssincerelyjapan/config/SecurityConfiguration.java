@@ -9,6 +9,7 @@ import com.yourssincerelyjapan.user.AppUserDetailsService;
 import com.yourssincerelyjapan.security.AccountEmails;
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.NotFoundOrSignIn;
+import com.yourssincerelyjapan.security.KeepSignedIn;
 import com.yourssincerelyjapan.security.KnownBrowsers;
 import com.yourssincerelyjapan.security.SignInDetails;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
@@ -39,6 +40,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.time.Clock;
 import java.time.Duration;
 
 @Configuration
@@ -198,13 +200,19 @@ public class SecurityConfiguration {
                 // and forgotten on sign-out, on a password or email change, and when an admin edits the user.
                 .rememberMe(rememberMe -> rememberMe
                         .key(rememberMeKey)
-                        .rememberMeParameter("remember-me")
-                        .rememberMeCookieName("remember-me")
-                        .tokenRepository(rememberMeTokens)
-                        .userDetailsService(userDetailsService)
-                        .tokenValiditySeconds((int) Duration.ofDays(REMEMBER_ME_DAYS).toSeconds()))
+                        .rememberMeServices(keepSignedIn(rememberMeKey, userDetailsService, rememberMeTokens)))
                 .build();
 
+    }
+
+    private static KeepSignedIn keepSignedIn(String key, UserDetailsService userDetailsService,
+                                             PersistentTokenRepository tokens) {
+
+        final KeepSignedIn keepSignedIn = new KeepSignedIn(key, userDetailsService, tokens, Clock.systemUTC());
+        keepSignedIn.setParameter("remember-me");
+        keepSignedIn.setCookieName("remember-me");
+        keepSignedIn.setTokenValiditySeconds((int) Duration.ofDays(REMEMBER_ME_DAYS).toSeconds());
+        return keepSignedIn;
     }
 
     @Bean

@@ -345,6 +345,36 @@ class PasswordResetAndSignInFlowTest {
                 .andExpect(status().isOk());
     }
 
+    /** A page and its pictures are asked for together, so several requests bring the same cookie. */
+    @Test
+    void severalRequestsWithTheSameCookieAreAllSignedInAndNoBrowserIsForgotten() throws Exception {
+        final Cookie phone = signIn(this.owner.getEmail(), PASSWORD, true).getResponse().getCookie("remember-me");
+        final Cookie laptop = signIn(this.owner.getEmail(), PASSWORD, true).getResponse().getCookie("remember-me");
+
+        final var together = java.util.concurrent.Executors.newFixedThreadPool(6);
+        final java.util.Set<String> renewed = new java.util.HashSet<>();
+        try {
+            final var answers = new ArrayList<java.util.concurrent.Future<MvcResult>>();
+            for (int i = 0; i < 6; i++) {
+                answers.add(together.submit(() -> this.mockMvc.perform(get("/users/profile").cookie(phone)).andReturn()));
+            }
+            for (var answer : answers) {
+                final var response = answer.get(30, java.util.concurrent.TimeUnit.SECONDS).getResponse();
+                assertThat(response.getStatus()).isEqualTo(200);
+                renewed.add(response.getCookie("remember-me").getValue());
+            }
+        } finally {
+            together.shutdownNow();
+        }
+
+        // All got the same new cookie, whichever answer the browser reads last.
+        assertThat(renewed).hasSize(1).doesNotContain(phone.getValue());
+        this.mockMvc.perform(get("/users/profile").cookie(new Cookie("remember-me", renewed.iterator().next())))
+                .andExpect(status().isOk());
+        this.mockMvc.perform(get("/users/profile").cookie(laptop)).andExpect(status().isOk());
+        assertThat(this.rememberMeTokens.countByUsernameIgnoreCase(this.owner.getEmail())).isEqualTo(2);
+    }
+
     // ---------- Writing for a long time ----------
 
     @Test
