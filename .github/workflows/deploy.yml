@@ -74,6 +74,7 @@ jobs:
     needs: image
     if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: read
@@ -92,13 +93,16 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Notices within two minutes that a connection is dead, instead of waiting for hours.
+          printf '%s\n' 'ConnectTimeout 20' 'ConnectionAttempts 3' 'ServerAliveInterval 15' 'ServerAliveCountMax 8' > ~/.ssh/config
 
       - name: Copy the server files
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           # Next to the ones in use: update.sh checks them before it puts them in place.
-          ssh -i ~/.ssh/deploy_key "$TARGET" 'mkdir -p yours-sincerely-japan/.new && rm -f yours-sincerely-japan/.new/*'
+          # An update that is still running after its connection broke uses these files: let it finish first.
+          ssh -i ~/.ssh/deploy_key "$TARGET" 'mkdir -p backups yours-sincerely-japan/.new && chmod 700 backups && flock -w 900 backups/update.lock sh -c "rm -f yours-sincerely-japan/.new/*"'
           scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh deploy/offsite.sh deploy/check.sh deploy/update.sh deploy/update-services.sh deploy/swap.sh "$TARGET:yours-sincerely-japan/.new/"
 
       - name: Start the new version
@@ -130,7 +134,16 @@ jobs:
           # Goes back to the version before if the new one doesn't work, and then fails, so GitHub sends an email.
           result=0
           server "IMAGE='$IMAGE' bash yours-sincerely-japan/.new/update.sh '$TAG'" || result=$?
-          server "docker logout ghcr.io"
+          # 255: the connection broke. The update goes on by itself, so wait for it and ask how it ended.
+          if [ "$result" = 255 ]; then
+            for _ in 1 2 3 4 5; do
+              sleep 20
+              said=$(server "flock -w 900 backups/update.lock cat backups/update.result") && break
+            done
+            echo "The connection broke. The update ended with: ${said:-no answer}"
+            [ "${said:-}" = "$TAG 0" ] && result=0
+          fi
+          server "docker logout ghcr.io" || true
           [ "$result" = 0 ] || exit "$result"
 
           # The old version answers too, so make sure that the new one is the one running.

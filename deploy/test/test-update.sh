@@ -49,7 +49,25 @@ grep -q 29s Caddyfile || wrong "the Caddyfile before didn't come back"
 grep -q 900m docker-compose.yml || wrong "the docker-compose.yml before didn't come back"
 ok "a version that doesn't start is taken back, with its files"
 
-./update.sh good1
+# As when the connection to the server breaks while the new version starts.
+deploy
+MAX_WAIT_SECONDS=20 bash .new/update.sh broken > "$HOME/said" 2>&1 &
+started=$!
+for _ in $(seq 60); do grep -q "^APP_TAG=broken" .env && break; sleep 0.5; done
+kill -9 "$started"
+if ./update.sh good1 > "$HOME/said" 2>&1; then wrong "two updates ran at once"; fi
+grep -q "still running" "$HOME/said" || wrong "it says: $(cat "$HOME/said")"
+flock -w 120 "$BACKUPS/update.lock" true || wrong "the update didn't end"
+runs good2; untouched
+[ "$(cat "$BACKUPS/update.result")" = "broken 1" ] || wrong "the result is: $(cat "$BACKUPS/update.result")"
+grep -q "runs version good2 again" "$BACKUPS/update.log" || wrong "the log doesn't say how it ended"
+ok "an update whose connection broke still goes back to the version before"
+
+# Nobody reads what it says any more.
+{ ./update.sh good1; echo "$?" > "$HOME/code"; } | head -n 1 > /dev/null || true
+[ "$(cat "$HOME/code")" = 0 ] || wrong "it ended with $(cat "$HOME/code")"
+[ "$(cat "$BACKUPS/update.result")" = "good1 0" ] || wrong "the result is: $(cat "$BACKUPS/update.result")"
+[ -z "$(find "$BACKUPS" -name 'update.log.*')" ] || wrong "a log was left behind"
 runs good1; untouched
 ok "going to another version by hand works"
 
