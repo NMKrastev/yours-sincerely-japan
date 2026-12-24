@@ -199,6 +199,15 @@ class EmailServiceImplTest {
     }
 
     @Test
+    void aReportNoticeKeepsNoCopyOfTheReportedWords() throws Exception {
+
+        emailService.sendReportNotice("the dream \"To see snow\"", "Spam");
+
+        org.mockito.Mockito.verifyNoInteractions(emailRepository);
+        assertThat(partOfType(greenMail.getReceivedMessages()[0], "text/plain")).contains("To see snow", "Spam");
+    }
+
+    @Test
     void emailChangedNoticeGoesToTheOldAddress() throws Exception {
 
         emailService.sendEmailChangedNotice("Ana", "old@example.com", "new@example.com");

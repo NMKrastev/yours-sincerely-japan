@@ -246,6 +246,7 @@ public class EmailServiceImpl implements EmailService {
 
         final String baseUrl = this.siteConfiguration.getBaseUrl();
 
+        // No copy: it may hold words of the reported dream, and deleting its writer's account couldn't find it.
         this.send(this.mailSenderConfiguration.getContactInbox(), new EmailMessage(
                 SUBJECT_REPORT,
                 PREHEADER_REPORT,
@@ -253,7 +254,7 @@ public class EmailServiceImpl implements EmailService {
                 List.of(String.format(TEXT_REPORT, what), String.format(TEXT_REPORT_REASON, reason)),
                 BUTTON_REPORT,
                 EmailUtils.siteUrl(baseUrl) + "/admin/reports",
-                String.format(FOOTER_REPORT, EmailUtils.siteHost(baseUrl))));
+                String.format(FOOTER_REPORT, EmailUtils.siteHost(baseUrl))), false);
     }
 
     @Override
