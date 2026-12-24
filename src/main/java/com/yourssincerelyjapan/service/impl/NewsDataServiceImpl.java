@@ -29,8 +29,11 @@ public class NewsDataServiceImpl implements NewsDataService {
     private final RestClient restClient;
     private final NewsDataMapper newsDataMapper;
 
-    /** The title column's length (news_data.title is VARCHAR(255)). */
+    /** The length of the columns title and fetch_article_id. */
     static final int TITLE_LENGTH = 255;
+
+    /** The length of the columns news_url and image_url. */
+    static final int LINK_LENGTH = 2048;
 
     public NewsDataServiceImpl(NewsDataRepository newsDataRepository, NewsDataConfiguration newsDataConfiguration,
                                RestClient restClient, NewsDataMapper newsDataMapper) {
@@ -95,6 +98,10 @@ public class NewsDataServiceImpl implements NewsDataService {
         return title.substring(0, title.offsetByCodePoints(0, TITLE_LENGTH - 1)).strip() + "…";
     }
 
+    private static boolean fits(String text, int length) {
+        return text == null || text.codePointCount(0, text.length()) <= length;
+    }
+
     private void saveNewsData(List<FetchNewsDataDTO> newsDataDTOS) {
 
         final LocalDateTime cutoff = LocalDateTime.now().minusDays(this.newsDataConfiguration.getKeepDays());
@@ -122,6 +129,9 @@ public class NewsDataServiceImpl implements NewsDataService {
                         n.setTitle(shortened(n.getTitle()));
                     })
                     .filter(n -> !n.getCreatedOn().isBefore(cutoff))
+                    // Half a link leads nowhere: without the picture's link the news can still be shown.
+                    .filter(n -> fits(n.getNewsUrl(), LINK_LENGTH) && fits(n.getFetchArticleId(), TITLE_LENGTH))
+                    .peek(n -> n.setImageUrl(fits(n.getImageUrl(), LINK_LENGTH) ? n.getImageUrl() : null))
                     .toList();
 
             if (!newsData.isEmpty()) {

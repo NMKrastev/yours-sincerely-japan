@@ -147,6 +147,9 @@ class EmailChangeFlowTest {
     void invalidAndSameAddressesAreRefused() throws Exception {
         requestChange("not-an-email", PASSWORD, "INVALID_EMAIL");
         requestChange("a".repeat(250) + "@test.bg", PASSWORD, "INVALID_EMAIL");
+        // At most 64 characters before the @, and 63 between two dots.
+        requestChange("a".repeat(65) + "@test.bg", PASSWORD, "INVALID_EMAIL");
+        requestChange("a@" + "b".repeat(64) + ".bg", PASSWORD, "INVALID_EMAIL");
         requestChange(this.owner.getEmail().toUpperCase(), PASSWORD, "SAME_EMAIL");
 
         assertThat(reload().getPendingEmail()).isNull();

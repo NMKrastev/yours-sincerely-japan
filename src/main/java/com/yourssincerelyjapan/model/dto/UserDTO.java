@@ -2,9 +2,9 @@ package com.yourssincerelyjapan.model.dto;
 
 import java.time.LocalDateTime;
 import com.yourssincerelyjapan.model.enums.ReportReason;
+import com.yourssincerelyjapan.validation.ValidEmail;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
@@ -25,8 +25,7 @@ public class UserDTO {
     private String fullName;
 
     @NotEmpty(message = MANDATORY_FIELD)
-    @Size(max = 255, message = VALID_EMAIL)
-    @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
+    @ValidEmail
     private String email;
 
     private List<UserRoleDTO> roles;

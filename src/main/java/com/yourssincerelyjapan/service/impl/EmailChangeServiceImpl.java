@@ -2,12 +2,14 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.security.AttemptLimits;
 import com.yourssincerelyjapan.security.OwnPasswordCheck;
+import com.yourssincerelyjapan.model.dto.UserRegistrationDTO;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.EmailChangeStatus;
 import com.yourssincerelyjapan.repository.EmailRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.EmailChangeService;
 import com.yourssincerelyjapan.service.EmailService;
+import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,11 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import com.yourssincerelyjapan.utils.SecretTokens;
 
-import static com.yourssincerelyjapan.constant.DTOValidationMessage.EMAIL_REGEX;
 
 @Service
 public class EmailChangeServiceImpl implements EmailChangeService {
@@ -31,7 +31,6 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     static final Duration LINK_VALIDITY = Duration.ofHours(24);
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EmailChangeServiceImpl.class);
-    private static final Pattern EMAIL_PATTERN = Pattern.compile(EMAIL_REGEX);
 
     private final UserRepository userRepository;
     private final OwnPasswordCheck ownPasswordCheck;
@@ -39,11 +38,12 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     private final EmailService emailService;
     private final UserSignOut userSignOut;
     private final EmailRepository emailRepository;
+    private final Validator validator;
 
     public EmailChangeServiceImpl(UserRepository userRepository, OwnPasswordCheck ownPasswordCheck,
                                   AttemptLimits attemptLimits,
                                   EmailService emailService, UserSignOut userSignOut,
-                                  EmailRepository emailRepository) {
+                                  EmailRepository emailRepository, Validator validator) {
 
         this.userRepository = userRepository;
         this.ownPasswordCheck = ownPasswordCheck;
@@ -51,6 +51,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         this.emailService = emailService;
         this.userSignOut = userSignOut;
         this.emailRepository = emailRepository;
+        this.validator = validator;
     }
 
     @Override
@@ -67,8 +68,8 @@ public class EmailChangeServiceImpl implements EmailChangeService {
 
         final String email = newEmail == null ? "" : newEmail.strip().toLowerCase();
 
-        // The database keeps at most 255 characters.
-        if (email.length() > 255 || !EMAIL_PATTERN.matcher(email).matches()) {
+        // The same rules as when signing up.
+        if (!this.validator.validateValue(UserRegistrationDTO.class, "email", email).isEmpty()) {
             return EmailChangeStatus.INVALID_EMAIL;
         }
 

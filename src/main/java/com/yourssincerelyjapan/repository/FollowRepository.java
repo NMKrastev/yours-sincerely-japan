@@ -6,6 +6,7 @@ import com.yourssincerelyjapan.model.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,7 +23,10 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 
     boolean existsByFollower_EmailAndMember_Id(String followerEmail, Long memberId);
 
-    void deleteByFollower_IdAndMember_Id(Long followerId, Long memberId);
+    // One DELETE: reading the row first and then deleting it fails when a second click has just deleted it.
+    @Modifying
+    @Query("delete from Follow f where f.follower.id = :followerId and f.member.id = :memberId")
+    void deleteByFollower_IdAndMember_Id(@Param("followerId") Long followerId, @Param("memberId") Long memberId);
 
     long countByMember_Id(Long memberId);
 

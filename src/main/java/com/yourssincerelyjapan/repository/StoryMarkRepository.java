@@ -6,6 +6,7 @@ import com.yourssincerelyjapan.model.enums.StoryMarkKind;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,7 +22,11 @@ public interface StoryMarkRepository extends JpaRepository<StoryMark, Long> {
 
     boolean existsByUser_IdAndArticle_IdAndKind(Long userId, Long articleId, StoryMarkKind kind);
 
-    void deleteByUser_IdAndArticle_IdAndKind(Long userId, Long articleId, StoryMarkKind kind);
+    // One DELETE: reading the row first and then deleting it fails when a second click has just deleted it.
+    @Modifying
+    @Query("delete from StoryMark m where m.user.id = :userId and m.article.id = :articleId and m.kind = :kind")
+    void deleteByUser_IdAndArticle_IdAndKind(@Param("userId") Long userId, @Param("articleId") Long articleId,
+                                             @Param("kind") StoryMarkKind kind);
 
     long countByArticle_IdAndKind(Long articleId, StoryMarkKind kind);
 

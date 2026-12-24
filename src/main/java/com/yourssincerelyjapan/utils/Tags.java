@@ -30,11 +30,15 @@ public final class Tags {
 
     private static String clean(String tag) {
 
-        final String plain = Normalizer.normalize(tag.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("(?<=\\p{IsLatin})\\p{Mn}+", "");
-
-        return trim(Normalizer.normalize(plain, Normalizer.Form.NFC)
+        return trim(withoutAccents(tag.toLowerCase(Locale.ROOT))
                 .replaceAll("[^\\p{L}\\p{M}\\p{N}-]+", " "));
+    }
+
+    /** "kyōto" as "kyoto". Only Latin letters: Japanese signs like が would become another sign. */
+    public static String withoutAccents(String text) {
+
+        return Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFD)
+                .replaceAll("(?<=\\p{IsLatin})\\p{Mn}+", ""), Normalizer.Form.NFC);
     }
 
     /** Not a regular expression: "[ -]+$" needs hours for a tag with a million hyphens in the middle. */

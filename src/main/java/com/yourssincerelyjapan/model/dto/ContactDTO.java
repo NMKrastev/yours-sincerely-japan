@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.SiteEmailMatch;
+import com.yourssincerelyjapan.validation.ValidEmail;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -12,7 +13,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
-import static com.yourssincerelyjapan.constant.DTOValidationMessage.VALID_EMAIL;
 
 @Getter
 @Setter
@@ -25,8 +25,7 @@ public class ContactDTO {
     private String fullName;
 
     @NotEmpty(message = MANDATORY_FIELD)
-    @Size(max = 255, message = VALID_EMAIL)
-    @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
+    @ValidEmail
     @SiteEmailMatch
     private String email;
 

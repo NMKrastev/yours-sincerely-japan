@@ -4,6 +4,7 @@ import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.entity.Article;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
+import com.yourssincerelyjapan.utils.Tags;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
@@ -34,14 +35,15 @@ public final class StorySearch {
     private StorySearch() {
     }
 
-    /** The words to look for, in small letters. Without signs, so they are safe inside a LIKE pattern. */
+    /** The words to look for, in small letters. Places and tags are written without accents, so they go too. Without signs, so they are safe inside a LIKE pattern. */
     public static List<String> words(String text) {
 
         if (text == null) {
             return List.of();
         }
 
-        return Arrays.stream(NOT_A_WORD.split(Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT)))
+        return Arrays.stream(NOT_A_WORD.split(
+                        Tags.withoutAccents(Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT))))
                 .filter(word -> word.length() > 1 || JAPANESE.matcher(word).find())
                 .map(StorySearch::withoutPlural)
                 .distinct()
