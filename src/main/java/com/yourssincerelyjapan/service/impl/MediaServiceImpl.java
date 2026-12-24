@@ -120,4 +120,11 @@ public class MediaServiceImpl implements MediaService {
                 .filter(UserProfilePicture::isStoredOnDisk)
                 .flatMap(picture -> this.pictureFiles.load(PictureKind.PROFILE, id, size));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isProfilePictureHidden(Long id) {
+
+        return !this.profilePictureRepository.isPublic(id);
+    }
 }

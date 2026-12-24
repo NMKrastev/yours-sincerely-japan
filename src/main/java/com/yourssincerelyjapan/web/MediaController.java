@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Serves article and profile pictures from their own URLs, so pages don't embed them and browsers can cache them.
@@ -62,27 +63,39 @@ public class MediaController {
 
     /** The large version (800 px): the profile page. */
     @GetMapping("/profiles/{id}")
-    public ResponseEntity<byte[]> profilePicture(@PathVariable("id") Long id) {
+    public ResponseEntity<byte[]> profilePicture(@PathVariable("id") Long id, HttpServletRequest request) {
 
-        return toResponse(this.mediaService.getProfilePicture(id, ImageSize.LARGE));
+        return this.profilePicture(id, ImageSize.LARGE, request);
     }
 
     /** The small version (200 px): round pictures next to names. */
     @GetMapping("/profiles/{id}/small")
-    public ResponseEntity<byte[]> smallProfilePicture(@PathVariable("id") Long id) {
+    public ResponseEntity<byte[]> smallProfilePicture(@PathVariable("id") Long id, HttpServletRequest request) {
 
-        return toResponse(this.mediaService.getProfilePicture(id, ImageSize.SMALL));
+        return this.profilePicture(id, ImageSize.SMALL, request);
+    }
+
+    private ResponseEntity<byte[]> profilePicture(Long id, ImageSize size, HttpServletRequest request) {
+
+        return serve(this.mediaService.isProfilePictureHidden(id), request,
+                () -> this.mediaService.getProfilePicture(id, size));
     }
 
     private ResponseEntity<byte[]> articlePicture(Long id, ImageSize size, HttpServletRequest request) {
 
-        if (!this.mediaService.isArticlePictureHidden(id)) {
-            return toResponse(this.load(id, size, request), CACHE_FOREVER);
+        return serve(this.mediaService.isArticlePictureHidden(id), request, () -> this.load(id, size, request));
+    }
+
+    private static ResponseEntity<byte[]> serve(boolean hidden, HttpServletRequest request,
+                                                Supplier<Optional<ImageContentDTO>> picture) {
+
+        if (!hidden) {
+            return toResponse(picture.get(), CACHE_FOREVER);
         }
 
         // Hidden from readers: only for admins, and never kept in a cache.
         return request.isUserInRole("ADMIN")
-                ? toResponse(this.load(id, size, request), CacheControl.noStore())
+                ? toResponse(picture.get(), CacheControl.noStore())
                 : ResponseEntity.notFound().build();
     }
 
@@ -97,11 +110,6 @@ public class MediaController {
                 .filter(types -> types.contains("image/webp"))
                 .flatMap(types -> this.mediaService.getArticlePictureAsWebp(id, size))
                 .or(() -> this.mediaService.getArticlePicture(id, size));
-    }
-
-    private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image) {
-
-        return toResponse(image, CACHE_FOREVER);
     }
 
     private static ResponseEntity<byte[]> toResponse(Optional<ImageContentDTO> image, CacheControl cacheControl) {
