@@ -129,9 +129,9 @@ ssh-copy-id -i ~/.ssh/ysj_deploy.pub ubuntu@SERVER_IP
 ssh-keyscan SERVER_IP
 ```
 
-In GitHub, open the repository's **Settings → Secrets and variables → Actions**.
+Deploys run in the **production** environment, and only `main` may use it. In GitHub, open the repository's **Settings → Environments → production** (create it if it isn't there). Under **Deployment branches and tags**, choose **Selected branches and tags** and add a rule for the branch `main`.
 
-Under **Secrets**, add:
+On the same page, under **Environment secrets**, add these four. Not under the repository's own secrets: a workflow on any branch can read those.
 
 | Secret | Value |
 |---|---|
@@ -140,14 +140,12 @@ Under **Secrets**, add:
 | `DEPLOY_SSH_KEY` | the contents of `~/.ssh/ysj_deploy` (the private key) |
 | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan SERVER_IP` |
 
-Under **Variables**, add:
+Then open **Settings → Secrets and variables → Actions → Variables**, and add:
 
 | Variable | Value |
 |---|---|
 | `SITE_URL` | `https://` plus your hostname |
 | `DEPLOY_ENABLED` | `true` |
-
-Deploys run in the **production** environment. Let it accept only `main`: in **Settings → Environments**, open **production** (or create it), choose **Selected branches and tags**, and add a rule for the branch `main`.
 
 ### 7. First deploy
 
