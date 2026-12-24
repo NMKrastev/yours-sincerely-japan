@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.repository;
 
 import com.yourssincerelyjapan.model.entity.DreamMeToo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,5 +22,8 @@ public interface DreamMeTooRepository extends JpaRepository<DreamMeToo, Long> {
 
     boolean existsByDream_IdAndUser_Id(Long dreamId, Long userId);
 
-    void deleteByDream_IdAndUser_Id(Long dreamId, Long userId);
+    // One DELETE: reading the row first and then deleting it fails when a second click has just deleted it.
+    @Modifying
+    @Query("delete from DreamMeToo m where m.dream.id = :dreamId and m.user.id = :userId")
+    void deleteByDream_IdAndUser_Id(@Param("dreamId") Long dreamId, @Param("userId") Long userId);
 }

@@ -1,6 +1,7 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.StoryMark;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.StoryMarkKind;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
@@ -8,6 +9,9 @@ import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.StoryMarkRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.repository.UserRoleRepository;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +45,7 @@ class StoryMarkFlowTest {
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private StoryMarkRepository storyMarkRepository;
+    @Autowired private EntityManagerFactory entityManagerFactory;
 
     private User writer;
     private User reader;
@@ -92,6 +97,25 @@ class StoryMarkFlowTest {
         expectOnList(this.writer, "saved", false);
 
         press(this.reader, "saved", false);
+        expectOnList(this.reader, "saved", false);
+    }
+
+    /** Two clicks at once: reading the row and then deleting it failed for the second one. */
+    @Test
+    void takingAStoryOffDoesntReadTheRowFirst() throws Exception {
+
+        press(this.reader, "saved", true);
+
+        final Statistics statistics = this.entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            press(this.reader, "saved", false);
+            press(this.reader, "saved", false);
+            assertThat(statistics.getEntityStatistics(StoryMark.class.getName()).getLoadCount()).isZero();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
         expectOnList(this.reader, "saved", false);
     }
 

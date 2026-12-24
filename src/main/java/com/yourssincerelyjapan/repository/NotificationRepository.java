@@ -33,9 +33,17 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     List<Notification> findByUser_IdOrderByCreatedOnDesc(Long userId);
 
-    void deleteByKindAndActor_IdAndDream_Id(NotificationKind kind, Long actorId, Long dreamId);
+    // One DELETE: reading the row first and then deleting it fails when a second click has just deleted it.
+    @Modifying
+    @Query("delete from Notification n where n.kind = :kind and n.actor.id = :actorId and n.dream.id = :dreamId")
+    void deleteByKindAndActor_IdAndDream_Id(@Param("kind") NotificationKind kind, @Param("actorId") Long actorId,
+                                            @Param("dreamId") Long dreamId);
 
-    void deleteByKindAndActor_IdAndUser_Id(NotificationKind kind, Long actorId, Long userId);
+    // One DELETE: reading the row first and then deleting it fails when a second click has just deleted it.
+    @Modifying
+    @Query("delete from Notification n where n.kind = :kind and n.actor.id = :actorId and n.user.id = :userId")
+    void deleteByKindAndActor_IdAndUser_Id(@Param("kind") NotificationKind kind, @Param("actorId") Long actorId,
+                                           @Param("userId") Long userId);
 
     @Modifying
     @Query("delete from Notification n where n.createdOn < :limit")

@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.model.dto;
 import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.validation.FieldMatch;
 import com.yourssincerelyjapan.validation.NoLink;
+import com.yourssincerelyjapan.validation.ValidEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -34,8 +35,7 @@ public class UserRegistrationDTO {
     }
 
     @NotEmpty(message = MANDATORY_FIELD)
-    @Size(max = 255, message = VALID_EMAIL)
-    @Pattern(regexp = EMAIL_REGEX, message = VALID_EMAIL)
+    @ValidEmail
     private String email;
 
     /** Phone keyboards often add a space after an address. */

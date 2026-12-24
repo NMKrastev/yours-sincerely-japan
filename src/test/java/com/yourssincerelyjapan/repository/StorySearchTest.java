@@ -14,6 +14,11 @@ class StorySearchTest {
     }
 
     @Test
+    void placesAndTagsAreWrittenWithoutAccents() {
+        assertThat(StorySearch.words("Kyōto Ōsaka café がぎ")).containsExactly("kyoto", "osaka", "cafe", "がぎ");
+    }
+
+    @Test
     void leavesOutThePluralAndRepeatedWords() {
         assertThat(StorySearch.words("temples temple bus express")).containsExactly("temple", "bus", "express");
     }

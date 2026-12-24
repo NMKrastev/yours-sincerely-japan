@@ -192,6 +192,27 @@ class NewsDataServiceImplTest {
     }
 
     @Test
+    void anArticleWithAVeryLongLinkDoesNotStopTheRest() {
+
+        final String longLink = "https://example.com/" + "a".repeat(NewsDataServiceImpl.LINK_LENGTH);
+        final NewsData longPicture = new NewsData("p", "Long picture", "https://example.com/p", null, longLink, LocalDateTime.now());
+        final NewsData longNews = new NewsData("n", "Long news", longLink, null, null, LocalDateTime.now());
+        final NewsData longId = new NewsData("i".repeat(256), "Long number", "https://example.com/i", null, null, LocalDateTime.now());
+        final NewsData good = new NewsData("g", "Good", "https://example.com/g", null, "https://example.com/g.jpg", LocalDateTime.now());
+
+        stubNewsApi(new FetchNewsDataWrapperDTO(List.of(article("p"), article("n"), article("i"), article("g"))));
+        when(newsDataConfiguration.getKeepDays()).thenReturn(30);
+        when(newsDataRepository.findExistingFetchArticleIds(anyCollection())).thenReturn(Set.of());
+        when(newsDataMapper.newsDataDtoToNewsData(any(FetchNewsDataDTO.class))).thenReturn(longPicture, longNews, longId, good);
+
+        newsDataService.fetchNews();
+
+        verify(newsDataRepository).saveAll(List.of(longPicture, good));
+        assertNull(longPicture.getImageUrl());
+        assertEquals("https://example.com/g.jpg", good.getImageUrl());
+    }
+
+    @Test
     void titlesAreCutByCharactersAsTheDatabaseCountsThem() {
         final String emojis = "🗾".repeat(300);
         final String cut = NewsDataServiceImpl.shortened(emojis);
