@@ -24,7 +24,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * The stamps have a small font of their own. A character that isn't in it would make the browser load big files of
  * Kaisei Decol again. To add some, get a new stamps.woff2 with all the characters from Google Fonts
- * (css2?family=Kaisei+Decol:wght@700&text=...) and write them into the unicode-range in fonts.css.
+ * (css2?family=Kaisei+Decol:wght@700&text=...) and write them into the unicode-range in fonts.css. Replace the file
+ * first: this test reads only the unicode-range.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
