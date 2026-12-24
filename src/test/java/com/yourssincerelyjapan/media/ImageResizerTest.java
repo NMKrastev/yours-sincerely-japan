@@ -33,7 +33,7 @@ class ImageResizerTest {
         final byte[] big = TestImages.jpeg(6400, 4266);
 
         // Every second pixel still gives twice the 1600 px the largest version needs: a quarter of the memory.
-        final BufferedImage read = ImageResizer.decode(big, 1600).orElseThrow();
+        final BufferedImage read = new PictureReader().read(big, 1600).orElseThrow();
         assertThat(read.getWidth()).isEqualTo(3200);
         assertThat(read.getHeight()).isEqualTo(2133);
 
@@ -55,14 +55,14 @@ class ImageResizerTest {
 
     @Test
     void picturesAreReadAtAboutTwiceWhatIsNeededButNeverLess() {
-        assertThat(ImageResizer.steps(7000, 1600)).isEqualTo(2);   // read at 3500
-        assertThat(ImageResizer.steps(6399, 1600)).isEqualTo(2);   // read at 3200, never whole
-        assertThat(ImageResizer.steps(3200, 1600)).isEqualTo(2);   // read at 1600, never smaller
-        assertThat(ImageResizer.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would be too few
-        assertThat(ImageResizer.steps(6400, 1600)).isEqualTo(2);
-        assertThat(ImageResizer.steps(9600, 1600)).isEqualTo(3);
-        assertThat(ImageResizer.steps(1000, 1600)).isEqualTo(1);
-        assertThat(ImageResizer.steps(7000, 0)).isEqualTo(1);
+        assertThat(PictureReadWorker.steps(7000, 1600)).isEqualTo(2);   // read at 3500
+        assertThat(PictureReadWorker.steps(6399, 1600)).isEqualTo(2);   // read at 3200, never whole
+        assertThat(PictureReadWorker.steps(3200, 1600)).isEqualTo(2);   // read at 1600, never smaller
+        assertThat(PictureReadWorker.steps(3199, 1600)).isEqualTo(1);   // read whole: every second pixel would be too few
+        assertThat(PictureReadWorker.steps(6400, 1600)).isEqualTo(2);
+        assertThat(PictureReadWorker.steps(9600, 1600)).isEqualTo(3);
+        assertThat(PictureReadWorker.steps(1000, 1600)).isEqualTo(1);
+        assertThat(PictureReadWorker.steps(7000, 0)).isEqualTo(1);
     }
 
     @Test
@@ -174,6 +174,7 @@ class ImageResizerTest {
         assertThat(PictureFormat.of(TestImages.png(4, 4, true))).contains(PictureFormat.PNG);
         assertThat(PictureFormat.of("GIF89a".getBytes(StandardCharsets.US_ASCII))).contains(PictureFormat.GIF);
         assertThat(PictureFormat.of("BM a bitmap".getBytes(StandardCharsets.US_ASCII))).isEmpty();
+        assertThat(resizer.resize(TestImages.encode(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "bmp"), PictureKind.PROFILE)).isEmpty();
     }
 
     @Test

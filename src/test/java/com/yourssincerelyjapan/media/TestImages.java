@@ -99,7 +99,7 @@ public final class TestImages {
         return image;
     }
 
-    private static byte[] encode(BufferedImage image, String format) {
+    static byte[] encode(BufferedImage image, String format) {
         try {
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             ImageIO.write(image, format, out);

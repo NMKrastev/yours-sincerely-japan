@@ -57,7 +57,7 @@ class WebpEncoderTest {
         for (int i = 0; i < 4; i++) {
             assertThat(new String(webp.get(i), 0, 4)).isEqualTo("RIFF");
             assertThat(new String(webp.get(i), 8, 4)).isEqualTo("WEBP");
-            final BufferedImage made = ImageResizer.decode(webp.get(i)).orElseThrow();
+            final BufferedImage made = new PictureReader().read(webp.get(i), 0).orElseThrow();
             final BufferedImage wanted = pictures.get(i);
             assertThat(made.getWidth()).isEqualTo(wanted.getWidth());
             assertThat(made.getHeight()).isEqualTo(wanted.getHeight());

@@ -13,22 +13,18 @@ import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Makes WebP files by running {@link WebpWorker} as a separate program. Java can't write WebP by itself, and the
  * library that can is not Java code. So the library is not on the site's class path: it lies in the app as two plain
- * files (pom.xml puts them in webp/), copied out for that program only. If it crashes or hangs, the site doesn't notice,
+ * files, copied out for that program only ({@link SideProgram}). If it crashes or hangs, the site doesn't notice,
  * and the picture is served as JPEG.
  */
 @Component
@@ -44,10 +40,9 @@ public class WebpEncoder {
     private static final float DETAILED_QUALITY = 0.72f;
     /** A photo counts as detailed when its file has more bytes than this for each of its dots. */
     private static final float DETAILED = 0.11f;
-    private static final List<String> LIBRARY = List.of("webp-imageio.jar", "kotlin-stdlib.jar");
 
+    private final SideProgram program = new SideProgram(WebpWorker.class, 128, "webp-imageio.jar", "kotlin-stdlib.jar");
     private final Duration timeout;
-    private Path program;
 
     @Autowired
     public WebpEncoder() {
@@ -65,79 +60,17 @@ public class WebpEncoder {
         try {
             final Path in = folder.resolve("in");
             final Path out = folder.resolve("out");
-            final Path errors = folder.resolve("errors");
             writeDots(images, in);
-
-            final ProcessBuilder builder = new ProcessBuilder(command(folder))
-                    .directory(folder.toFile())
-                    .redirectInput(in.toFile())
-                    .redirectOutput(out.toFile())
-                    .redirectError(errors.toFile());
-            // It needs none of the site's settings, and these include passwords.
-            builder.environment().clear();
-            waitFor(builder.start(), errors);
+            SideProgram.run(this.command(folder), folder, in, out, this.timeout);
             return readFiles(images, out);
         } finally {
             FileSystemUtils.deleteRecursively(folder);
         }
     }
 
-    /** Little memory and one processor core: the site needs them more. */
     List<String> command(Path folder) throws IOException {
-
-        final Path files = program();
-        return List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Xmx128m", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1",
-                "-XX:-CreateCoredumpOnCrash", "-Djava.awt.headless=true", "-Djava.io.tmpdir=" + folder,
-                "-cp", files + File.pathSeparator + files.resolve(LIBRARY.get(0)) + File.pathSeparator + files.resolve(LIBRARY.get(1)),
-                WebpWorker.class.getName(),
+        return this.program.command(folder,
                 String.valueOf(QUALITY), String.valueOf(DETAILED_QUALITY), String.valueOf(DETAILED));
-    }
-
-    /** The worker and its library, copied out of the app once (and again if the system cleaned them away). */
-    private Path program() throws IOException {
-
-        if (this.program == null || !Files.exists(this.program.resolve(LIBRARY.get(0)))) {
-            final Path folder = Files.createTempDirectory("webp-program");
-            folder.toFile().deleteOnExit();
-            final String worker = WebpWorker.class.getName().replace('.', '/') + ".class";
-            copy("/" + worker, folder.resolve(worker));
-            for (String name : LIBRARY) {
-                copy("/webp/" + name, folder.resolve(name));
-            }
-            this.program = folder;
-        }
-        return this.program;
-    }
-
-    private static void copy(String resource, Path target) throws IOException {
-
-        try (InputStream source = WebpEncoder.class.getResourceAsStream(resource)) {
-            if (source == null) {
-                throw new IOException(resource + " is missing from the app");
-            }
-            Files.createDirectories(target.getParent());
-            Files.copy(source, target);
-        }
-    }
-
-    private void waitFor(Process process, Path errors) throws IOException {
-
-        try {
-            if (!process.waitFor(this.timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                throw new IOException("The WebP program took longer than " + this.timeout.toSeconds() + " s and was stopped");
-            }
-            if (process.exitValue() != 0) {
-                final String said = new String(Files.readAllBytes(errors), StandardCharsets.UTF_8).strip();
-                throw new IOException("The WebP program stopped with code " + process.exitValue() + ": "
-                        + said.substring(0, Math.min(500, said.length())));
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("The site is stopping", e);
-        } finally {
-            process.destroyForcibly();
-        }
     }
 
     private static void writeDots(List<BufferedImage> images, Path file) throws IOException {

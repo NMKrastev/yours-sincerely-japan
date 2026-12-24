@@ -18,6 +18,7 @@
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<greenmail.version>2.1.17</greenmail.version>
+		<twelvemonkeys.version>3.15.3</twelvemonkeys.version>
 		<webp-imageio.version>0.11.0</webp-imageio.version>
 		<webp-imageio.kotlin.version>2.4.0</webp-imageio.kotlin.version>
 	</properties>
@@ -126,7 +127,7 @@
 		<dependency>
 			<groupId>com.twelvemonkeys.imageio</groupId>
 			<artifactId>imageio-webp</artifactId>
-			<version>3.15.3</version>
+			<version>${twelvemonkeys.version}</version>
 		</dependency>
 	</dependencies>
 
@@ -178,20 +179,21 @@
 					</annotationProcessorPaths>
 				</configuration>
 			</plugin>
-			<!-- Writes WebP photos. Not a dependency on purpose: it isn't Java code, so only a separate program may load
-			     it (WebpEncoder). Here its files are only copied into the app. -->
+			<!-- Libraries of the separate programs (SideProgram), copied into the app as plain files. The first two write
+			     WebP photos. They are not a dependency on purpose: they aren't Java code, so only a separate program may
+			     load them (WebpEncoder). The others read WebP uploads (PictureReader). -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-dependency-plugin</artifactId>
 				<executions>
 					<execution>
-						<id>webp-library</id>
+						<id>side-programs</id>
 						<phase>process-resources</phase>
 						<goals>
 							<goal>copy</goal>
 						</goals>
 						<configuration>
-							<outputDirectory>${project.build.outputDirectory}/webp</outputDirectory>
+							<outputDirectory>${project.build.outputDirectory}/side-programs</outputDirectory>
 							<artifactItems>
 								<artifactItem>
 									<groupId>com.github.usefulness</groupId>
@@ -204,6 +206,42 @@
 									<artifactId>kotlin-stdlib</artifactId>
 									<version>${webp-imageio.kotlin.version}</version>
 									<destFileName>kotlin-stdlib.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.imageio</groupId>
+									<artifactId>imageio-webp</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>imageio-webp.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.imageio</groupId>
+									<artifactId>imageio-core</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>imageio-core.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.imageio</groupId>
+									<artifactId>imageio-metadata</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>imageio-metadata.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.common</groupId>
+									<artifactId>common-lang</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>common-lang.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.common</groupId>
+									<artifactId>common-io</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>common-io.jar</destFileName>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.twelvemonkeys.common</groupId>
+									<artifactId>common-image</artifactId>
+									<version>${twelvemonkeys.version}</version>
+									<destFileName>common-image.jar</destFileName>
 								</artifactItem>
 							</artifactItems>
 						</configuration>
