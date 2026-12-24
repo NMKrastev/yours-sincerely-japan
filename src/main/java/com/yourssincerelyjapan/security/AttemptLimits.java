@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit;
  *     <li>new passwords on the account page: 5 for one member per day, because each one sends an email;</li>
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
+ *     <li>forms that Google checks for programs: 60 from one IP address per hour, before Google is asked. More than
+ *     all the limits above that count such forms by address together, so people hardly ever meet it first;</li>
  *     <li>emails that say "you already have an account": 3 to one address per day.</li>
  * </ul>
  */
@@ -50,6 +52,7 @@ public class AttemptLimits {
     private final AttemptLimiter passwordChangeByMember;
     private final AttemptLimiter signUpByIp;
     private final AttemptLimiter accountExistsByEmail;
+    private final AttemptLimiter personCheckByIp;
 
     public AttemptLimits(@Value("${yours.sincerely.japan.limits.sign-in-per-email:5}") int signInPerEmail,
                          @Value("${yours.sincerely.japan.limits.sign-in-per-ip:20}") int signInPerIp,
@@ -83,6 +86,7 @@ public class AttemptLimits {
         this.signUpByIp = new AttemptLimiter(signUpPerIp, Duration.ofHours(1));
         this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
         this.accountExistsByEmail = new AttemptLimiter(3, Duration.ofDays(1));
+        this.personCheckByIp = new AttemptLimiter(60, Duration.ofHours(1));
     }
 
     /** IP addresses and emails are kept no longer than the limits need them, as the privacy policy says. */
@@ -96,7 +100,7 @@ public class AttemptLimits {
                 this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
                 this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember,
-                this.passwordChangeByMember, this.accountExistsByEmail);
+                this.passwordChangeByMember, this.accountExistsByEmail, this.personCheckByIp);
     }
 
     /**
@@ -179,6 +183,11 @@ public class AttemptLimits {
     /** Records an "you already have an account" email and says whether it may be sent. */
     public boolean tryAccountExistsNotice(String email) {
         return tryOnce(this.accountExistsByEmail, email);
+    }
+
+    /** Counts a form that Google would check for programs, and says whether it may be asked. */
+    public boolean tryPersonCheck(String ip) {
+        return tryOnce(this.personCheckByIp, ip);
     }
 
     /** Counts a try at the member's own password, before it is checked, and says whether it may be. */

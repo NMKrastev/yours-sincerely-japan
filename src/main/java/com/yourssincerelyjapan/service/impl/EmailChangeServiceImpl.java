@@ -109,12 +109,29 @@ public class EmailChangeServiceImpl implements EmailChangeService {
     }
 
     @Override
+    public boolean isLinkValid(String token) {
+
+        return this.findByLink(token).filter(user -> !isExpired(user)).isPresent();
+    }
+
+    private Optional<User> findByLink(String token) {
+
+        return token == null || token.isBlank() || token.length() > 100
+                ? Optional.empty()
+                : this.userRepository.findByPendingEmailToken(SecretTokens.hash(token));
+    }
+
+    private static boolean isExpired(User user) {
+
+        return user.getPendingEmailRequestedOn() == null
+                || user.getPendingEmailRequestedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now());
+    }
+
+    @Override
     @Transactional
     public EmailChangeStatus confirmChange(String token) {
 
-        final Optional<User> found = token == null || token.isBlank() || token.length() > 100
-                ? Optional.empty()
-                : this.userRepository.findByPendingEmailToken(SecretTokens.hash(token));
+        final Optional<User> found = this.findByLink(token);
 
         if (found.isEmpty()) {
             return EmailChangeStatus.LINK_INVALID;
@@ -123,8 +140,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
         final User user = found.get();
         final String oldEmail = user.getEmail();
         final String newEmail = user.getPendingEmail();
-        final boolean expired = user.getPendingEmailRequestedOn() == null
-                || user.getPendingEmailRequestedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now());
+        final boolean expired = isExpired(user);
         final boolean taken = !expired && this.userRepository.findByEmailIgnoreCase(newEmail).isPresent();
 
         user.cancelPendingEmailChange();

@@ -134,7 +134,16 @@ public class UserRegistrationController {
         return modelAndView;
     }
 
+    /** The link from the email only shows a button: programs that check emails open the links in them too. */
     @GetMapping("/account-verification")
+    public ModelAndView askToConfirm(@RequestParam("token") String token) {
+
+        return this.confirmationService.isLinkValid(token)
+                ? new ModelAndView("confirm-email", "token", token)
+                : new ModelAndView("redirect:/users/login?isInvalidToken=true");
+    }
+
+    @PostMapping("/account-verification")
     public ModelAndView confirmRegistration(ModelAndView modelAndView,
                                             @RequestParam("token") String token) {
 

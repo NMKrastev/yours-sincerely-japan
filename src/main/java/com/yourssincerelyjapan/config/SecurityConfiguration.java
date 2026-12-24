@@ -148,7 +148,7 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/fullName").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/email").hasRole(UserRoleEnum.USER.name())
                                 // The link in the confirmation email: the token is the proof, so any device may open it.
-                                .requestMatchers(HttpMethod.GET, "/users/profile/email/confirm").permitAll()
+                                .requestMatchers("/users/profile/email/confirm").permitAll()
                                 .requestMatchers(HttpMethod.DELETE, "/users/profile/deleteProfilePicture").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/profilePicture").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.PATCH, "/users/profile/password").hasRole(UserRoleEnum.USER.name())

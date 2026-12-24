@@ -26,6 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -210,7 +213,7 @@ class EmailChangeFlowTest {
                 .emailFrom(this.owner.getEmail()).emailSubject("Hello").received(true).receivedOn(LocalDateTime.now()).build());
 
         // The link works without being signed in, e.g. on a phone.
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", sentToken()).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=confirmed"));
 
         User changed = reload();
@@ -229,14 +232,28 @@ class EmailChangeFlowTest {
                 .andExpect(forwardedUrl("/users/login-error"));
     }
 
+    /** Programs that check emails open the links in them. */
+    @Test
+    void openingTheLinkOnlyShowsAButton() throws Exception {
+        requestChange(this.newEmail, PASSWORD, "SENT");
+
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/users/profile/email/confirm\"")))
+                .andExpect(content().string(containsString("Confirm new email</button>")));
+
+        assertThat(reload().getEmail()).isEqualTo(this.owner.getEmail());
+        assertThat(reload().getPendingEmail()).isEqualTo(this.newEmail);
+    }
+
     @Test
     void aLinkWorksOnlyOnce() throws Exception {
         requestChange(this.newEmail, PASSWORD, "SENT");
         final String token = sentToken();
 
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=confirmed"));
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
     }
 
@@ -249,7 +266,11 @@ class EmailChangeFlowTest {
         waiting.setPendingEmailRequestedOn(LocalDateTime.now().minusHours(25));
         this.userRepository.save(waiting);
 
+        // Opening it says so at once, and changes nothing.
         this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        assertThat(reload().getPendingEmail()).isEqualTo(this.newEmail);
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
 
         User unchanged = reload();
@@ -265,16 +286,18 @@ class EmailChangeFlowTest {
 
         saveUser(this.newEmail);
 
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=email_taken"));
         assertThat(reload().getEmail()).isEqualTo(this.owner.getEmail());
     }
 
     @Test
     void unknownOrMissingTokensAreRefused() throws Exception {
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", "no-such-token"))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", "no-such-token").with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         this.mockMvc.perform(get("/users/profile/email/confirm"))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        this.mockMvc.perform(post("/users/profile/email/confirm").with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
     }
 
@@ -286,7 +309,7 @@ class EmailChangeFlowTest {
         final String secondEmail = "second-" + UUID.randomUUID() + "@test.bg";
         requestChange(secondEmail, PASSWORD, "SENT");
 
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", first))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", first).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         assertThat(reload().getPendingEmail()).isEqualTo(secondEmail);
     }
@@ -336,7 +359,7 @@ class EmailChangeFlowTest {
         final String stored = reload().getPendingEmailToken();
         assertThat(stored).isNotBlank().isNotEqualTo(token).hasSize(64);
         // The stored value itself doesn't open the link.
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", stored))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", stored).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
     }
 
@@ -388,7 +411,7 @@ class EmailChangeFlowTest {
         final String first = sentToken();
         assertThat(this.adminService.saveEditedUser(adminEdit(this.owner.getEmail(), false), userRole)).isTrue();
         assertThat(reload().getPendingEmail()).isNull();
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", first))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", first).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
 
         // Back on, then a new request, then the admin corrects the email.
@@ -398,7 +421,7 @@ class EmailChangeFlowTest {
         requestChange(this.newEmail, PASSWORD, "SENT");
         final String second = sentToken();
         assertThat(this.adminService.saveEditedUser(adminEdit(corrected, true), userRole)).isTrue();
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", second))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", second).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         assertThat(reload().getEmail()).isEqualTo(corrected);
     }
@@ -412,7 +435,7 @@ class EmailChangeFlowTest {
         String link = forgotPasswordLink();
         requestChange(this.newEmail, PASSWORD, "SENT");
         assertThat(this.passwordResetService.isLinkValid(link)).isTrue();
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", sentToken()));
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", sentToken()).with(csrf()));
         assertThat(reload().getEmail()).isEqualTo(this.newEmail);
         assertForgotPasswordLinkIsGone(link);
 
@@ -470,7 +493,7 @@ class EmailChangeFlowTest {
     }
 
     private void assertLinkNoLongerWorks(String token) throws Exception {
-        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+        this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         assertThat(reload().getEmail()).isEqualTo(this.owner.getEmail());
         verify(this.emailService, never()).sendEmailChangedNotice(anyString(), anyString(), anyString());

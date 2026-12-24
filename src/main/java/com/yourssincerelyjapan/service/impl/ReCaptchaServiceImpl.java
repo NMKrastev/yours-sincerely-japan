@@ -2,6 +2,9 @@ package com.yourssincerelyjapan.service.impl;
 
 import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.config.SiteConfiguration;
+import com.yourssincerelyjapan.security.AttemptLimits;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import com.yourssincerelyjapan.model.dto.ReCaptchaResponseDTO;
 import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.slf4j.Logger;
@@ -28,12 +31,14 @@ public class ReCaptchaServiceImpl implements ReCaptchaService {
     private final RestClient restClient;
     private final ReCaptchaConfig reCaptchaConfig;
     private final SiteConfiguration siteConfiguration;
+    private final AttemptLimits attemptLimits;
 
     public ReCaptchaServiceImpl(RestClient restClient, ReCaptchaConfig reCaptchaConfig,
-                                SiteConfiguration siteConfiguration) {
+                                SiteConfiguration siteConfiguration, AttemptLimits attemptLimits) {
         this.restClient = restClient;
         this.reCaptchaConfig = reCaptchaConfig;
         this.siteConfiguration = siteConfiguration;
+        this.attemptLimits = attemptLimits;
     }
 
     @Override
@@ -44,9 +49,23 @@ public class ReCaptchaServiceImpl implements ReCaptchaService {
             return false;
         }
 
+        // Before asking Google, which may take a while: a program that sends the forms again and again must not keep
+        // the site busy with waiting.
+        if (!this.attemptLimits.tryPersonCheck(visitorAddress())) {
+            LOGGER.warn("reCAPTCHA not asked: too many forms from one address");
+            return false;
+        }
+
         return this.verify(token)
                 .map(response -> this.accepts(response, expectedAction))
                 .orElse(false);
+    }
+
+    /** Null outside a request, which counts nowhere. */
+    private static String visitorAddress() {
+
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request
+                ? request.getRequest().getRemoteAddr() : null;
     }
 
     /**

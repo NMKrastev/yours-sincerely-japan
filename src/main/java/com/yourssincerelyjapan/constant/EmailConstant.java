@@ -12,7 +12,7 @@ public enum EmailConstant {
     public static final String MESSAGE_FROM = "Message from: %s";
 
     public static final String SUBJECT_CONFIRM_EMAIL = "Confirm your email address";
-    public static final String PREHEADER_CONFIRM_EMAIL = "One click to activate your account.";
+    public static final String PREHEADER_CONFIRM_EMAIL = "Your account is ready once you confirm it.";
     public static final String TEXT_WELCOME = "Thanks for joining %s.";
     public static final String TEXT_CONFIRM_EMAIL = "Please confirm your email address to activate your account. "
             + "Once it's confirmed, you can sign in, write articles and join the conversation.";
@@ -23,7 +23,7 @@ public enum EmailConstant {
     public static final String SUBJECT_CONFIRM_NEW_EMAIL = "Confirm your new email address";
     public static final String PREHEADER_CONFIRM_NEW_EMAIL = "Your email changes once you confirm it.";
     public static final String TEXT_CONFIRM_NEW_EMAIL = "You asked to change the email address of your %s account to this one.";
-    public static final String TEXT_CONFIRM_NEW_EMAIL_HOW = "Click the button below within 24 hours to make the change. "
+    public static final String TEXT_CONFIRM_NEW_EMAIL_HOW = "Click the button below within 24 hours, and confirm on the page that opens. "
             + "Until then, keep signing in with your current address.";
     public static final String BUTTON_CONFIRM_NEW_EMAIL = "Confirm new email";
     public static final String FOOTER_EMAIL_CHANGE = "You received this email because someone asked to use this address "

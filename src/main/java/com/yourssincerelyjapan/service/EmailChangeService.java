@@ -11,5 +11,8 @@ public interface EmailChangeService {
 
     EmailChangeStatus requestChange(UserDetails principal, String newEmail, String currentPassword);
 
+    /** Whether the link still works. Changes nothing. */
+    boolean isLinkValid(String token);
+
     EmailChangeStatus confirmChange(String token);
 }
