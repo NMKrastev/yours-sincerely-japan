@@ -422,11 +422,26 @@ class SecurityGapsTest {
         assertThat(this.userRepository.findById(this.stranger.getId()).orElseThrow().isEnabled()).isFalse();
     }
 
+    /** Programs that check emails open the links in them. */
+    @Test
+    void openingTheSignUpLinkOnlyShowsAButton() throws Exception {
+        this.owner.setEnabled(false);
+        final UserAccountConfirmation confirmation =
+                this.confirmationRepository.save(new UserAccountConfirmation(this.userRepository.save(this.owner)));
+
+        this.mockMvc.perform(get("/users/account-verification").param("token", confirmation.getToken()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/users/account-verification\"")))
+                .andExpect(content().string(containsString("Confirm email</button>")));
+
+        assertThat(this.userRepository.findById(this.owner.getId()).orElseThrow().isEnabled()).isFalse();
+    }
+
     private ResultActions openSignUpLink(User member, LocalDateTime sentOn) throws Exception {
         final UserAccountConfirmation confirmation = new UserAccountConfirmation(this.userRepository.save(member));
         confirmation.setCreatedOn(sentOn);
         this.confirmationRepository.save(confirmation);
-        return this.mockMvc.perform(get("/users/account-verification").param("token", confirmation.getToken()));
+        return this.mockMvc.perform(post("/users/account-verification").param("token", confirmation.getToken()).with(csrf()));
     }
 
     // --- Odd requests that used to be error pages ---

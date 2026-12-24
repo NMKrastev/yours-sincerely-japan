@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head.html :: head(title='Confirm your email', noindex=true)}"></head>
+
+<body>
+
+<div class="site">
+
+    <header th:replace="~{fragments/header.html :: header}"></header>
+
+    <main class="page" id="main" tabindex="-1">
+
+            <div class="sheet sheet-narrow letter-form">
+
+            <h1 class="mb-4">One last step</h1>
+
+            <!--/* A button, not only the link: programs that check emails open the links in them, and must not confirm anything. */-->
+            <form method="POST" data-send-once
+                  th:action="${change} ? @{/users/profile/email/confirm} : @{/users/account-verification}">
+
+                <input type="hidden" name="token" th:value="${token}"/>
+
+                <p th:if="${change}">Press the button to use this email address for your account from now on.</p>
+                <p th:unless="${change}">Press the button to confirm your email address and finish making your account.</p>
+
+                <p>If you didn't ask for this, just close this page.</p>
+
+                <div class="button-holder">
+                    <button type="submit" class="btn btn-lg btn-primary mt-3"
+                            th:text="${change} ? 'Confirm new email' : 'Confirm email'">Confirm email</button>
+                </div>
+            </form>
+
+            </div>
+        </main>
+
+    <footer th:replace="~{fragments/footer.html :: footer}"></footer>
+
+</div>
+
+<script th:src="@{/js/sendOnce.js}"></script>
+
+</body>
+</html>

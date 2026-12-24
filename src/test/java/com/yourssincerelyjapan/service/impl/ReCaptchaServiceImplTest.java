@@ -3,19 +3,25 @@ package com.yourssincerelyjapan.service.impl;
 import com.yourssincerelyjapan.config.ReCaptchaConfig;
 import com.yourssincerelyjapan.config.SiteConfiguration;
 import com.yourssincerelyjapan.model.dto.ReCaptchaResponseDTO;
+import com.yourssincerelyjapan.security.AttemptLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
 import static com.yourssincerelyjapan.service.ReCaptchaService.REGISTER_ACTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class ReCaptchaServiceImplTest {
 
+    private final AttemptLimits limits = mock(AttemptLimits.class);
     private ReCaptchaServiceImpl service;
 
     @BeforeEach
@@ -24,7 +30,7 @@ class ReCaptchaServiceImplTest {
         reCaptchaConfig.setMinScore(0.5);
         SiteConfiguration siteConfiguration = new SiteConfiguration();
         siteConfiguration.setBaseUrl("https://yourssincerelyjapan.com");
-        service = new ReCaptchaServiceImpl(RestClient.create(), reCaptchaConfig, siteConfiguration);
+        service = new ReCaptchaServiceImpl(RestClient.create(), reCaptchaConfig, siteConfiguration, this.limits);
     }
 
     private static ReCaptchaResponseDTO response(boolean success, Double score, String action, String hostname) {
@@ -39,11 +45,27 @@ class ReCaptchaServiceImplTest {
     @Test
     void aFormWithoutAnAnswerIsNotFromAPerson() {
         final RestClient google = mock(RestClient.class);
-        final ReCaptchaServiceImpl asked = new ReCaptchaServiceImpl(google, new ReCaptchaConfig(), new SiteConfiguration());
+        final ReCaptchaServiceImpl asked = new ReCaptchaServiceImpl(google, new ReCaptchaConfig(), new SiteConfiguration(), this.limits);
 
         for (String answer : new String[]{null, "", "  "}) {
             assertThat(asked.isHuman(answer, REGISTER_ACTION)).isFalse();
         }
+        verifyNoInteractions(google);
+    }
+
+    @Test
+    void googleIsntAskedAboutTooManyFormsFromOneAddress() {
+        final RestClient google = mock(RestClient.class);
+        final MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.9");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            assertThat(new ReCaptchaServiceImpl(google, new ReCaptchaConfig(), new SiteConfiguration(), this.limits)
+                    .isHuman("an answer", REGISTER_ACTION)).isFalse();
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+        verify(this.limits).tryPersonCheck("203.0.113.9");
         verifyNoInteractions(google);
     }
 

@@ -131,9 +131,16 @@ public class UserProfileController {
 
     /**
      * Step 2: the link from the email. Works without being signed in, so it can be opened on any device.
-     * Every session of the account ends, because they are tied to the old address.
+     * It only shows a button: programs that check emails open the links in them too.
      */
     @GetMapping("/profile/email/confirm")
+    public ModelAndView askToConfirmEmailChange(@RequestParam(name = "token", required = false) String token) {
+
+        return new ModelAndView("confirm-email", "token", token).addObject("change", true);
+    }
+
+    /** Step 3: the button. Every session of the account ends, because they are tied to the old address. */
+    @PostMapping("/profile/email/confirm")
     public ModelAndView confirmEmailChange(ModelAndView modelAndView,
                                            @RequestParam(name = "token", required = false) String token,
                                            HttpServletRequest request) throws ServletException {

@@ -237,7 +237,7 @@ class UserRegistrationControllerTest {
 
     @Test
     void aMadeUpConfirmationLinkIsRefused() throws Exception {
-        this.mockMvc.perform(get("/users/account-verification").param("token", UUID.randomUUID().toString()))
+        this.mockMvc.perform(post("/users/account-verification").param("token", UUID.randomUUID().toString()).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?isInvalidToken=true"));
     }
 }

@@ -12,7 +12,7 @@ public enum EmailConstant {
     public static final String MESSAGE_FROM = "Message from: %s";
 
     public static final String SUBJECT_CONFIRM_EMAIL = "Confirm your email address";
-    public static final String PREHEADER_CONFIRM_EMAIL = "One click to activate your account.";
+    public static final String PREHEADER_CONFIRM_EMAIL = "Your account is ready once you confirm it.";
     public static final String TEXT_WELCOME = "Thanks for joining %s.";
     public static final String TEXT_CONFIRM_EMAIL = "Please confirm your email address to activate your account. "
             + "Once it's confirmed, you can sign in, write articles and join the conversation.";
