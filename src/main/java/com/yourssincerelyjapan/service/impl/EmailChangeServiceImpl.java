@@ -138,6 +138,7 @@ public class EmailChangeServiceImpl implements EmailChangeService {
 
         this.userSignOut.everywhere(oldEmail);
         // Copies of emails to and from the old address: deleting the account later couldn't find them any more.
+        this.emailRepository.moveWaitingMessages(oldEmail, newEmail);
         this.emailRepository.deleteAllFor(oldEmail);
         this.emailService.sendEmailChangedNotice(user.getFullName(), oldEmail, newEmail);
 

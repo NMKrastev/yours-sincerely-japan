@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -59,7 +60,7 @@ public class EmailServiceImpl implements EmailService {
      */
     @Override
     @Async
-    public void sendContactMessage(Email message, String name) {
+    public void sendContactMessage(Email message, String name, boolean again) {
 
         try {
 
@@ -67,16 +68,34 @@ public class EmailServiceImpl implements EmailService {
             final MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, EMAIL_ENCODING);
 
             helper.setFrom(this.fromAddress());
-            helper.setTo(message.getEmailTo());
+            // Not the address saved with it: that may have been wrong, and be the reason why it waits.
+            helper.setTo(this.mailSenderConfiguration.getContactInbox());
             helper.setReplyTo(new InternetAddress(message.getEmailFrom(), name, EMAIL_ENCODING));
             helper.setSubject(message.getEmailSubject());
             helper.setText(message.getEmailContent());
 
-            this.javaMailSender.send(mimeMessage);
+            this.sendOnce(mimeMessage);
             this.emailRepository.markPassedOn(message.getId());
 
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
-            LOGGER.error("Could not send contact message {}. It is saved and will be tried again", message.getId(), e);
+            if (again) {
+                LOGGER.warn("Contact message {} still can't be sent: {}", message.getId(), e.getMessage());
+            } else {
+                LOGGER.error("Could not send contact message {}. It is saved and will be tried again", message.getId(), e);
+            }
+        }
+    }
+
+    /** An error only while saying goodbye to the mail server isn't one: the message is on its way. */
+    private void sendOnce(MimeMessage mimeMessage) {
+
+        try {
+            this.javaMailSender.send(mimeMessage);
+        } catch (MailSendException e) {
+            if (!e.getFailedMessages().isEmpty()) {
+                throw e;
+            }
+            LOGGER.warn("The mail server took a message but then: {}", e.getMessage());
         }
     }
 

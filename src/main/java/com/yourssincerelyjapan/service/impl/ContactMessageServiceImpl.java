@@ -56,7 +56,7 @@ public class ContactMessageServiceImpl implements ContactMessageService {
                 .received(true)
                 .waiting(true)
                 .build());
-        this.passOn(message, contactDTO.getFullName());
+        this.passOn(message, contactDTO.getFullName(), false);
     }
 
     @Scheduled(initialDelay = 15, fixedDelay = 30, timeUnit = TimeUnit.MINUTES)
@@ -66,13 +66,26 @@ public class ContactMessageServiceImpl implements ContactMessageService {
         this.emailRepository
                 .findTop20ByWaitingTrueAndReceivedOnBetweenOrderByIdDesc(now.minus(KEEP_TRYING), now.minus(FIRST_TRY))
                 .forEach(message -> this.passOn(message,
-                        message.getEmailSubject().substring(String.format(MESSAGE_FROM, "").length())));
+                        message.getEmailSubject().substring(String.format(MESSAGE_FROM, "").length()), true));
     }
 
-    private void passOn(Email message, String name) {
+    /** One line a day for the morning check (deploy/check.sh), until a day after the last try. */
+    @Scheduled(cron = "0 0 5 * * *")
+    public void reportWaiting() {
+
+        final LocalDateTime now = LocalDateTime.now();
+        final long waiting = this.emailRepository.countByWaitingTrueAndReceivedOnBetween(
+                now.minus(KEEP_TRYING).minusDays(1), now.minusDays(1));
+        if (waiting > 0) {
+            LOGGER.error("{} contact message(s) couldn't be emailed for more than a day. They are tried again for {} days "
+                    + "and stay in the table emails (waiting = 1)", waiting, KEEP_TRYING.toDays());
+        }
+    }
+
+    private void passOn(Email message, String name, boolean again) {
 
         try {
-            this.emailService.sendContactMessage(message, name);
+            this.emailService.sendContactMessage(message, name, again);
         } catch (TaskRejectedException e) {
             // The site is stopping: it goes out after the start.
             LOGGER.warn("Contact message {} has to wait", message.getId());

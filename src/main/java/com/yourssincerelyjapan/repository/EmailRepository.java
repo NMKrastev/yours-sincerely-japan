@@ -28,9 +28,20 @@ public interface EmailRepository extends JpaRepository<Email, Long> {
     @Query("UPDATE Email e SET e.waiting = false WHERE e.id = :id")
     void markPassedOn(@Param("id") Long id);
 
-    /** Removes the saved copies of emails sent to or received from this address (on account deletion). */
+    /** Contact messages that have been waiting since before {@code to}. */
+    long countByWaitingTrueAndReceivedOnBetween(LocalDateTime from, LocalDateTime to);
+
+    /** Somebody changed their address: their messages that still wait must arrive, and the answer must reach them. */
     @Modifying
-    @Query("DELETE FROM Email e WHERE LOWER(e.emailTo) = LOWER(:address) OR LOWER(e.emailFrom) = LOWER(:address)")
+    @Query("UPDATE Email e SET e.emailFrom = :newAddress WHERE e.waiting = true AND LOWER(e.emailFrom) = LOWER(:oldAddress)")
+    void moveWaitingMessages(@Param("oldAddress") String oldAddress, @Param("newAddress") String newAddress);
+
+    /**
+     * Removes the saved copies of emails sent to or received from this address. On account deletion also a message
+     * that still waits: they asked for everything to go.
+     */
+    @Modifying
+    @Query("DELETE FROM Email e WHERE (e.sent = true AND LOWER(e.emailTo) = LOWER(:address)) OR LOWER(e.emailFrom) = LOWER(:address)")
     int deleteAllFor(@Param("address") String address);
 
     /** Removes the saved copies of emails the site sent to this address, but not messages received from it. */

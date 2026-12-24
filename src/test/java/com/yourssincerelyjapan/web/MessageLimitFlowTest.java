@@ -30,6 +30,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.times;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -82,7 +83,7 @@ class MessageLimitFlowTest {
                 .andExpect(content().string(containsString("Hello from Nara")));
         contact("203.0.113.8").andExpect(redirectedUrl("/contacts?emailSent=true"));
 
-        verify(this.emailService, times(6)).sendContactMessage(any(), any());
+        verify(this.emailService, times(6)).sendContactMessage(any(), any(), anyBoolean());
     }
 
     @Test
@@ -153,7 +154,7 @@ class MessageLimitFlowTest {
             assertThat(java.util.Collections.list(session.getAttributeNames())).noneMatch(name -> name.contains("Flash")
                     || name.contains("contact"));
         }
-        verify(this.emailService, times(0)).sendContactMessage(any(), any());
+        verify(this.emailService, times(0)).sendContactMessage(any(), any(), anyBoolean());
     }
 
     /** Many huge answers at once, left unread, could fill the memory. */
@@ -212,7 +213,7 @@ class MessageLimitFlowTest {
                             }))
                     .andExpect(status().isOk());
         }
-        verify(this.emailService, times(0)).sendContactMessage(any(), any());
+        verify(this.emailService, times(0)).sendContactMessage(any(), any(), anyBoolean());
     }
 
     /** Refused ones come back with their words, and don't use up the messages of a real person. */
@@ -223,11 +224,11 @@ class MessageLimitFlowTest {
                     .andExpect(content().string(containsString("your message was not sent")))
                     .andExpect(content().string(containsString("Hello from Nara")));
         }
-        verify(this.emailService, never()).sendContactMessage(any(), any());
+        verify(this.emailService, never()).sendContactMessage(any(), any(), anyBoolean());
         verify(this.reCaptchaService, times(6)).isHuman(anyString(), anyString());
 
         contact("203.0.113.9").andExpect(redirectedUrl("/contacts?emailSent=true"));
-        verify(this.emailService).sendContactMessage(any(), any());
+        verify(this.emailService).sendContactMessage(any(), any(), anyBoolean());
     }
 
     /** The button must ask Google for the action the server expects, and the script with the callback must be there. */

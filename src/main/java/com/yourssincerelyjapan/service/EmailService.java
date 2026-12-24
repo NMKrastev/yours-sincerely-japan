@@ -4,8 +4,12 @@ import com.yourssincerelyjapan.model.entity.Email;
 
 public interface EmailService {
 
-    /** Emails a saved contact message to the site's inbox, in the background. */
-    void sendContactMessage(Email message, String name);
+    /**
+     * Emails a saved contact message to the site's inbox, in the background.
+     *
+     * @param again whether it was tried before, so the log already has the error
+     */
+    void sendContactMessage(Email message, String name, boolean again);
 
     void sendHtmlVerificationEmail(String name, String to, String token);
 
