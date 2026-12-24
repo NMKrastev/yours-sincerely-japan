@@ -71,7 +71,7 @@ class UserServiceImplTest {
     void setup() {
         MockitoAnnotations.openMocks(this);
         when(pictureService.prepareAndSave(any(), any())).thenAnswer(call ->
-                call.<Function<PreparedPicture, ?>>getArgument(1).apply(new PreparedPicture(call.getArgument(0), Map.of())));
+                call.<Function<PreparedPicture, ?>>getArgument(1).apply(new PreparedPicture(call.getArgument(0), List.of())));
 
         userService =
                 new UserServiceImpl(userRepository,

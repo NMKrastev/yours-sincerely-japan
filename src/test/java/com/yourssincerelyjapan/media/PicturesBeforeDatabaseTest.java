@@ -18,6 +18,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -52,7 +55,7 @@ class PicturesBeforeDatabaseTest {
     private final AtomicBoolean insideTransaction = new AtomicBoolean();
 
     @Test
-    void onlyAFewUploadsAreInMemoryUntilTheyAreSaved() throws Exception {
+    void onlyAFewUploadsAreOpenedUntilTheyAreSaved() throws Exception {
         final ImageResizer quick = mock(ImageResizer.class);
         when(quick.resize(any(), any(PictureKind.class))).thenReturn(Map.of(ImageSize.SMALL, new EncodedImage(new byte[0], "image/jpeg", "jpg")));
         final PictureFiles files = new PictureFiles(mock(MediaStorage.class), quick, mock(WebpEncoder.class));
@@ -79,6 +82,24 @@ class PicturesBeforeDatabaseTest {
             }
         }
         assertThat(saved).hasValue(PictureFiles.AT_ONCE + 3);
+    }
+
+    /** More failures than there is room for: each gives its place back, and its temporary files go. */
+    @Test
+    void anUploadThatFailsLeavesNothingBehind() {
+        final ImageResizer quick = mock(ImageResizer.class);
+        when(quick.resize(any(), any(PictureKind.class))).thenReturn(Map.of(ImageSize.SMALL, new EncodedImage(new byte[]{1}, "image/jpeg", "jpg")));
+        final PictureFiles files = new PictureFiles(mock(MediaStorage.class), quick, mock(WebpEncoder.class));
+        final List<Path> versions = new ArrayList<>();
+
+        for (int i = 0; i <= PictureFiles.AT_ONCE; i++) {
+            assertThatThrownBy(() -> files.prepareAndSave(PictureKind.ARTICLE, List.of(PHOTO, PHOTO), pictures -> {
+                pictures.forEach(picture -> versions.addAll(picture.versions()));
+                throw new IllegalStateException("not saved");
+            })).isInstanceOf(IllegalStateException.class);
+        }
+
+        assertThat(versions).hasSize(2 * (PictureFiles.AT_ONCE + 1)).noneMatch(version -> Files.exists(version.getParent().getParent()));
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

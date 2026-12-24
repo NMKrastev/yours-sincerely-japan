@@ -14,7 +14,6 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,7 +49,7 @@ class ArticlePictureServiceImplTest {
             return picture;
         });
 
-        final List<PreparedPicture> prepared = List.of(new PreparedPicture(mockImage, Map.of()));
+        final List<PreparedPicture> prepared = List.of(new PreparedPicture(mockImage, List.of()));
         List<ArticlePicture> result = articlePictureService.saveArticlePictures(prepared);
 
         assertEquals(1, result.size());
