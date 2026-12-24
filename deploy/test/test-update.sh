@@ -2,7 +2,10 @@
 # A deploy leaves the database and Caddy running, refuses server files with mistakes, and goes back completely.
 # shellcheck source=common.sh
 . "$(dirname "$0")/common.sh"
+# As a server from before 25 December 2026: everything on one network. The first deploy brings the others.
+sed -i '/^    networks: /d' docker-compose.yml
 start_server
+app_reaches_db() { docker compose exec -T app nc -z -w 5 db 3306 < /dev/null || wrong "the app doesn't reach the database"; }
 db=$(container db); caddy=$(container caddy)
 
 # As the deploy does it: the files go to .new, and update.sh runs from there.
@@ -15,7 +18,7 @@ deploy
 sed -i 's/mem_limit: 1g/mem_limit: 900m/; s/mem_limit: 512m/mem_limit: 500m/' .new/docker-compose.yml
 sed -i 's/lb_try_duration 45s/lb_try_duration 29s/' .new/Caddyfile
 bash .new/update.sh good2 | tee "$HOME/said"
-runs good2; untouched
+runs good2; untouched; app_reaches_db
 grep -q "changed settings that wait" "$HOME/said" || wrong "the deploy doesn't say that settings wait"
 grep -q 900m docker-compose.yml || wrong "the new docker-compose.yml isn't in place"
 docker compose exec -T caddy grep -q 29s /etc/caddy/Caddyfile || wrong "Caddy doesn't see the new Caddyfile"
@@ -104,7 +107,7 @@ cp docker-compose.yml good.yml
 sed -i -e '/^    command:/d' -e 's/^    image: mysql:8.4$/&\n    command: ["--no-such-setting"]/' docker-compose.yml
 if output=$(MAX_WAIT_SECONDS=40 ./update-services.sh settings 2>&1); then wrong "settings that don't work were accepted"; fi
 [[ "$output" == *"runs with the ones before"* ]] || wrong "it says: $output"
-runs good1
+runs good1; app_reaches_db
 mv good.yml docker-compose.yml
 ok "settings that don't work are taken back"
 db=$(container db); caddy=$(container caddy)
@@ -112,7 +115,7 @@ db=$(container db); caddy=$(container caddy)
 ./update-services.sh settings
 [ "$(container db)" != "$db" ] || wrong "the changed database settings were not applied"
 [ "$(docker inspect -f '{{.HostConfig.Memory}}' "$(container db)")" = $((900 * 1024 * 1024)) ] || wrong "the database has the old ceiling"
-runs good1
+runs good1; app_reaches_db
 db=$(container db); caddy=$(container caddy)
 ./update-services.sh
 untouched
@@ -125,7 +128,6 @@ on_network() { docker run --rm --network "yours-sincerely-japan_$1" alpine:3 nc 
 on_network sites caddy 80 || wrong "another site and Caddy can't reach each other"
 if on_network sites db 3306 || on_network sites app 8080; then wrong "another site reaches the database or the app"; fi
 if on_network default db 3306; then wrong "the database is reached without the app"; fi
-docker compose exec -T app nc -z -w 5 db 3306 < /dev/null || wrong "the app doesn't reach the database"
 ok "another site on this server reaches neither the app nor the database"
 
 docker compose down --timeout 5 2> /dev/null
