@@ -349,7 +349,7 @@ The last two lines bring back the pictures deleted since, and let the prepared s
 
 #### From the off-server copy
 
-`./offsite.sh restore` puts the newest copy in `~/restore` without touching the live site. Add an id from `list` for an older one.
+`./offsite.sh restore` puts the newest copy in `~/restore` without touching the live site. Add an id from `list` for an older one: if the morning check reported the picture backup, the newest copies may lack pictures, so take one from before that.
 
 **On a new server**, first do the setup steps at the top of this page, with the values of `.env` from your password manager. Then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
 

@@ -147,7 +147,8 @@ save_database() {
   mv "$file.part" "$file"
   echo "Database saved in $file"
   ls -t "$BACKUPS"/before-update-*.sql.gz | tail -n +$((KEEP_BEFORE_UPDATE + 1)) \
-    | xargs -r -I{} find {} -mtime +$((KEEP_BEFORE_UPDATE_DAYS - 1)) -delete
+    | xargs -r -I{} find {} -mtime +$((KEEP_BEFORE_UPDATE_DAYS - 1)) -delete \
+    || echo "Old copies from before an update couldn't be deleted" >&2
 }
 
 # What runs now, whatever .env says.

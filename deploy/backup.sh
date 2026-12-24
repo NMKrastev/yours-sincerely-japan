@@ -35,7 +35,7 @@ find ~/backups -maxdepth 1 -type f \( -name 'before-update-*' -o -name failed-up
 # by mistake. If the disk itself breaks, only the off-server copy below helps. That one is made even if this fails:
 # it takes the pictures from the volume itself, and without it the database would have no copy elsewhere either.
 pictures_failed=0
-pictures=$(docker compose exec -T app sh -s "$day" <<'SCRIPT'
+pictures=$(timeout -k 60 1800 docker compose exec -T app sh -s "$day" <<'SCRIPT'
 set -eu
 cd /data/media
 save() {
