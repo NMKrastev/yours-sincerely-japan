@@ -355,7 +355,7 @@ The last two lines bring back the pictures deleted since, and let the prepared s
 
 **On a new server**, first do the setup steps at the top of this page, with the values of `.env` from your password manager. Then run `./offsite.sh setup` with the same keys and backup password. It finds the existing copies and doesn't add one, so the newest is still from the old server. Restore before 03:00, or pick the copy by its id: the nightly backup adds one of the new server.
 
-To put the restored copy live:
+To put the restored copy live (if the app is stopped for more than ten minutes, you get the "Your site doesn't answer" email; that is fine):
 
 ```bash
 (

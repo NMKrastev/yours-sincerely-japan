@@ -25,7 +25,8 @@ MIN_CERTIFICATE_DAYS=14
 # Two are posted a day, so this is four days to write more.
 MIN_STORIES=8
 # While the site doesn't answer: how many times in a row, since when, and whether the email went out.
-SITE_DOWN="$BACKUPS/site-down"
+# In memory: a full disk is one of the reasons for the site to be down.
+SITE_DOWN=/dev/shm/ysj-site-down
 
 problems=()
 fine=()
@@ -94,7 +95,7 @@ site_answers() {
 check_site() {
   local failures=0 since told=no
   since=$(date -u '+%F %H:%M UTC')
-  if [ -f "$SITE_DOWN" ]; then IFS='|' read -r failures since told < "$SITE_DOWN"; fi
+  if [ -s "$SITE_DOWN" ]; then IFS='|' read -r failures since told < "$SITE_DOWN"; fi
   if site_answers; then
     if [ "$told" = yes ]; then
       echo "$(date -Is) the site answers again"
@@ -107,7 +108,7 @@ check_site() {
   echo "$(date -Is) the site doesn't answer properly ($failures time(s) in a row)"
   if [ "$failures" -ge 2 ] && [ "$told" = no ]; then
     if printf '%s\n' "The site hasn't answered properly since $since." "" \
-        "What runs on the server now:" "$(docker compose ps -a --format '{{.Service}}: {{.Status}}' 2>&1)" "" \
+        "What runs on the server now:" "$(timeout 30 docker compose ps -a --format '{{.Service}}: {{.Status}}' 2>&1)" "" \
         "The log of the app: docker compose logs --tail 100 app" \
         "You get one more email when the site is back." | send "Your site doesn't answer"; then told=yes; fi
   fi
@@ -252,14 +253,14 @@ check_stories() {
 # Errors in the app's log over the last 24 hours. Docker keeps the log of the app that runs now, and an update keeps
 # the errors of the one before.
 check_errors() {
-  local log count newest
-  if [ -z "$(docker compose ps -q app 2>/dev/null)" ]; then problems+=("App log: couldn't be read (is the app running?)"); fi
+  local log count newest unread=""
+  if [ -z "$(docker compose ps -q app 2>/dev/null)" ]; then unread=yes; problems+=("App log: couldn't be read (is the app running?)"); fi
 
   log=$(old_app_lines ERROR
     docker compose logs --no-color --since 24h app 2>/dev/null | grep -E '^[^|]*\|\s*\S+\s+ERROR ')
   count=$(printf '%s' "$log" | grep -c .)
   if [ "$count" -eq 0 ]; then
-    fine+=("App log: no errors in the last 24 hours")
+    [ -n "$unread" ] || fine+=("App log: no errors in the last 24 hours")
   else
     # The newest one, without the date and the program part, so it fits on a line.
     newest=$(printf '%s\n' "$log" | tail -1 | sed -E 's/^.* ERROR [0-9]+ --- \[[^]]*\] *[^ ]+ *: //' | cut -c1-200)
@@ -289,7 +290,7 @@ send() {
   # The part after the last slash is the name this server introduces itself with.
   if [ "$port" = 465 ]; then url="smtps://$host:$port"; else url="smtp://$host:$port"; fi
 
-  text=$(mktemp) || return 1
+  text=$(mktemp -p /dev/shm) || return 1
   { printf 'From: "Yours sincerely, Japan server" <%s>\r\nTo: <%s>\r\nSubject: %s\r\nDate: %s\r\n' "$from" "$to" "$1" "$(date -R)"
     printf 'MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'
     sed 's/$/\r/'; } > "$text"

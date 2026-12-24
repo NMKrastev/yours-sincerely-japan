@@ -160,7 +160,7 @@ keep_app_errors() {
    {
      if [ "$killed" = true ]; then echo "$(date -u +%FT%TZ) RESTART a program in the app before the last update ran out of memory"; fi
      if [ "$count" -gt 0 ]; then echo "$started RESTART the app restarted by itself before the last update, last at ${started%%.*} UTC"; fi
-     docker compose logs --no-color --timestamps --since 24h app < /dev/null | grep -E '^[^|]*\|\s*\S+\s+\S+\s+ERROR ' | tail -n 1000 | sed -E 's/^[^|]*\|\s*//'
+     timeout 60 docker compose logs --no-color --timestamps --since 24h app < /dev/null | grep -E '^[^|]*\|\s*\S+\s+\S+\s+ERROR ' | tail -n 1000 | sed -E 's/^[^|]*\|\s*//'
    } > "$file")
   [ -s "$file" ] || rm -f "$file"
 }
