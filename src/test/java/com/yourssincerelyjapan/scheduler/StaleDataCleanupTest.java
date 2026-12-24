@@ -37,6 +37,9 @@ class StaleDataCleanupTest {
     @Autowired private com.yourssincerelyjapan.service.AdminService adminService;
     @Autowired private com.yourssincerelyjapan.service.UserAccountConfirmationService confirmationService;
     @Autowired private com.yourssincerelyjapan.repository.ArticleRepository articleRepository;
+    @Autowired private com.yourssincerelyjapan.repository.CommentRepository commentRepository;
+    @Autowired private com.yourssincerelyjapan.repository.DreamRepository dreamRepository;
+    @Autowired private com.yourssincerelyjapan.repository.DreamMeTooRepository meTooRepository;
 
     @MockitoBean private EmailService emailService;
 
@@ -191,9 +194,36 @@ class StaleDataCleanupTest {
         assertThat(this.userRepository.findById(member.getId()).orElseThrow().isEnabled()).isFalse();
     }
 
-    /** Second safety check, for accounts already in such a state: changed, posted or blocked means it stays. */
+    /** Each kind of post alone is enough to keep the account, however old its unconfirmed sign-up is. */
     @Test
-    void aSwitchedOffAccountThatWasEverChangedPostedOrBlockedStays() {
+    void aSwitchedOffAccountWithAnythingPostedStays() {
+        final User storyteller = saveUser(false);
+        final var story = this.articleRepository.save(com.yourssincerelyjapan.model.entity.Article.builder().title("Kept")
+                .content("Some content that is long enough.").createdOn(LocalDateTime.now()).user(storyteller).build());
+        final User commenter = saveUser(false);
+        this.commentRepository.save(com.yourssincerelyjapan.model.entity.Comment.builder().commentContent("Kept")
+                .createdOn(LocalDateTime.now()).user(commenter).article(story).build());
+        final User dreamer = saveUser(false);
+        final var dream = this.dreamRepository.save(com.yourssincerelyjapan.model.entity.Dream.builder().words("To see snow")
+                .createdOn(LocalDateTime.now()).user(dreamer).build());
+        final User joining = saveUser(false);
+        this.meTooRepository.save(com.yourssincerelyjapan.model.entity.DreamMeToo.builder().dream(dream).user(joining)
+                .createdOn(LocalDateTime.now()).build());
+        final User nothing = saveUser(false);
+        for (final User user : java.util.List.of(storyteller, commenter, dreamer, joining, nothing)) {
+            confirmationSent(user, 31);
+        }
+
+        this.cleanup.run();
+
+        assertThat(this.userRepository.findAllById(java.util.List.of(storyteller.getId(), commenter.getId(), dreamer.getId(),
+                joining.getId(), nothing.getId()))).extracting(User::getId)
+                .containsExactlyInAnyOrder(storyteller.getId(), commenter.getId(), dreamer.getId(), joining.getId());
+    }
+
+    /** Second safety check, for accounts already in such a state: changed or blocked means it stays. */
+    @Test
+    void aSwitchedOffAccountThatWasEverChangedOrBlockedStays() {
         final User changed = saveUser(false);
         changed.setModifiedOn(LocalDateTime.now().minusDays(20));
         this.userRepository.save(changed);
