@@ -14,7 +14,7 @@
     let lastAsked = Date.now();
     let warned = false;
 
-    const typed = () => [...document.querySelectorAll('form textarea, form input[type="text"]')]
+    const typed = () => [...document.querySelectorAll('form textarea, form input[type="text"], form input[type="email"]')]
         .some(field => field.value !== field.defaultValue);
 
     const signedOutWarning = () => {

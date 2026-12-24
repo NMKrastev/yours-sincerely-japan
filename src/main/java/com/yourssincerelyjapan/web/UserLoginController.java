@@ -4,6 +4,7 @@ import org.springframework.security.web.WebAttributes;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.LockedException;
 import com.yourssincerelyjapan.security.SignInLimitFilter;
+import com.yourssincerelyjapan.utils.FormText;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -31,7 +32,7 @@ public class UserLoginController {
                                        @RequestAttribute(value = WebAttributes.AUTHENTICATION_EXCEPTION, required = false)
                                        AuthenticationException reason) {
 
-        modelAndView.addObject("email", email);
+        modelAndView.addObject("email", FormText.cut(email, 255));
 
         if (Boolean.TRUE.equals(tooManyAttempts)) {
             modelAndView.addObject("tooManyAttempts", true);
