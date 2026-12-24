@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.storyqueue;
 
+import com.yourssincerelyjapan.exception.PicturesBusyException;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.service.UserService;
@@ -10,10 +11,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionException;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -24,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -33,7 +38,8 @@ import java.util.stream.Stream;
  * One that can't be posted moves to {@code failed}, with everything in it.
  *
  * <p>If the site was restarting at that very time, the story is posted right after the start. The file {@code last-run}
- * says when the queue was last looked at.
+ * says when the queue was last looked at. After a passing problem, such as a busy database, the story goes back to
+ * {@code waiting} and is tried again every five minutes, for up to {@link #CATCH_UP_WITHIN}.
  *
  * <p>Off unless an author is set ({@code STORY_QUEUE_AUTHOR}, the email of an existing account).
  * To pause, empty {@code waiting} or unset the author.
@@ -50,20 +56,19 @@ public class StoryQueuePublisher {
     private final ArticleService articleService;
     private final UserService userService;
     private final Validator validator;
-    private final TransactionTemplate transaction;
     private final Path queue;
     private final String author;
     private final CronExpression times;
+    /** After a passing problem, until the story is posted. A restart needs no such note: it looks at {@code last-run}. */
+    private boolean tryAgain;
 
     public StoryQueuePublisher(ArticleService articleService, UserService userService, Validator validator,
-                               TransactionTemplate transaction,
                                @Value("${yours.sincerely.japan.story-queue.dir:media/story-queue}") Path queue,
                                @Value("${yours.sincerely.japan.story-queue.author:}") String author,
                                @Value("${yours.sincerely.japan.story-queue.cron:0 0 10,22 * * *}") String cron) {
         this.articleService = articleService;
         this.userService = userService;
         this.validator = validator;
-        this.transaction = transaction;
         this.queue = queue;
         this.author = author.trim();
         this.times = CronExpression.parse(cron);
@@ -79,10 +84,43 @@ public class StoryQueuePublisher {
         if (this.author.isEmpty()) {
             return false;
         }
-        // First, so that a story that can't be posted isn't tried again at every start. A second later, because the clock
-        // may say 09:59:59.999 when this runs, and then the story of 10:00 would look missed.
-        rememberRun(now.plusSeconds(1));
-        return publishNext();
+        // A second later, because the clock may say 09:59:59.999 when this runs, and then the story of 10:00 would look missed.
+        return publishDue(now.minusMinutes(1), now.plusSeconds(1));
+    }
+
+    /**
+     * Returns whether a story was posted. The time of the run is saved first: if it can't be, every restart would post
+     * another story, so none is posted. After a passing problem the time {@code before} the story was due is saved
+     * instead, so the story is found again.
+     */
+    private boolean publishDue(ZonedDateTime before, ZonedDateTime now) {
+
+        this.tryAgain = false;
+        if (!rememberRun(now)) {
+            LOGGER.error("No prepared story was posted, because the time of this run could not be saved");
+            return false;
+        }
+        try {
+            return publishNext();
+        } catch (PassingProblemException e) {
+            LOGGER.warn("The prepared story could not be posted yet, so it is tried again soon: {}", e.getCause().toString());
+            if (rememberRun(before)) {
+                this.tryAgain = true;
+            } else {
+                LOGGER.error("The prepared story waits for the next usual time, because this run could not be saved");
+            }
+            return false;
+        }
+    }
+
+    @Scheduled(initialDelay = 5, fixedDelay = 5, timeUnit = TimeUnit.MINUTES)
+    public void tryAgain() {
+        tryAgain(ZonedDateTime.now());
+    }
+
+    /** Only after a passing problem. Otherwise it could run just before the usual time, and two stories would be posted. */
+    synchronized boolean tryAgain(ZonedDateTime now) {
+        return this.tryAgain && catchUp(now);
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -100,24 +138,22 @@ public class StoryQueuePublisher {
             }
             final ZonedDateTime missed = lastMissed(now);
             if (missed == null) {
+                this.tryAgain = false;
                 return false;
             }
             if (missed.plus(CATCH_UP_WITHIN).isBefore(now)) {
-                LOGGER.error("The site wasn't running at {}, so no prepared story was posted then. The next one comes at the usual time",
+                LOGGER.error("The prepared story of {} could not be posted. The next one comes at the usual time",
                         missed.toLocalDateTime());
+                this.tryAgain = false;
                 rememberRun(now);
                 return false;
             }
-            LOGGER.warn("The site wasn't running at {}: posting the prepared story of that time now", missed.toLocalDateTime());
-            // If this can't be saved, every restart would post another story.
-            if (!rememberRun(now)) {
-                LOGGER.error("It was not posted, because the time of this run could not be saved");
-                return false;
-            }
-            return publishNext();
+            LOGGER.info("Posting the prepared story of {} now", missed.toLocalDateTime());
+            return publishDue(missed.minusSeconds(1), now);
         } catch (IOException | RuntimeException e) {
             // Never thrown: that would stop the whole site from starting.
             LOGGER.error("The prepared story that was missed could not be posted: {}", e.toString());
+            this.tryAgain = false;
             rememberRun(now);
             return false;
         }
@@ -166,7 +202,7 @@ public class StoryQueuePublisher {
                 return false;
             }
             // Every story would fail the same way, so they wait until the account is there.
-            if (this.userService.findUserByEmail(this.author).isEmpty()) {
+            if (!authorHasAnAccount()) {
                 LOGGER.error("Prepared stories are waiting: no account has the email in STORY_QUEUE_AUTHOR");
                 return false;
             }
@@ -174,6 +210,15 @@ public class StoryQueuePublisher {
         } catch (IOException e) {
             LOGGER.error("The story queue could not be read: {}", e.toString());
             return false;
+        }
+    }
+
+    /** Nothing is moved or saved yet, so any problem with the database can be tried again. */
+    private boolean authorHasAnAccount() {
+        try {
+            return this.userService.findUserByEmail(this.author).isPresent();
+        } catch (DataAccessException | TransactionException e) {
+            throw new PassingProblemException(e);
         }
     }
 
@@ -201,8 +246,13 @@ public class StoryQueuePublisher {
             if (!problems.isEmpty()) {
                 throw new ConstraintViolationException(problems);
             }
-            this.transaction.executeWithoutResult(status -> this.articleService.createArticle(story, this.author));
+            this.articleService.createArticle(story, this.author);
             LOGGER.info("Posted the prepared story {}", folder.getFileName());
+        } catch (PicturesBusyException | TransientDataAccessException | CannotCreateTransactionException e) {
+            // With each of these the story is certainly not saved. A connection lost at the very end isn't among them:
+            // the story may be saved then, and must not be posted twice.
+            move(folder, "waiting");
+            throw new PassingProblemException(e);
         } catch (IOException | RuntimeException e) {
             LOGGER.error("The prepared story {} could not be posted: {}", folder.getFileName(), e.toString());
             move(folder, "failed");
@@ -210,6 +260,13 @@ public class StoryQueuePublisher {
         }
         deletePhotos(folder);
         return true;
+    }
+
+    private static class PassingProblemException extends RuntimeException {
+
+        PassingProblemException(RuntimeException cause) {
+            super(cause);
+        }
     }
 
     /** Only once the story is saved. If it doesn't work, the story is posted all the same. */

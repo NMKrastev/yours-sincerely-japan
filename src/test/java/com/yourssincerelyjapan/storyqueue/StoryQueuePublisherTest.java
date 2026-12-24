@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.storyqueue;
 
+import com.yourssincerelyjapan.exception.PicturesBusyException;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.service.ArticleService;
@@ -11,11 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -245,7 +245,85 @@ class StoryQueuePublisherTest {
         Files.createDirectories(this.queue.resolve("last-run.new/in-the-way"));
 
         assertThat(this.publisher.catchUp(at("19T10:01"))).isFalse();
+        assertThat(this.publisher.publishOnTime(at("19T22:00"))).isFalse();
         assertThat(this.queue.resolve("waiting/02-second")).isDirectory();
+    }
+
+    // ---------- A passing problem ----------
+
+    @Test
+    void aStoryIsTriedAgainAfterAPassingProblemAndPostedOnce() throws IOException {
+        twoStories();
+        Files.write(this.queue.resolve("waiting/01-first/photo.jpg"), new byte[]{1});
+        when(this.articleService.createArticle(any(), any())).thenThrow(new PicturesBusyException())
+                .thenThrow(new QueryTimeoutException("busy")).thenReturn(1L);
+
+        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
+        assertThat(this.queue.resolve("waiting/01-first/photo.jpg")).exists();
+        assertThat(this.publisher.tryAgain(at("19T10:05"))).isFalse();
+        assertThat(this.publisher.tryAgain(at("19T10:10"))).isTrue();
+
+        assertThat(this.queue.resolve("posted/01-first")).isDirectory();
+        assertThat(this.queue.resolve("failed")).doesNotExist();
+        // Nothing more until 22:00.
+        assertThat(this.publisher.tryAgain(at("19T10:15"))).isFalse();
+        assertThat(this.publisher.catchUp(at("19T10:16"))).isFalse();
+        assertThat(this.publisher.publishOnTime(at("19T22:00"))).isTrue();
+        assertThat(this.queue.resolve("posted/02-second")).isDirectory();
+    }
+
+    @Test
+    void aStoryStillWaitingToBeTriedAgainSurvivesARestart() throws IOException {
+        twoStories();
+        when(this.userService.findUserByEmail(any())).thenThrow(new QueryTimeoutException("busy")).thenReturn(Optional.of(new User()));
+        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
+
+        assertThat(publisherFor(AUTHOR).catchUp(at("19T10:03"))).isTrue();
+    }
+
+    @Test
+    void itIsGivenUpAfterSixHoursAndWaitsForTheUsualTime() throws IOException {
+        twoStories();
+        when(this.articleService.createArticle(any(), any())).thenThrow(new QueryTimeoutException("busy"));
+        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
+
+        assertThat(this.publisher.tryAgain(at("19T16:01"))).isFalse();
+        assertThat(this.publisher.tryAgain(at("19T16:06"))).isFalse();
+
+        verify(this.articleService, times(1)).createArticle(any(), any());
+        assertThat(this.queue.resolve("waiting/01-first")).isDirectory();
+    }
+
+    @Test
+    void withoutAPassingProblemNothingIsTriedAgain() throws IOException {
+        twoStories();
+        this.publisher.publishOnTime(at("19T10:00"));
+
+        // Runs a moment before the usual 22:00: only that one posts.
+        assertThat(this.publisher.tryAgain(at("19T22:00"))).isFalse();
+        assertThat(this.publisher.publishOnTime(at("19T22:00"))).isTrue();
+    }
+
+    @Test
+    void aStoryThatMayHaveBeenSavedIsNotTriedAgain() throws IOException {
+        twoStories();
+        when(this.articleService.createArticle(any(), any())).thenThrow(new DataAccessResourceFailureException("connection lost"));
+
+        assertThat(this.publisher.publishOnTime(at("19T10:00"))).isFalse();
+
+        assertThat(this.queue.resolve("failed/01-first")).isDirectory();
+        assertThat(this.publisher.tryAgain(at("19T10:05"))).isFalse();
+    }
+
+    @Test
+    void aPhotoOfAnUnknownKindSetsTheStoryAside() throws IOException {
+        story("01-story", "Title: Fine\nCategory: Food\n\nThis story is long enough.");
+        Files.write(this.queue.resolve("waiting/01-story/photo.heic"), new byte[]{1});
+
+        assertThat(this.publisher.publishNext()).isFalse();
+
+        assertThat(this.queue.resolve("failed/01-story/photo.heic")).exists();
+        verifyNoInteractions(this.articleService);
     }
 
     @Test
@@ -271,8 +349,7 @@ class StoryQueuePublisherTest {
     }
 
     private StoryQueuePublisher publisherFor(String author) {
-        return new StoryQueuePublisher(this.articleService, this.userService, VALIDATOR,
-                new TransactionTemplate(mock(PlatformTransactionManager.class)), this.queue, author,
+        return new StoryQueuePublisher(this.articleService, this.userService, VALIDATOR, this.queue, author,
                 "0 0 10,22 * * *");
     }
 

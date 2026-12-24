@@ -76,7 +76,9 @@ final class QueuedStory {
 
         final List<Path> files;
         try (Stream<Path> all = Files.list(folder)) {
-            files = all.filter(file -> type(file) != null).sorted().toList();
+            files = all.filter(file -> !file.getFileName().toString().startsWith("."))
+                    .filter(file -> !file.getFileName().toString().equals(TEXT_FILE))
+                    .sorted().toList();
         }
 
         final List<MultipartFile> photos = new ArrayList<>();
@@ -86,15 +88,19 @@ final class QueuedStory {
         return photos;
     }
 
-    private static String type(Path file) {
+    /** Anything else would be left out without a word, and the story would come out without that photo. */
+    private static String type(Path file) throws IOException {
 
         final String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (name.startsWith(".")) {
-            return null;
-        }
         if (name.endsWith(".jpg") || name.endsWith(".jpeg")) {
             return "image/jpeg";
         }
-        return name.endsWith(".png") ? "image/png" : null;
+        if (name.endsWith(".png")) {
+            return "image/png";
+        }
+        if (name.endsWith(".webp")) {
+            return "image/webp";
+        }
+        throw new IOException("the photos must be .jpg, .png or .webp files, not " + file.getFileName());
     }
 }
