@@ -18,6 +18,9 @@ public interface MediaService {
 
     Optional<ImageContentDTO> getProfilePicture(Long id, ImageSize size);
 
+    /** Whether only admins may see this profile picture. */
+    boolean isProfilePictureHidden(Long id);
+
     /** True for a photo of a story that only admins may see. */
     boolean isArticlePictureHidden(Long id);
 }

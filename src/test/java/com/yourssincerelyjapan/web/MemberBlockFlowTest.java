@@ -49,6 +49,7 @@ class MemberBlockFlowTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private com.yourssincerelyjapan.media.PictureFiles pictureFiles;
+    @Autowired private com.yourssincerelyjapan.service.ProfilePictureService profilePictureService;
     @Autowired private UserRepository userRepository;
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
@@ -240,6 +241,48 @@ class MemberBlockFlowTest {
 
     private User reload() {
         return this.userRepository.findById(this.member.getId()).orElseThrow();
+    }
+
+    // ---------- Their profile picture ----------
+
+    @Test
+    void theProfilePictureIsHiddenWithThePostsAndComesBack() throws Exception {
+        final String picture = "/media/profiles/" + saveProfilePicture(this.member);
+        this.mockMvc.perform(get(picture)).andExpect(status().isOk());
+
+        // Their posts stay, so the picture next to them does too.
+        block(false, false);
+        this.mockMvc.perform(get(picture + "/small")).andExpect(status().isOk());
+
+        block(true, false);
+        this.mockMvc.perform(get(picture)).andExpect(status().isNotFound());
+        this.mockMvc.perform(get(picture + "/small")).andExpect(status().isNotFound());
+        this.mockMvc.perform(get(picture).with(admin())).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"));
+
+        this.mockMvc.perform(post(admin("unblock")).with(admin()).with(csrf()));
+        this.mockMvc.perform(get(picture)).andExpect(status().isOk());
+    }
+
+    @Test
+    void thePictureOfAnUnconfirmedSignUpIsSeenOnlyByAdmins() throws Exception {
+        final User newcomer = saveUser("Newcomer", UserRoleEnum.USER);
+        newcomer.setEnabled(false);
+        final String picture = "/media/profiles/" + saveProfilePicture(newcomer);
+
+        this.mockMvc.perform(get(picture)).andExpect(status().isNotFound());
+        this.mockMvc.perform(get(picture + "/small")).andExpect(status().isNotFound());
+        this.mockMvc.perform(get(picture).with(admin())).andExpect(status().isOk());
+
+        // Switched off later by an admin: their posts are still there, with the picture next to them.
+        this.member.setEnabled(false);
+        this.mockMvc.perform(get("/media/profiles/" + saveProfilePicture(this.member))).andExpect(status().isOk());
+    }
+
+    private Long saveProfilePicture(User user) {
+        user.setProfilePicture(this.profilePictureService.saveProfilePicture(new org.springframework.mock.web.MockMultipartFile(
+                "profilePicture", "me.png", "image/png", com.yourssincerelyjapan.media.TestImages.png(300, 300, false))));
+        return this.userRepository.save(user).getProfilePicture().getId();
     }
 
     private User saveUser(String name, UserRoleEnum... roles) {

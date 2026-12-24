@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PhotoStorageFlowTest {
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private com.yourssincerelyjapan.repository.UserRepository userRepository;
     @Autowired private ArticlePictureService articlePictureService;
     @Autowired private ProfilePictureService profilePictureService;
     @Autowired private ArticlePictureRepository articlePictureRepository;
@@ -199,6 +200,9 @@ class PhotoStorageFlowTest {
     void profilePicturesAreServedLargeAndSmall() throws Exception {
         final UserProfilePicture picture = this.profilePictureService.saveProfilePicture(
                 new MockMultipartFile("profilePicture", "me.png", "image/png", TestImages.png(1200, 1200, false)));
+        this.userRepository.save(com.yourssincerelyjapan.model.entity.User.builder().fullName("Photo Owner").password("x")
+                .email("photo-owner-" + java.util.UUID.randomUUID() + "@test.bg").enabled(true)
+                .createdOn(java.time.LocalDateTime.now()).profilePicture(picture).build());
 
         assertThat(servedWidth("/media/profiles/" + picture.getId())).isEqualTo(800);
         assertThat(servedWidth("/media/profiles/" + picture.getId() + "/small")).isEqualTo(200);
