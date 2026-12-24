@@ -263,6 +263,10 @@ class EmailChangeFlowTest {
         waiting.setPendingEmailRequestedOn(LocalDateTime.now().minusHours(25));
         this.userRepository.save(waiting);
 
+        // Opening it says so at once, and changes nothing.
+        this.mockMvc.perform(get("/users/profile/email/confirm").param("token", token))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        assertThat(reload().getPendingEmail()).isEqualTo(this.newEmail);
         this.mockMvc.perform(post("/users/profile/email/confirm").param("token", token).with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
 
@@ -287,6 +291,8 @@ class EmailChangeFlowTest {
     @Test
     void unknownOrMissingTokensAreRefused() throws Exception {
         this.mockMvc.perform(post("/users/profile/email/confirm").param("token", "no-such-token").with(csrf()))
+                .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
+        this.mockMvc.perform(get("/users/profile/email/confirm"))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));
         this.mockMvc.perform(post("/users/profile/email/confirm").with(csrf()))
                 .andExpect(redirectedUrl("/users/login?emailChange=link_invalid"));

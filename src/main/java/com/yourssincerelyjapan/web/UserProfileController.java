@@ -136,7 +136,9 @@ public class UserProfileController {
     @GetMapping("/profile/email/confirm")
     public ModelAndView askToConfirmEmailChange(@RequestParam(name = "token", required = false) String token) {
 
-        return new ModelAndView("confirm-email", "token", token).addObject("change", true);
+        return this.emailChangeService.isLinkValid(token)
+                ? new ModelAndView("confirm-email", "token", token).addObject("change", true)
+                : new ModelAndView("redirect:/users/login?emailChange=link_invalid");
     }
 
     /** Step 3: the button. Every session of the account ends, because they are tied to the old address. */

@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  *     <li>the member's own password, asked for again on My profile: 5 wrong ones in 15 minutes;</li>
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
  *     <li>forms that Google checks for programs: 60 from one IP address per hour, before Google is asked. More than
- *     all the limits above that count such forms by address together, so people never meet it first;</li>
+ *     all the limits above that count such forms by address together, so people hardly ever meet it first;</li>
  *     <li>emails that say "you already have an account": 3 to one address per day.</li>
  * </ul>
  */

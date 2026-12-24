@@ -8,6 +8,9 @@ public interface UserAccountConfirmationService {
 
     UserAccountConfirmation getVerificationToken(String token);
 
+    /** Whether the link still works. Changes nothing. */
+    boolean isLinkValid(String token);
+
     boolean accountVerification(String token);
 
 }

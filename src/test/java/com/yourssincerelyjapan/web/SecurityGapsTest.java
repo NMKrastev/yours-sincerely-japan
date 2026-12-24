@@ -422,6 +422,19 @@ class SecurityGapsTest {
         assertThat(this.userRepository.findById(this.stranger.getId()).orElseThrow().isEnabled()).isFalse();
     }
 
+    @Test
+    void aSignUpLinkThatNoLongerWorksSaysSoAtOnce() throws Exception {
+        this.owner.setEnabled(false);
+        final UserAccountConfirmation old = new UserAccountConfirmation(this.userRepository.save(this.owner));
+        old.setCreatedOn(LocalDateTime.now().minusDays(8));
+        this.confirmationRepository.save(old);
+
+        for (final String token : java.util.List.of(old.getToken(), "no-such-token")) {
+            this.mockMvc.perform(get("/users/account-verification").param("token", token))
+                    .andExpect(redirectedUrl("/users/login?isInvalidToken=true"));
+        }
+    }
+
     /** Programs that check emails open the links in them. */
     @Test
     void openingTheSignUpLinkOnlyShowsAButton() throws Exception {

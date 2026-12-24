@@ -138,7 +138,9 @@ public class UserRegistrationController {
     @GetMapping("/account-verification")
     public ModelAndView askToConfirm(@RequestParam("token") String token) {
 
-        return new ModelAndView("confirm-email", "token", token);
+        return this.confirmationService.isLinkValid(token)
+                ? new ModelAndView("confirm-email", "token", token)
+                : new ModelAndView("redirect:/users/login?isInvalidToken=true");
     }
 
     @PostMapping("/account-verification")

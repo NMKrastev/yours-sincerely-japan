@@ -37,11 +37,22 @@ public class UserAccountConfirmationServiceImpl implements UserAccountConfirmati
     }
 
     @Override
+    public boolean isLinkValid(String token) {
+
+        return isValid(this.getVerificationToken(token));
+    }
+
+    private static boolean isValid(UserAccountConfirmation confirmation) {
+
+        return confirmation != null && !confirmation.getCreatedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now());
+    }
+
+    @Override
     public boolean accountVerification(String token) {
 
         final UserAccountConfirmation confirmation = this.getVerificationToken(token);
 
-        if (confirmation == null || confirmation.getCreatedOn().plus(LINK_VALIDITY).isBefore(LocalDateTime.now())) {
+        if (!isValid(confirmation)) {
             return false;
         }
 
