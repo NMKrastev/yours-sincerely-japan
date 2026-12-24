@@ -53,9 +53,10 @@ IMAGE="${IMAGE:-ghcr.io/nmkrastev/yours-sincerely-japan}"
 # Normally it takes about half a minute until the app answers and reaches the database.
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-180}"
 FAILED_LOG="${FAILED_LOG:-$BACKUPS/failed-update.log}"
-# Copies of the database made just before an update; the newest ones are kept.
-# Five, because going back with ./update.sh <older version> makes one too, and must not push out the one needed.
+# Copies of the database made just before an update. The newest five are kept, and all of the last week: after several
+# updates in a day, the one needed must still be there. backup.sh deletes them after a month.
 KEEP_BEFORE_UPDATE=5
+KEEP_BEFORE_UPDATE_DAYS=7
 
 # Starts the version and waits until the app is healthy. The database and Caddy are only started if they don't run.
 start() {
@@ -145,7 +146,9 @@ save_database() {
   fi
   mv "$file.part" "$file"
   echo "Database saved in $file"
-  ls -t "$BACKUPS"/before-update-*.sql.gz | tail -n +$((KEEP_BEFORE_UPDATE + 1)) | xargs -r rm -f
+  ls -t "$BACKUPS"/before-update-*.sql.gz | tail -n +$((KEEP_BEFORE_UPDATE + 1)) \
+    | xargs -r -I{} find {} -mtime +$((KEEP_BEFORE_UPDATE_DAYS - 1)) -delete \
+    || echo "Old copies from before an update couldn't be deleted" >&2
 }
 
 # Docker throws the log of the app away with the version that wrote it. The morning check (check.sh) still wants to know
