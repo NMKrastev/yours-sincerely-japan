@@ -94,7 +94,8 @@ public class PageMeta {
         if (text == null || text.isBlank()) {
             return DEFAULT_DESCRIPTION;
         }
-        final String flat = text.replaceAll("\\s+", " ").trim();
+        // Tidying the start is enough, a story can be long.
+        final String flat = FormText.start(text.strip(), 10 * EXCERPT_LENGTH).replaceAll("\\s+", " ").trim();
         if (flat.length() <= EXCERPT_LENGTH) {
             return flat;
         }

@@ -20,8 +20,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.yourssincerelyjapan.constant.AppConstants.CATEGORIES_CANNOT_BE_NULL_EMPTY;
@@ -93,10 +95,14 @@ public class CategoryServiceImpl implements CategoryService {
         final Page<Category> categories = this.categoryRepository
                 .findAllByOrderByName(pageable);
 
-        final List<GetCategoryDTO> allCategories = categories
+        // All stories first: then their photos, categories and tags come together, not once for each category.
+        final Map<Category, List<Article>> stories = new LinkedHashMap<>();
+        categories.forEach(category ->
+                stories.put(category, this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(category)));
+
+        final List<GetCategoryDTO> allCategories = stories.entrySet()
                 .stream()
-                .map(category -> this.toCategoryDto(category,
-                        this.articleRepository.findTop10ByCategoriesOrderByCreatedOnDesc(category)))
+                .map(entry -> this.toCategoryDto(entry.getKey(), entry.getValue()))
                 .toList();
 
         return new PageImpl<>(allCategories, pageable, categories.getTotalElements());

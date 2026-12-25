@@ -92,8 +92,8 @@ public class NotificationServiceImpl implements NotificationService {
         return notifications;
     }
 
+    /** Not in a transaction: it is on every page, and starting and ending one costs more than the one query. */
     @Override
-    @Transactional(readOnly = true)
     public long countUnread(Authentication authentication) {
 
         return authentication == null || authentication instanceof AnonymousAuthenticationToken ? 0
