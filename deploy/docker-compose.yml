@@ -25,12 +25,14 @@ services:
       MYSQL_PASSWORD: ${DB_DEFAULT_ADMIN_PASS}
     volumes:
       - db-data:/var/lib/mysql
+    networks: [database]
     # Each service has a ceiling, so one of them can't take the memory the others need. The server has 3.8 GB, the
     # nightly off-server copy takes up to 768 MB, and 2 GB of swap is the safety net (see swap.sh). Today the database
     # uses about 550 MB, the app about 480 MB, Caddy about 30 MB.
     mem_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      # By address, not "localhost": on its very first start MySQL runs a temporary server that only answers to that.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -89,6 +91,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     volumes:
       - media:/data/media
+    networks: [default, database]
 
   caddy:
     image: caddy:2
@@ -104,10 +107,18 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks: [default, sites]
     # The Busy day test saw 173 MB at 400 visitors at once (30 MB on a normal day).
     mem_limit: 512m
     depends_on:
       - app
+
+# Caddy reaches the app on the default network. Only the app reaches the database. Another site on this server (see
+# README.md) shares a network with Caddy alone, so it reaches neither.
+networks:
+  database:
+    internal: true
+  sites:
 
 volumes:
   db-data:
