@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.CommentDTO;
 import com.yourssincerelyjapan.security.AttemptLimits;
@@ -76,7 +77,7 @@ public class CommentController {
                               @AuthenticationPrincipal UserDetails principal,
                               RedirectAttributes redirectAttributes) {
 
-        if (commentContent.isBlank()) {
+        if (FormText.isEmpty(commentContent)) {
             redirectAttributes.addFlashAttribute("emptyReplyTo", id);
             return new ModelAndView("redirect:" + this.commentService.findLink(id, principal));
         }
@@ -108,7 +109,7 @@ public class CommentController {
 
         final Long articleId = this.commentService.editComment(id, commentContent, principal);
 
-        if (commentContent.isBlank()) {
+        if (FormText.isEmpty(commentContent)) {
 
             session.setAttribute("badCommentEditContent", true);
             session.setAttribute("commentId", id);

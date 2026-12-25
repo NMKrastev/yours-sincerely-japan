@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.ArrayList;
+import com.yourssincerelyjapan.utils.FormText;
 import com.yourssincerelyjapan.service.NotificationService;
 import com.yourssincerelyjapan.exception.ResourceNotFoundException;
 import com.yourssincerelyjapan.model.dto.CommentDTO;
@@ -178,7 +179,7 @@ public class CommentServiceImpl implements CommentService {
 
         final Long articleId = comment.getArticle().getId();
 
-        if (commentContent.isBlank()) {
+        if (FormText.isEmpty(commentContent)) {
             return articleId;
         }
 

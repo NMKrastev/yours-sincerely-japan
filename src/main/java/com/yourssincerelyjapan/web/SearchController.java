@@ -3,6 +3,7 @@ package com.yourssincerelyjapan.web;
 import com.yourssincerelyjapan.model.dto.index.GetArticleDTO;
 import com.yourssincerelyjapan.service.ArticleService;
 import com.yourssincerelyjapan.utils.FormText;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -28,14 +29,17 @@ public class SearchController {
     static final int AT_A_TIME = 3;
     /** With more than this waiting, the next one is asked to try again at once. */
     static final int MOST_WAITING = 20;
-    static final long WAIT_SECONDS = 3;
 
     private final Semaphore turns = new Semaphore(AT_A_TIME, true);
     private final ArticleService articleService;
+    private final long waitMillis;
 
-    public SearchController(ArticleService articleService) {
+    /** @param waitMillis how long a search waits for its turn */
+    public SearchController(ArticleService articleService,
+                            @Value("${yours.sincerely.japan.search.wait-millis:3000}") long waitMillis) {
 
         this.articleService = articleService;
+        this.waitMillis = waitMillis;
     }
 
     @GetMapping("/search")
@@ -51,7 +55,7 @@ public class SearchController {
         if (searched.isEmpty()) {
             return view.addObject("stories", Page.<GetArticleDTO>empty(wanted));
         }
-        if (this.turns.getQueueLength() >= MOST_WAITING || !this.turns.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
+        if (this.turns.getQueueLength() >= MOST_WAITING || !this.turns.tryAcquire(this.waitMillis, TimeUnit.MILLISECONDS)) {
             view.setStatus(HttpStatus.SERVICE_UNAVAILABLE);
             return view.addObject("stories", Page.<GetArticleDTO>empty(wanted)).addObject("busy", true);
         }

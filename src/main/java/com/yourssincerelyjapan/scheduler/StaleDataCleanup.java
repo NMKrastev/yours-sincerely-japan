@@ -4,6 +4,8 @@ import com.yourssincerelyjapan.repository.ConfirmationRepository;
 import com.yourssincerelyjapan.repository.RememberMeTokenRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
 import com.yourssincerelyjapan.service.AccountDeletionService;
+import com.yourssincerelyjapan.service.impl.EmailChangeServiceImpl;
+import com.yourssincerelyjapan.service.impl.PasswordResetServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,9 +30,9 @@ public class StaleDataCleanup {
 
     static final int UNCONFIRMED_DAYS = 30;
     static final int REMEMBER_ME_DAYS = 30;
-    // As long as the links work (EmailChangeServiceImpl, PasswordResetServiceImpl).
-    static final Duration EMAIL_CHANGE_LINK = Duration.ofHours(24);
-    static final Duration PASSWORD_RESET_LINK = Duration.ofHours(1);
+    // As long as the links work.
+    static final Duration EMAIL_CHANGE_LINK = EmailChangeServiceImpl.LINK_VALIDITY;
+    static final Duration PASSWORD_RESET_LINK = PasswordResetServiceImpl.LINK_VALIDITY;
 
     private final ConfirmationRepository confirmationRepository;
     private final RememberMeTokenRepository rememberMeTokenRepository;

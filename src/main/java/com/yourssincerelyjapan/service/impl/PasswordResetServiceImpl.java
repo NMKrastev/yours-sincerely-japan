@@ -22,7 +22,7 @@ import java.util.Optional;
 @Service
 public class PasswordResetServiceImpl implements PasswordResetService {
 
-    static final Duration LINK_VALIDITY = Duration.ofHours(1);
+    public static final Duration LINK_VALIDITY = Duration.ofHours(1);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;

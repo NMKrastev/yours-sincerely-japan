@@ -37,12 +37,12 @@ class EmailServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        greenMail = new GreenMail(ServerSetupTest.SMTP);
+        greenMail = new GreenMail(ServerSetupTest.SMTP.dynamicPort());
         greenMail.start();
 
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost("127.0.0.1");
-        mailSender.setPort(ServerSetupTest.SMTP.getPort());
+        mailSender.setPort(greenMail.getSmtp().getPort());
 
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");

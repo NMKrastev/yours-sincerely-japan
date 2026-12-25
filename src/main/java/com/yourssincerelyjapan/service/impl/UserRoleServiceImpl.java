@@ -27,7 +27,7 @@ public class UserRoleServiceImpl implements UserRoleService {
     @Override
     public void initRoles() {
 
-        // Roles must exist before any user is created; don't rely on data.sql having run.
+        // Roles must exist before any user is created. Migration V3 makes them; the tests' own database has no migrations.
         for (UserRoleEnum roleName : UserRoleEnum.values()) {
 
             if (this.userRoleRepository.findByName(roleName).isEmpty()) {

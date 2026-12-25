@@ -130,16 +130,11 @@ public class ArticleController {
         return modelAndView;
     }
 
-    /**
-     * The old article address, which read the article id from the session. Kept so earlier links still land somewhere.
-     */
+    /** An old address of the stories. Kept so earlier links still land somewhere. */
     @GetMapping("/single-article")
-    public ModelAndView getArticleFromSession(ModelAndView modelAndView,
-                                              @SessionAttribute(value = "articleId", required = false) Long id) {
+    public ModelAndView oldAddress() {
 
-        modelAndView.setViewName(id == null ? "redirect:/" : String.format("redirect:/articles/single-article/%d", id));
-
-        return modelAndView;
+        return new ModelAndView("redirect:/");
     }
 
     /** The empty editor. "Write in this category" opens it with that category ticked. */

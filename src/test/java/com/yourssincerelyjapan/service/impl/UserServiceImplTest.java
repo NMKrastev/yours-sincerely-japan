@@ -267,12 +267,14 @@ class UserServiceImplTest {
 
         UserDetails principal = createUserDetails();
 
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        when(userRepository.save(any(User.class))).thenReturn(new User());
+        final User user = new User();
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
 
-        boolean result = !userService.updateFullName(principal, "New Full Name");
+        assertTrue(userService.updateFullName(principal, "  New Full Name "));
 
-        assertTrue(result);
+        assertEquals("New Full Name", user.getFullName());
     }
 
     @Test
@@ -281,13 +283,19 @@ class UserServiceImplTest {
         UserDetails principal = createUserDetails();
         MultipartFile profilePicture = getMockMultipartFile();
 
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        when(pictureService.saveProfilePicture(any())).thenReturn(new UserProfilePicture());
-        when(userRepository.save(any(User.class))).thenReturn(new User());
+        final User user = new User();
+        final UserProfilePicture before = getProfilePicture();
+        final UserProfilePicture picture = getProfilePicture();
+        user.setProfilePicture(before);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(pictureService.saveProfilePicture(any())).thenReturn(picture);
+        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
 
-        boolean result = !userService.updateProfilePicture(principal, profilePicture);
+        assertTrue(userService.updateProfilePicture(principal, profilePicture));
 
-        assertTrue(result);
+        assertSame(picture, user.getProfilePicture());
+        verify(pictureService).deleteProfilePicture(before);
     }
 
     @Test

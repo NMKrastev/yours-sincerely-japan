@@ -107,14 +107,14 @@ public class AdminServiceImpl implements AdminService {
 
         if (enabledChanged) {
             user.setEnabled(userDTO.isEnabled());
-            // Switched on by hand: the sign-up link isn't needed, and the nightly clean-up must not take this
-            // for an unconfirmed sign-up if it's switched off later.
+            // "Email confirmed" set by hand: the sign-up link isn't needed, and the nightly clean-up must not take this
+            // for an unconfirmed sign-up if it's set back later.
             if (user.isEnabled()) {
                 this.confirmationRepository.deleteByUserId(user.getId());
             }
         }
 
-        // The sign-up link went to the old address, so it must not switch on an account with the new one.
+        // The sign-up link went to the old address, so it must not confirm an account with the new one.
         // "Forgot password" confirms the new address.
         if (emailChanged && !user.isEnabled()) {
             this.confirmationRepository.deleteByUserId(user.getId());
@@ -126,7 +126,7 @@ public class AdminServiceImpl implements AdminService {
             this.emailRepository.deleteAllFor(originalEmail);
         }
 
-        // An admin's new email, or a switched-off account, must not be undone by an older link.
+        // An admin's new email, or an email set back to not confirmed, must not be undone by an older link.
         if (emailChanged || (enabledChanged && !user.isEnabled())) {
             user.cancelPendingEmailChange();
             user.cancelPasswordReset();

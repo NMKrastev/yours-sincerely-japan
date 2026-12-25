@@ -44,7 +44,7 @@ class BusySearchTest {
     @Timeout(60)
     void onlyAFewRunAtOnceAndWhenTooManyWaitTheNextIsAnsweredAtOnce() throws Exception {
         final ArticleService stories = mock(ArticleService.class);
-        final SearchController search = new SearchController(stories);
+        final SearchController search = new SearchController(stories, 500);
         final CountDownLatch finish = new CountDownLatch(1);
         final AtomicInteger running = new AtomicInteger();
         final AtomicInteger most = new AtomicInteger();
@@ -86,7 +86,7 @@ class BusySearchTest {
     @Test
     void aSearchThatFailsGivesItsTurnBack() throws Exception {
         final ArticleService stories = mock(ArticleService.class);
-        final SearchController search = new SearchController(stories);
+        final SearchController search = new SearchController(stories, 500);
         when(stories.search(anyString(), any())).thenThrow(new IllegalStateException("broken"));
 
         for (int i = 0; i < SearchController.AT_A_TIME + 1; i++) {

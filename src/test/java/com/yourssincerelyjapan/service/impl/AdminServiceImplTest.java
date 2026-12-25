@@ -59,23 +59,23 @@ class AdminServiceImplTest {
 
         User existingUser = createdExistingUser();
 
-        User savedUser = createSavedUser();
-
         UserRole userRole = new UserRole(UserRoleEnum.USER);
 
         when(this.userRepository.findById(1L)).thenReturn(Optional.of(existingUser));
         when(this.userRoleRepository.findById(1L)).thenReturn(Optional.of(userRole));
-        when(this.userRepository.save(any())).thenReturn(savedUser);
+        when(this.userRepository.save(existingUser)).thenAnswer(call -> {
+            when(this.userRepository.findById(any())).thenReturn(Optional.of(existingUser));
+            return existingUser;
+        });
 
-        boolean result = !this.adminService.saveEditedUser(userDTO, selectedRoles);
+        assertTrue(this.adminService.saveEditedUser(userDTO, selectedRoles));
 
-        assertTrue(result);
-        assertEquals("New Full Name", savedUser.getFullName());
-        assertEquals("new.email@example.com", savedUser.getEmail());
-        assertTrue(savedUser.isEnabled());
-        assertEquals(1, savedUser.getRoles().size());
-        assertEquals(userRole.getName(), savedUser.getRoles().get(0).getName());
-        assertNotNull(savedUser.getModifiedOn());
+        assertEquals("New Full Name", existingUser.getFullName());
+        assertEquals("new.email@example.com", existingUser.getEmail());
+        assertTrue(existingUser.isEnabled());
+        assertEquals(1, existingUser.getRoles().size());
+        assertEquals(userRole.getName(), existingUser.getRoles().get(0).getName());
+        assertNotNull(existingUser.getModifiedOn());
         // Their contact messages that still wait move first, then the copies for the old address go.
         final var inOrder = org.mockito.Mockito.inOrder(this.emailRepository);
         inOrder.verify(this.emailRepository).moveWaitingMessages("old.email@example.com", "new.email@example.com");
@@ -166,45 +166,6 @@ class AdminServiceImplTest {
         verify(this.accountDeletionService).deleteAccount(1L);
     }
 
-    private List<Article> getArticles() {
-
-        return List.of(Article
-                .builder()
-                .title("test")
-                .content("test 123 123")
-                .pictures(getArticlePicture())
-                .build());
-    }
-
-    private List<Comment> getComments() {
-
-        return List.of(
-                Comment
-                        .builder()
-                        .commentContent("Test comment Content")
-                        .createdOn(LocalDateTime.now())
-                        .build()
-        );
-    }
-
-    private List<ArticlePicture> getArticlePicture() {
-
-        return List.of(ArticlePicture
-                .builder()
-                .name("test")
-                .type("image/jpeg")
-                .build());
-    }
-
-    private static UserProfilePicture getUserProfilePicture(User user) {
-
-        return new UserProfilePicture(
-                "test",
-                "image/jpeg",
-                false,
-                user);
-    }
-
     private UserDTO createdUserDTO() {
 
         UserDTO userDTO = new UserDTO();
@@ -227,15 +188,4 @@ class AdminServiceImplTest {
                 .build();
     }
 
-    private User createSavedUser() {
-
-        return User
-                .builder()
-                .fullName("New Full Name")
-                .email("new.email@example.com")
-                .enabled(true)
-                .roles(List.of(new UserRole(UserRoleEnum.USER)))
-                .modifiedOn(LocalDateTime.now())
-                .build();
-    }
 }
