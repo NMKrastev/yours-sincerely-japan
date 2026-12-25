@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.model.dto.PictureDimensionsDTO;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.service.ArticleService;
 import org.springframework.stereotype.Controller;
@@ -97,7 +98,7 @@ public class JapanGuideController {
     /** Every photo is 1280 pixels wide, and free to use without conditions (CC0, Wikimedia Commons). */
     private static void photo(Model model, int height, String alt, String caption, String by) {
 
-        model.addAttribute("photoHeight", height);
+        model.addAttribute("photoSize", new PictureDimensionsDTO(1280, height));
         model.addAttribute("photoAlt", alt);
         model.addAttribute("photoCaption", caption);
         model.addAttribute("photoBy", by);

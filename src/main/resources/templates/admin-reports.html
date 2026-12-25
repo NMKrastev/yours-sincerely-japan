@@ -63,7 +63,7 @@
                             <input class="form-check-input" type="checkbox" name="tellWriter" value="true" checked th:id="|tell-${type}-${item.id()}|"/>
                             <label class="form-check-label" th:for="|tell-${type}-${item.id()}|">Email the writer this reason</label>
                         </div>
-                        <button type="submit" class="btn btn-danger">Yes, remove it</button>
+                        <button type="submit" class="btn btn-primary">Yes, remove it</button>
                     </form>
                 </details>
                 <a class="btn btn-soft" th:if="${item.authorId() != null}" th:href="@{/admin/users/{id}/block(id=${item.authorId()})}">Block the writer...</a>

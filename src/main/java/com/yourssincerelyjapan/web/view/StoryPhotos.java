@@ -30,7 +30,7 @@ public class StoryPhotos {
     /** The shape of the frame that several photos share, width to height. */
     private static final double FRAME = 1.5;
 
-    private static final List<ImageSize> SMALL_TO_LARGE = 
+    private static final List<ImageSize> SMALL_TO_LARGE =
             List.of(ImageSize.THUMB, ImageSize.MEDIUM, ImageSize.WIDE, ImageSize.LARGE);
 
     private final MediaService mediaService;
@@ -39,11 +39,19 @@ public class StoryPhotos {
         this.mediaService = mediaService;
     }
 
+    /** The photo's width and height, so the page keeps its place while it loads, or null. */
+    public PictureDimensionsDTO size(Long id) {
+
+        return this.mediaService.getArticlePictureDimensions(id)
+                .filter(size -> size.width() > 0 && size.height() > 0)
+                .orElse(null);
+    }
+
     /** E.g. "/media/articles/7/thumb 640w, /media/articles/7/medium 1000w, /media/articles/7 1600w", or null. */
     public String srcset(Long id) {
 
-        final PictureDimensionsDTO large = this.mediaService.getArticlePictureDimensions(id).orElse(null);
-        if (large == null || large.width() <= 0 || large.height() <= 0) {
+        final PictureDimensionsDTO large = this.size(id);
+        if (large == null) {
             return null;
         }
         final int longest = Math.max(large.width(), large.height());
@@ -75,8 +83,8 @@ public class StoryPhotos {
      */
     public String sizes(Long id, boolean several) {
 
-        final PictureDimensionsDTO large = this.mediaService.getArticlePictureDimensions(id).orElse(null);
-        if (large == null || large.width() <= 0 || large.height() <= 0) {
+        final PictureDimensionsDTO large = this.size(id);
+        if (large == null) {
             return SIZES;
         }
         final double shape = (double) large.width() / large.height();

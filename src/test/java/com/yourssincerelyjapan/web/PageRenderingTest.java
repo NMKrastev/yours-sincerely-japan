@@ -360,6 +360,13 @@ class PageRenderingTest {
     }
 
     @Test
+    void theSignUpFormIsSentOnce() throws Exception {
+        this.mockMvc.perform(get("/users/registration"))
+                .andExpect(content().string(matchesPattern("(?s).*<form[^>]* data-send-once[\\s>].*<button type=\"submit\" class=\"g-recaptcha [^>]*>Sign up<.*")))
+                .andExpect(content().string(matchesPattern("(?s).*/js/checkedForm-.*/js/sendOnce-.*recaptcha/api.js.*")));
+    }
+
+    @Test
     void pagesHaveTheirOwnTitles() throws Exception {
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(containsString("<title>About · Yours sincerely, Japan</title>")));
@@ -377,7 +384,9 @@ class PageRenderingTest {
         this.mockMvc.perform(get("/articles/single-article/" + this.travelArticle.getId()))
                 .andExpect(content().string(containsString("srcset=\"/media/articles/" + id + "/thumb 640w, /media/articles/"
                         + id + "/medium 1000w, /media/articles/" + id + "/wide 1344w, /media/articles/" + id + " 1600w\"")))
-                .andExpect(content().string(containsString("sizes=\"" + com.yourssincerelyjapan.web.view.StoryPhotos.SIZES + "\"")));
+                .andExpect(content().string(containsString("sizes=\"" + com.yourssincerelyjapan.web.view.StoryPhotos.SIZES + "\"")))
+                // So the page keeps its place while the photo loads.
+                .andExpect(content().string(containsString("width=\"1600\" height=\"1067\"")));
     }
 
     @Test

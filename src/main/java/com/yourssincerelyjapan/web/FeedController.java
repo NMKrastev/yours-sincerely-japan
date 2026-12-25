@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.web.view.PageMeta;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -65,7 +67,7 @@ public class FeedController {
             line(xml, "pubDate", rfc1123(story.getCreatedOn()));
             if (story.getCategories() != null) {
                 story.getCategories().stream().map(GetCategoryNameDTO::getName)
-                        .forEach(category -> line(xml, "category", category));
+                        .forEach(category -> line(xml, "category", StringUtils.capitalize(category.toLowerCase(Locale.ROOT))));
             }
             if (story.getPictures() != null && !story.getPictures().isEmpty()) {
                 xml.append("<media:content url=\"")

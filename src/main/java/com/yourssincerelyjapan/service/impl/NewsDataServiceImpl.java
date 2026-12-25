@@ -87,7 +87,23 @@ public class NewsDataServiceImpl implements NewsDataService {
         return this.newsDataRepository.findTop10ByOrderByCreatedOnDesc()
                 .stream()
                 .map(this.newsDataMapper::newsDataToNewsDataDto)
+                .peek(NewsDataServiceImpl::readyToShow)
                 .toList();
+    }
+
+    /** The links come from outside: only web addresses are allowed, never javascript: or data: links. */
+    private static void readyToShow(NewsDataDTO news) {
+        final String link = webAddress(news.getNewsUrl());
+        news.setNewsUrl(link == null ? "#" : link);
+        news.setImageUrl(webAddress(news.getImageUrl()));
+        if (news.getDescription() != null) {
+            news.setDescription(news.getDescription().strip().replaceAll("\\.+$", ""));
+        }
+    }
+
+    private static String webAddress(String link) {
+        final String address = link == null ? "" : link.strip().replace(" ", "%20");
+        return address.toLowerCase(Locale.ROOT).matches("https?://\\S+") ? address : null;
     }
 
     /** At most TITLE_LENGTH characters, counted as the database does (an emoji is one), ending in "…" if cut. */

@@ -36,6 +36,7 @@
             }
         }
     };
+    const categories = [...form.querySelectorAll('[name="selected"]')];
     if (draftKey) {
         const draft = storage.read();
         if (draft && !title.value && !content.value) {
@@ -43,14 +44,17 @@
             content.value = draft.content;
             place.value = draft.place ?? '';
             tags.value = draft.tags ?? '';
+            categories.forEach(category => category.checked ||= (draft.categories ?? []).includes(category.value));
             showCount();
             note.hidden = false;
         }
         const keep = () => storage.write(title.value.trim() || content.value.trim()
-            ? {title: title.value, content: content.value, place: place.value, tags: tags.value} : null);
-        [title, content, place, tags].forEach(field => field.addEventListener('input', keep));
+            ? {title: title.value, content: content.value, place: place.value, tags: tags.value,
+                categories: categories.filter(category => category.checked).map(category => category.value)} : null);
+        [title, content, place, tags, ...categories].forEach(field => field.addEventListener('input', keep));
         document.getElementById('draft-discard').addEventListener('click', () => {
             title.value = content.value = place.value = tags.value = '';
+            categories.forEach(category => category.checked = category.defaultChecked);
             storage.write(null);
             note.hidden = true;
             showCount();

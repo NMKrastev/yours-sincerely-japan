@@ -148,3 +148,10 @@ html:not([data-bs-theme]) .theme-switch,
         width: 100%;
     }
 }
+
+/* On the narrowest phones the name and the Menu button still fit side by side. */
+@media (max-width: 21.4rem) {
+    .site-name {
+        font-size: 1.15rem;
+    }
+}

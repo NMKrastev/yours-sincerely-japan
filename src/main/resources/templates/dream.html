@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title=|${dream.writer()}'s dream|, description=${dream.words()}, image=${dream.pictureId() == null ? null : '/media/articles/' + dream.pictureId()})}"></head>
+<head th:replace="~{fragments/head.html :: head(title=|${dream.writer()}'s dream|, description=${dream.words()}, image=${dream.pictureId() == null ? null : '/media/articles/' + dream.pictureId()}, imageSize=${pictureSize})}"></head>
 
 <body>
 <div class="site">
@@ -20,6 +20,7 @@
 
             <img class="dream-photo" th:if="${dream.pictureId() != null}" th:alt="|Photo with ${dream.writer()}'s dream|"
                  th:with="srcset=${@storyPhotos.srcset(dream.pictureId())}"
+                 th:width="${pictureSize?.width}" th:height="${pictureSize?.height}"
                  th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes()}"
                  th:src="@{/media/articles/{id}(id=${dream.pictureId()})}"/>
             <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>

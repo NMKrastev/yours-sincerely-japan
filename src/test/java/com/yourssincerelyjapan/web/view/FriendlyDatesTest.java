@@ -48,5 +48,6 @@ class FriendlyDatesTest {
     void fullAndMachineFormats() {
         assertThat(dates.full(NOW)).isEqualTo("11 December 2026, 19:30");
         assertThat(dates.machine(NOW)).isEqualTo("2026-12-11T19:30");
+        assertThat(dates.day(NOW)).isEqualTo("11 Dec 2026");
     }
 }

@@ -38,6 +38,10 @@
                     <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
                 </th:block>
             </div>
+            <!--/* Only the ten newest are here (CategoryServiceImpl). */-->
+            <p class="mt-4 mb-0" th:if="${#lists.size(category.articles) >= 10}"><a class="fw-bold"
+                th:href="@{/categories/{category}(category=${#strings.toLowerCase(category.name)})}"
+                th:text="|All ${#strings.capitalize(#strings.toLowerCase(category.name))} stories|"></a></p>
         </section>
 
         <th:block th:if="${allCategories.getTotalPages() > 1}">

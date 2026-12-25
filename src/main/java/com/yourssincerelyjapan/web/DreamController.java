@@ -8,6 +8,7 @@ import com.yourssincerelyjapan.media.PictureFiles;
 import com.yourssincerelyjapan.model.dto.DreamDTO;
 import com.yourssincerelyjapan.model.dto.DreamFormDTO;
 import com.yourssincerelyjapan.service.DreamService;
+import com.yourssincerelyjapan.web.view.StoryPhotos;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -31,11 +32,13 @@ public class DreamController {
 
     private final DreamService dreamService;
     private final AttemptLimits attemptLimits;
+    private final StoryPhotos storyPhotos;
 
-    public DreamController(DreamService dreamService, AttemptLimits attemptLimits) {
+    public DreamController(DreamService dreamService, AttemptLimits attemptLimits, StoryPhotos storyPhotos) {
 
         this.dreamService = dreamService;
         this.attemptLimits = attemptLimits;
+        this.storyPhotos = storyPhotos;
     }
 
     @GetMapping
@@ -54,6 +57,7 @@ public class DreamController {
         final DreamDTO dream = this.dreamService.findDream(id, principal);
 
         return new ModelAndView("dream", "dream", dream)
+                .addObject("pictureSize", dream.pictureId() == null ? null : this.storyPhotos.size(dream.pictureId()))
                 .addObject("ownStories", dream.mine() ? this.dreamService.findOwnStories(principal) : List.of())
                 // "few" after "Me too" on a list: the card there names only a few members.
                 .addObject("allNames", !"few".equals(names));

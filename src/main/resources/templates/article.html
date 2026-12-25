@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns="http://www.w3.org/1999/html">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, imageSize=${articleImageSize}, type='article')}"></head>
 
@@ -56,14 +56,16 @@
                 <div class="carousel-inner">
                     <div class="carousel-item" th:each="picture, iterStat : *{pictures}" th:classappend="${iterStat.first} ? 'active'">
                         <img loading="lazy" class="d-block w-100" th:src="@{/media/articles/{id}(id=${picture.id})}"
-                             th:with="srcset=${@storyPhotos.srcset(picture.id)}"
+                             th:with="srcset=${@storyPhotos.srcset(picture.id)}, size=${@storyPhotos.size(picture.id)}"
+                             th:width="${size?.width}" th:height="${size?.height}"
                              th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes(picture.id, article.pictures.size() > 1)}"
                              th:alt="|${article.title}, photo ${iterStat.count}|"/>
                     </div>
                 </div>
 
                 <th:block th:if="*{pictures.size() > 1}">
-                    <div class="carousel-indicators">
+                    <!--/* With more photos the dots would be too small to press. */-->
+                    <div class="carousel-indicators" th:if="*{pictures.size() <= 8}">
                         <button type="button" data-bs-target="#articlePicturesCarousel"
                                 th:each="picture, iterStat : *{pictures}"
                                 th:data-bs-slide-to="${iterStat.index}"
