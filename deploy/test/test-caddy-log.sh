@@ -13,7 +13,7 @@ for _ in 1 2 3 4 5; do
 done
 # What scanners ask for, which Caddy may log among its messages about certificates.
 curl -s -A secret-browser -m 10 -o /dev/null "http://localhost/.well-known/acme-challenge/x?token=secret-link" || true
-# And a request while the app is down: after 30 seconds Caddy gives up.
+# And a request while the app is down: after 45 seconds Caddy gives up.
 docker compose stop app > /dev/null 2>&1
 curl -sk -A secret-browser -m 60 -o /dev/null "https://localhost/reset?token=secret-link" || true
 

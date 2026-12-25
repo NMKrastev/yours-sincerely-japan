@@ -18,9 +18,9 @@ chmod +x "$HOME/bin/curl"
 mails() { find "$HOME/mails" -type f | wc -l; }
 
 # It crashes once, and writes an error each time it starts.
-make_app good1 '[ -f /was-here ] && again=yes; touch /was-here; echo "$(date -u +%FT%TZ) ERROR 1 --- [main] c.y.Story : It broke"; httpd -p 8080 -h /www; if [ "$again" = yes ]; then exec sleep 100000; fi; sleep 3; exit 1'
+make_app good1 '[ -f /tmp/was-here ] && again=yes; touch /tmp/was-here; echo "$(date -u +%FT%TZ) ERROR 1 --- [main] c.y.Story : It broke"; httpd -p 8080 -h /www; if [ "$again" = yes ]; then exec sleep 100000; fi; sleep 3; exit 1'
 # Caddy gives up on the app at once, so the failures below don't take long.
-sed -i 's/lb_try_duration 30s/lb_try_duration 1s/' Caddyfile
+sed -i 's/lb_try_duration 45s/lb_try_duration 1s/' Caddyfile
 start_server
 for _ in $(seq 30); do [ "$(docker inspect -f '{{.RestartCount}}' "$(container app)")" = 0 ] || break; sleep 1; done
 for _ in $(seq 30); do site_answers && break; sleep 1; done
@@ -71,3 +71,13 @@ for _ in $(seq 30); do site_answers && break; sleep 1; done
 [ "$(mails)" = 2 ] && grep -q "Subject: Your site is back" "$HOME/mails/2" || wrong "no email that the site is back"
 [ -z "$(find "$BACKUPS" -name 'site-down*')" ] || wrong "it still thinks that the site is down"
 ok "a site that stops answering is reported once, and once more when it is back"
+
+echo STORY_QUEUE_AUTHOR=writer@example.com >> .env
+docker compose exec -T app sh -c 'cd /data/media && mkdir -p story-queue/waiting/03 story-queue/posted/01 story-queue/posted/02 && cd story-queue &&
+  touch waiting/03/story.txt posted/01/story.txt posted/02/story.txt posted/02/a.jpg posted/02/b.jpg' < /dev/null
+report
+reports "Prepared stories: stopped halfway" "a story that stopped halfway isn't reported"
+docker compose exec -T app rm /data/media/story-queue/posted/02/a.jpg /data/media/story-queue/posted/02/b.jpg < /dev/null
+report
+if grep "halfway" "$HOME/report"; then wrong "a posted story is reported"; fi
+ok "a prepared story that stopped halfway is reported"

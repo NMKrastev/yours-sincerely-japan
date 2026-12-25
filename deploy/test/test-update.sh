@@ -13,13 +13,14 @@ untouched() { [ "$(container db)" = "$db" ] && [ "$(container caddy)" = "$caddy"
 for age in 1 2 3 4 5 6 20; do touch -d "$age days ago" "$BACKUPS/before-update-$age.sql.gz"; done
 deploy
 sed -i 's/mem_limit: 1g/mem_limit: 900m/; s/mem_limit: 512m/mem_limit: 500m/' .new/docker-compose.yml
-sed -i 's/lb_try_duration 30s/lb_try_duration 29s/' .new/Caddyfile
+sed -i 's/lb_try_duration 45s/lb_try_duration 29s/' .new/Caddyfile
 bash .new/update.sh good2 | tee "$HOME/said"
 runs good2; untouched
 grep -q "changed settings that wait" "$HOME/said" || wrong "the deploy doesn't say that settings wait"
 grep -q 900m docker-compose.yml || wrong "the new docker-compose.yml isn't in place"
 docker compose exec -T caddy grep -q 29s /etc/caddy/Caddyfile || wrong "Caddy doesn't see the new Caddyfile"
 [ -x update.sh ] || wrong "update.sh can't be run"
+[ "$(docker inspect -f '{{.HostConfig.CapDrop}}' "$(container app)")" = "[ALL]" ] || wrong "the app has special rights"
 ok "a deploy changes the app, not the database or Caddy"
 
 [ -f "$BACKUPS/before-update-6.sql.gz" ] || wrong "a copy of this week was deleted"
@@ -48,7 +49,7 @@ runs good2; untouched
 ok "a docker-compose.yml with a mistake stops the deploy and changes nothing"
 
 deploy
-sed -i 's/lb_try_duration 30s/lb_try_duration 11s/' .new/Caddyfile
+sed -i 's/lb_try_duration 45s/lb_try_duration 11s/' .new/Caddyfile
 if MAX_WAIT_SECONDS=20 bash .new/update.sh broken; then wrong "a broken version was accepted"; fi
 runs good2; untouched
 grep -q 29s Caddyfile || wrong "the Caddyfile before didn't come back"
@@ -90,6 +91,12 @@ grep -q "settings of db .* wait" "$HOME/report" || wrong "the morning check does
 if output=$(./update-services.sh 2>&1); then wrong "waiting settings were not reported"; fi
 [[ "$output" == *"changed settings wait for: db caddy"* ]] || wrong "it says: $output"
 runs good1; untouched
+flock "$BACKUPS/update.lock" sleep 20 &
+sleep 1
+if output=$(MAX_LOCK_SECONDS=2 ./update-services.sh 2>&1); then wrong "MySQL and Caddy were updated during a deploy"; fi
+[[ "$output" == *"still running"* ]] || wrong "it says: $output"
+wait
+ok "the monthly update waits for a deploy"
 ok "the monthly update leaves changed settings alone and reports them"
 
 # Settings that MySQL doesn't start with.

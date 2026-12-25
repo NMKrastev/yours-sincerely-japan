@@ -398,3 +398,21 @@ gunzip -c ~/backups/before-update-<date>-<version>.sql.gz | docker compose exec 
 The database is emptied first, so tables the bad version added don't stay behind. The app's database account keeps its rights.
 
 The copies don't include `.env`. Keep its values in your password manager too.
+
+### After a failed migration
+
+If a new version stops while Flyway changes the database, `update.sh` goes back to the version before, and normally the site keeps running. But Flyway has noted the failure, and the corrected version doesn't start while that note is there. MySQL also keeps what the migration had already done before it stopped. To see the note:
+
+```bash
+cd ~/yours-sincerely-japan
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan -e "SELECT version, description FROM flyway_schema_history WHERE success = 0"'
+```
+
+Before merging the corrected version, do one of these:
+
+- **Nothing important was posted since:** put the copy from before the update back, as [above](#going-back-after-a-bad-update). It has neither the note nor the half-done change.
+- **Otherwise:** undo by hand what the migration had already done (its statements before the one that failed), and then remove the note:
+
+```bash
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" yours_sincerely_japan -e "DELETE FROM flyway_schema_history WHERE success = 0"'
+```

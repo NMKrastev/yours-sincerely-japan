@@ -21,13 +21,15 @@ for image in mysql:8.4 caddy:2 alpine:3; do
   docker tag "mirror.gcr.io/library/$image" "$image"
 done
 
-# make_app <version> <command>: a tiny web server in place of the app, with one picture.
+# make_app <version> <command>: a tiny web server in place of the app, with one picture. Like the app, it isn't root.
 make_app() {
   docker build -q -t "$APP_IMAGE:$1" - > /dev/null <<DOCKERFILE
 FROM alpine:3
 RUN apk add --no-cache curl tar busybox-extras \
  && mkdir -p /www/actuator /data/media/articles/1 && echo '{"status":"UP"}' > /www/actuator/health \
- && echo $1 > /www/index.html && echo picture > /data/media/articles/1/original
+ && echo $1 > /www/index.html && echo picture > /data/media/articles/1/original \\
+ && adduser -S -D app && chown -R app /data/media /www
+USER app
 CMD $2
 DOCKERFILE
 }

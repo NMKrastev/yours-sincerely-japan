@@ -31,10 +31,10 @@ if [ "${UPDATE_ON_ITS_OWN:-}" != yes ]; then
   exit "$result"
 fi
 
-# One at a time: the deploy waits for this lock before it copies its files (deploy.yml).
+# One at a time, also with update-services.sh: the deploy waits for this lock before it copies its files (deploy.yml).
 exec 8> "$BACKUPS/update.lock"
 if ! flock -n 8; then
-  echo "Another update is still running. See $BACKUPS/update.log" >&2
+  echo "Another update is still running. See $BACKUPS/update.log or services.log" >&2
   exit 1
 fi
 # A second name for the same file, which is still being shown under the first one.
