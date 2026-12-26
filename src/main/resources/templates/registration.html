@@ -20,20 +20,21 @@
 
                 <div class="form-group pb-3">
                     <div class="label-holder">
-                        <label for="fullName">Full name</label>
+                        <label for="fullName">Your name</label>
                     </div>
                     <input type="text"
                            class="form-control"
                            id="fullName"
                            name="fullName"
-                           placeholder="John Doe"
                            autocomplete="name"
+                           aria-describedby="name-note"
                            minlength="1"
                            maxlength="30"
                            th:errorclass="is-invalid"
                            th:field="*{fullName}"
                            size="40"
                            required/>
+                    <p class="editor-hint" id="name-note">Shown with what you post. A first name or nickname is fine.</p>
                     <div class="invalid-feedback alert alert-danger" id="full-name-alert">
                         <th:block th:if="${#fields.hasErrors()}"
                                   th:errorclass="error"
