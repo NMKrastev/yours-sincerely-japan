@@ -254,7 +254,7 @@ class MessageLimitFlowTest {
                     .andExpect(content().string(containsString("/js/sendOnce")))
                     .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
                     .andExpect(content().string(containsString("protected by reCAPTCHA")))
-                    .andExpect(content().string(containsString("https://www.google.com/recaptcha/api.js")));
+                    .andExpect(content().string(containsString("/js/recaptchaWhenNeeded-")));
         }
         this.mockMvc.perform(get("/users/profile").with(signedIn()))
                 .andExpect(content().string(containsString("data-action=\"" + ReCaptchaService.PASSWORD_CHANGE_ACTION + "\"")))
