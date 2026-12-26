@@ -107,6 +107,11 @@ public class SecurityConfiguration {
                                 .requestMatchers("/contacts", "/about", "/house-rules", "/privacy-policy").permitAll()
                                 // Anyone can report a story, a comment or a dream, also without an account
                                 .requestMatchers("/report/story/{id}", "/report/comment/{id}", "/report/dream/{id}").permitAll()
+                                // Pages everyone can read, asked for with HEAD: link checkers and preview tools do that first.
+                                // They get the answer GET would get, not the sign-in page. Adding a dream stays for members.
+                                .requestMatchers(HttpMethod.HEAD, "/dreams/new").hasRole(UserRoleEnum.USER.name())
+                                .requestMatchers(HttpMethod.HEAD, "/dreams", "/dreams/{id}", "/members/{id}", "/members/{id}/stamps",
+                                        "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}", "/comments/{id}").permitAll()
                                 // Everyone can read dreams; members add their own and press "Me too"
                                 .requestMatchers("/dreams/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.GET, "/dreams", "/dreams/{id}").permitAll()
