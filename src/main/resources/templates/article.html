@@ -130,7 +130,7 @@
                         <li><button type="button" class="share-item" data-share-to="copy"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy link</button></li>
                     </ul>
                 </div>
-                <span class="story-keep-text" sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to save this story or put it on your travel list.</span>
+                <span class="story-keep-text" sec:authorize="!isAuthenticated()"><a th:with="signIn=${@signInReturn.link()}" th:href="@{${signIn}}">Sign in</a> to save this story or put it on your travel list.</span>
                 <span class="story-keep-text story-keep-count" th:if="${open and wantToGoCount > 0}"
                       th:text="${wantToGoCount == 1} ? '1 member wants to go' : |${wantToGoCount} members want to go|"></span>
                 <p class="story-keep-note" role="status" th:if="${markedList}">
@@ -215,7 +215,7 @@
             </div>
 
             <p class="text-center" sec:authorize="!isAuthenticated()">
-                <a th:href="@{/users/login}">Sign in</a> or <a th:href="@{/users/registration}">join</a> to write back.
+                <a th:with="signIn=${@signInReturn.link()}" th:href="@{${signIn}}">Sign in</a> or <a th:href="@{/users/registration}">join</a> to write back.
             </p>
         </section>
 

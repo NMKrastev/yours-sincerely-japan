@@ -19,6 +19,8 @@
                   th:action="@{/users/login}" th:method="POST"
                   novalidate>
 
+                <input type="hidden" name="from" th:if="${returnTo}" th:value="${returnTo}"/>
+
                 <div class="form-group pb-3">
 
                     <div class="label-holder">

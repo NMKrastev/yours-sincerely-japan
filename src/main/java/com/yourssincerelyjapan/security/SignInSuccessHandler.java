@@ -20,7 +20,13 @@ public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccess
         this.userRepository = userRepository;
         this.knownBrowsers = knownBrowsers;
         this.setDefaultTargetUrl("/");
-        this.setAlwaysUseDefaultTargetUrl(true);
+    }
+
+    /** Back to the page the sign-in link was on, or the home page. */
+    @Override
+    protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response) {
+
+        return SignInReturn.page(request.getParameter(SignInReturn.PARAMETER)).orElse(this.getDefaultTargetUrl());
     }
 
     @Override
