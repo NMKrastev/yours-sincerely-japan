@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, imageSize=${articleImageSize}, type='article')}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${article.title}, description=${article.content}, image=${articleImage}, imageSize=${articleImageSize}, imageText=${articleImageText}, type='article')}"></head>
 
 <body>
 <!--/* For search engines. */-->
@@ -59,7 +59,7 @@
                              th:with="srcset=${@storyPhotos.srcset(picture.id)}, size=${@storyPhotos.size(picture.id)}"
                              th:width="${size?.width}" th:height="${size?.height}"
                              th:srcset="${srcset}" th:sizes="${srcset == null ? null : @storyPhotos.sizes(picture.id, article.pictures.size() > 1)}"
-                             th:alt="|${article.title}, photo ${iterStat.count}|"/>
+                             th:alt="${picture.description} ?: |${article.title}, photo ${iterStat.count}|"/>
                     </div>
                 </div>
 

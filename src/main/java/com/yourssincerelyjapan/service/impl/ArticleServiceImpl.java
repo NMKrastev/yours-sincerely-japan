@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
@@ -87,7 +88,7 @@ public class ArticleServiceImpl implements ArticleService {
         newArticle.setTags(new LinkedHashSet<>(Tags.parse(newArticleDTO.getTags())));
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(pictures);
+                this.articlePictureService.saveArticlePictures(pictures, newArticleDTO.getNewDescriptions());
         newArticle.setPictures(savedArticlePictures);
 
         final User articleOwner = this.userService
@@ -286,6 +287,16 @@ public class ArticleServiceImpl implements ArticleService {
         this.articlePictureService.deletePictures(removed);
     }
 
+    /** Only this story's own photos, and only those the form had a field for. */
+    private static void describePictures(Article article, Map<Long, String> descriptions) {
+
+        if (descriptions != null) {
+            article.getPictures().stream()
+                    .filter(picture -> descriptions.containsKey(picture.getId()))
+                    .forEach(picture -> picture.describe(descriptions.get(picture.getId())));
+        }
+    }
+
     private Article mapToEditedArticle(Article article, ArticleDTO articleDTO, List<PreparedPicture> newPictures) {
 
         if (!article.getTitle().equals(articleDTO.getTitle())) {
@@ -297,9 +308,10 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         this.removePictures(article, articleDTO.getRemovePictures());
+        describePictures(article, articleDTO.getPictureDescriptions());
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(newPictures);
+                this.articlePictureService.saveArticlePictures(newPictures, articleDTO.getNewDescriptions());
         article.getPictures().addAll(savedArticlePictures);
 
         final List<Category> selectedCategories =

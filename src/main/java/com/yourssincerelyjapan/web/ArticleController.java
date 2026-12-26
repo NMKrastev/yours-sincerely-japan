@@ -120,6 +120,7 @@ public class ArticleController {
         if (article.getPictures() != null && !article.getPictures().isEmpty()) {
             final Long pictureId = article.getPictures().get(0).getId();
             modelAndView.addObject("articleImage", "/media/articles/" + pictureId);
+            modelAndView.addObject("articleImageText", article.getPictures().get(0).getDescription());
             // Facebook shows the picture on the first share only when it knows the size up front.
             this.mediaService.getArticlePictureDimensions(pictureId)
                     .ifPresent(dimensions -> modelAndView.addObject("articleImageSize", dimensions));

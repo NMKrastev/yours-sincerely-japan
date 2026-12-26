@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static com.yourssincerelyjapan.constant.DTOValidationMessage.*;
 
@@ -34,6 +35,12 @@ public class ArticleDTO {
 
     /** When editing: the ids of the story's photos to take out. */
     private List<Long> removePictures;
+
+    /** What the photos already in the story show, by their id. A photo that isn't here keeps its description. */
+    private Map<Long, String> pictureDescriptions;
+
+    /** What the new photos show: 0 is the first of {@link #uploadImages}. */
+    private Map<Integer, String> newDescriptions;
 
     @NotEmpty(message = ARTICLE_CATEGORIES_SELECT)
     @NotNull

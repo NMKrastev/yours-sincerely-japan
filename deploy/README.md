@@ -196,13 +196,15 @@ Category: Travel
 The story, as plain text.
 ```
 
+The lines `Place:` (a prefecture), `Tags:` and, for people who can't see the photos, `Photo 1:`, `Photo 2:`... (what each one shows, up to 200 characters) can stand under `Category:` too.
+
 Send a folder of prepared stories from your computer, not right at 10:00 or 22:00:
 
 ```bash
 COPYFILE_DISABLE=1 tar cz -C drafts/queue . | ssh ubuntu@SERVER_IP 'cd ~/yours-sincerely-japan && docker compose exec -T app sh -c "mkdir -p /data/media/story-queue/waiting && tar xz -C /data/media/story-queue/waiting"'
 ```
 
-Posted stories move to `story-queue/posted`, without their photos: the site keeps those with the story. One that breaks the site's rules (a title over 50 characters, an unknown category, a photo that isn't .jpg, .png or .webp) moves to `story-queue/failed`, and the app log says why. If the site is restarting at 10:00 or 22:00, the story is posted right after the start (up to 6 hours later). After a passing problem, such as a busy database, it is tried again every five minutes, also for up to 6 hours. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d --no-deps app`.
+Posted stories move to `story-queue/posted`, without their photos: the site keeps those with the story. One that breaks the site's rules (a title over 50 characters, an unknown category, a photo that isn't .jpg, .png or .webp, a `Photo 3:` line without a third photo) moves to `story-queue/failed`, and the app log says why. If the site is restarting at 10:00 or 22:00, the story is posted right after the start (up to 6 hours later). After a passing problem, such as a busy database, it is tried again every five minutes, also for up to 6 hours. If no account has that email, the stories simply wait. To stop, empty `STORY_QUEUE_AUTHOR` and run `docker compose up -d --no-deps app`.
 
 ## Monitoring
 

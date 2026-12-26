@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 @Service
@@ -35,17 +36,19 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
 
     @Override
     @Transactional
-    public List<ArticlePicture> saveArticlePictures(List<PreparedPicture> pictures) {
+    public List<ArticlePicture> saveArticlePictures(List<PreparedPicture> pictures, Map<Integer, String> descriptions) {
 
         final List<ArticlePicture> saved = new ArrayList<>();
         for (PreparedPicture prepared : pictures) {
-            // Saved first for its id, which names its folder on disk.
-            final ArticlePicture picture = this.articlePictureRepository.save(ArticlePicture
+            final ArticlePicture described = ArticlePicture
                     .builder()
                     .name(prepared.file().getOriginalFilename())
                     .type(prepared.file().getContentType())
                     .storedOnDisk(true)
-                    .build());
+                    .build();
+            described.describe(descriptions == null ? null : descriptions.get(saved.size()));
+            // Saved first for its id, which names its folder on disk.
+            final ArticlePicture picture = this.articlePictureRepository.save(described);
             saved.add(picture);
             // With any exception the database forgets all of them, and PictureFiles deletes their files.
             this.pictureFiles.store(PictureKind.ARTICLE, picture.getId(), prepared);

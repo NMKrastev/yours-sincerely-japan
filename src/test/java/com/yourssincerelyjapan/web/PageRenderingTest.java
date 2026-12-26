@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.media.TestImages;
 import com.yourssincerelyjapan.model.entity.*;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
@@ -852,6 +853,56 @@ class PageRenderingTest {
                 .compile("name=\"lastChanged\" value=\"([^\"]*)\"").matcher(page.getResponse().getContentAsString());
         assertThat(field.find()).isTrue();
         return field.group(1);
+    }
+
+    @Test
+    void aWriterSaysWhatTheirPhotosShow() throws Exception {
+        final String page = "/articles/single-article/" + this.travelArticle.getId();
+        final Long otherPicture = saveArticle("Other story", CategoryEnum.FOOD).getPictures().get(0).getId();
+        this.mockMvc.perform(get(page)).andExpect(content().string(containsString("alt=\"" + this.travelTitle + ", photo 1\"")));
+
+        editDescribed(edit().param("pictureDescriptions[" + this.travelArticlePictureId + "]", " Steam,  snow and\u00a0a \"red\" gate ")
+                .param("pictureDescriptions[" + otherPicture + "]", "Not mine"));
+        assertEquals("Steam, snow and\u00a0a \"red\" gate", description(this.travelArticlePictureId));
+        assertNull(description(otherPicture));
+        this.mockMvc.perform(get(page))
+                .andExpect(content().string(containsString("alt=\"Steam, snow and\u00a0a &quot;red&quot; gate\"")))
+                .andExpect(content().string(containsString("og:image:alt\" content=\"Steam, snow")));
+        this.mockMvc.perform(get("/articles/edit/" + this.travelArticle.getId()).with(user(this.author.getEmail()).roles("USER")))
+                .andExpect(content().string(containsString("name=\"pictureDescriptions[" + this.travelArticlePictureId + "]\"")))
+                .andExpect(content().string(containsString("value=\"Steam, snow")));
+
+        // A form without the field changes nothing, an emptied field takes the words away.
+        editDescribed(edit());
+        assertNotNull(description(this.travelArticlePictureId));
+        editDescribed(edit().param("pictureDescriptions[" + this.travelArticlePictureId + "]", " "));
+        assertNull(description(this.travelArticlePictureId));
+    }
+
+    @Test
+    void newPhotosAreDescribedInTheirOrder() throws Exception {
+        final String title = "Described " + UUID.randomUUID().toString().substring(0, 8);
+        this.mockMvc.perform(multipart("/articles/new")
+                        .file(new MockMultipartFile("uploadImages", "a.jpg", "image/jpeg", TestImages.jpeg(400, 300)))
+                        .file(new MockMultipartFile("uploadImages", "b.jpg", "image/jpeg", TestImages.jpeg(400, 300)))
+                        .param("newDescriptions[0]", "").param("newDescriptions[1]", "A bowl of soba, " + "x".repeat(300))
+                        .param("newDescriptions[999999]", "No such photo")
+                        .param("title", title).param("content", "A story that is long enough.").param("selected", "travel")
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andDo(posted -> this.mockMvc.perform(get(posted.getResponse().getRedirectedUrl()))
+                        .andExpect(content().string(containsString("alt=\"" + title + ", photo 1\"")))
+                        .andExpect(content().string(matchesPattern("(?s).*alt=\"A bowl of soba, x{184}\".*"))));
+    }
+
+    private void editDescribed(org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> edit) throws Exception {
+        this.mockMvc.perform(edit.param("title", this.travelTitle).param("content", "Some article content that is long enough.")
+                        .param("selected", "travel").with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(redirectedUrl("/articles/single-article/" + this.travelArticle.getId()));
+    }
+
+    private String description(Long picture) {
+        return this.articlePictureRepository.findById(picture).orElseThrow().getDescription();
     }
 
     @Test
