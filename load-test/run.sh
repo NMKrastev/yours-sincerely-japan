@@ -63,22 +63,6 @@ result=0
 taskset -c 2,3 java -cp "$RUNNER_TEMP/classes" BusyDay visit https://localhost "$RUNNER_TEMP/copy.crt" || result=1
 kill "$watcher" || true
 
-# After a reboot of the server the app can be up before the database: it has to wait, not crash.
-echo "The app starts first, the database 15 seconds later"
-site stop app db
-docker start "$(site ps -aq app)"
-sleep 15
-docker start "$(site ps -aq db)"
-for _ in $(seq 60); do
-    waited=$(docker inspect -f '{{.State.Health.Status}}' "$(site ps -aq app)")
-    [ "$waited" = healthy ] && break
-    sleep 2
-done
-if [ "$waited" != healthy ]; then
-    say "Failed: the app didn't start after waiting for the database."
-    result=1
-fi
-
 restarts=$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)") || restarts="unknown"
 
 {
@@ -94,5 +78,27 @@ if [ "$restarts" != 0 ]; then
     say "Failed: the app restarted."
     result=1
 fi
+
+# After a reboot of the server the app can be up before the database: it has to wait, not crash.
+echo "The app starts first, the database 15 seconds later"
+site stop app db
+docker start "$(site ps -aq app)"
+sleep 15
+docker start "$(site ps -aq db)"
+for _ in $(seq 60); do
+    waited=$(docker inspect -f '{{.State.Health.Status}}' "$(site ps -aq app)")
+    [ "$waited" = healthy ] && break
+    sleep 2
+done
+if [ "$waited" != healthy ]; then
+    say "Failed: the app didn't start after waiting for the database."
+    result=1
+fi
+# Started by hand, the app counts its restarts from 0 again.
+if [ "$(docker inspect -f '{{.RestartCount}}' "$(site ps -aq app)")" != 0 ]; then
+    say "Failed: the app crashed while it waited for the database."
+    result=1
+fi
+
 errors
 exit $result
