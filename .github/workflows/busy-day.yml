@@ -1,6 +1,6 @@
 # How many visitors at once can the site take? Runs a separate copy with made-up stories, never the live site.
 # Start it by hand (Actions, Busy day, Run workflow); it also runs when a pull request changes the test itself
-# or the server's docker-compose.yml.
+# the way the app is packed (Dockerfile) or the server's docker-compose.yml.
 name: Busy day
 
 on:
@@ -11,6 +11,8 @@ on:
       - .github/workflows/busy-day.yml
       # The memory each service may use is set there.
       - deploy/docker-compose.yml
+      # How the app is packed and started decides how fast it is, and this starts the real image.
+      - Dockerfile
 
 permissions:
   contents: read
