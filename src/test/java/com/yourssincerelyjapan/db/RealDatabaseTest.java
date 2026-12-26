@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.db;
 
+import com.yourssincerelyjapan.utils.SecretTokens;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -58,6 +60,29 @@ class RealDatabaseTest {
                     .isThrownBy(() -> this.jdbc.execute("INSERT INTO copy_users_roles VALUES (1, 1)"));
         } finally {
             this.jdbc.execute("DROP TABLE copy_articles_categories, copy_users_roles");
+        }
+    }
+
+    /** V25 must hash as SecretTokens does, or the sign-up links already sent stop working. Twice changes nothing more. */
+    @Test
+    void theCodesOfOldSignUpLinksAreHashedOnce() throws Exception {
+
+        final String code = UUID.randomUUID().toString();
+        this.jdbc.execute("CREATE TABLE copy_confirmation (token VARCHAR(255) NOT NULL)");
+        try {
+            this.jdbc.update("INSERT INTO copy_confirmation VALUES (?)", code);
+
+            final String migration = new ClassPathResource("db/migration/V25__hashed_sign_up_codes.sql")
+                    .getContentAsString(StandardCharsets.UTF_8)
+                    .replace("users_account_confirmation", "copy_confirmation");
+            for (int run = 0; run < 2; run++) {
+                new ResourceDatabasePopulator(new ByteArrayResource(migration.getBytes(StandardCharsets.UTF_8)))
+                        .execute(this.jdbc.getDataSource());
+                assertThat(this.jdbc.queryForObject("SELECT token FROM copy_confirmation", String.class))
+                        .isEqualTo(SecretTokens.hash(code));
+            }
+        } finally {
+            this.jdbc.execute("DROP TABLE copy_confirmation");
         }
     }
 }

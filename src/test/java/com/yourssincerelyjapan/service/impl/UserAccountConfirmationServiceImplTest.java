@@ -64,12 +64,12 @@ class UserAccountConfirmationServiceImplTest {
         UserAccountConfirmation accountConfirmation =
                 new UserAccountConfirmation(user);
 
-        when(confirmationRepository.findByToken(token)).thenReturn(accountConfirmation);
+        when(confirmationRepository.findByToken(com.yourssincerelyjapan.utils.SecretTokens.hash(token))).thenReturn(accountConfirmation);
 
         UserAccountConfirmation result = confirmationService.getVerificationToken(token);
 
         assertEquals(result.getUser().getEmail(), accountConfirmation.getUser().getEmail());
-        verify(confirmationRepository, times(1)).findByToken(token);
+        verify(confirmationRepository, times(1)).findByToken(com.yourssincerelyjapan.utils.SecretTokens.hash(token));
         assertNotNull(result);
     }
 

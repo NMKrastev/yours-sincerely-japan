@@ -7,7 +7,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** The secrets in emailed links (password reset, new email address): made at random, and only their hash is stored. */
+/** The secrets in emailed links (sign-up, password reset, new email address): made at random, and only their hash is stored. */
 public final class SecretTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
