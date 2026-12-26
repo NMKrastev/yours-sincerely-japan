@@ -111,7 +111,8 @@ public class SecurityConfiguration {
                                 // They get the answer GET would get, not the sign-in page. Adding a dream stays for members.
                                 .requestMatchers(HttpMethod.HEAD, "/dreams/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.HEAD, "/dreams", "/dreams/{id}", "/members/{id}", "/members/{id}/stamps",
-                                        "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}", "/comments/{id}").permitAll()
+                                        "/search", "/places", "/places/{place}", "/tags", "/tags/{tag}", "/comments/{id}",
+                                        "/favicon/**", "/actuator/health").permitAll()
                                 // Everyone can read dreams; members add their own and press "Me too"
                                 .requestMatchers("/dreams/new").hasRole(UserRoleEnum.USER.name())
                                 .requestMatchers(HttpMethod.GET, "/dreams", "/dreams/{id}").permitAll()
