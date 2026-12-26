@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.utils.FormText;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.validation.FewTags;
 import jakarta.validation.constraints.NotEmpty;
@@ -68,6 +69,14 @@ public class ArticleDTO {
     /** At most 50,000 characters, where a line break arrives as two (see ArticleController). */
     public void setContent(String content) {
         this.content = FormText.cut(content, 100_000);
+    }
+
+    /** The form's fields take no more. A made-up one that does isn't shown again whole. */
+    public void cutDescriptions() {
+        if (this.pictureDescriptions != null) {
+            this.pictureDescriptions.replaceAll((id, words) -> words == null ? null
+                    : FormText.start(words, ArticlePicture.MAX_DESCRIPTION_LENGTH));
+        }
     }
 
     public void setTags(String tags) {

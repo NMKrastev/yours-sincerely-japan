@@ -216,6 +216,7 @@ public class ArticleController {
                                     BindingResult bindingResult,
                                     @AuthenticationPrincipal UserDetails principal) {
 
+        story.cutDescriptions();
         var pictures = this.articleService.getArticleToEdit(id, principal).getPictures();
         boolean changedMeanwhile = false;
         final List<Long> removed = story.getRemovePictures() == null ? List.of() : story.getRemovePictures();

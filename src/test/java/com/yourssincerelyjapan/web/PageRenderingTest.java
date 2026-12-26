@@ -872,6 +872,12 @@ class PageRenderingTest {
                 .andExpect(content().string(containsString("name=\"pictureDescriptions[" + this.travelArticlePictureId + "]\"")))
                 .andExpect(content().string(containsString("value=\"Steam, snow")));
 
+        // After a mistake elsewhere in the form their words are still there, but never more than the field takes.
+        this.mockMvc.perform(edit().param("title", "x".repeat(51)).param("content", "Some article content that is long enough.")
+                        .param("selected", "travel").param("pictureDescriptions[" + this.travelArticlePictureId + "]", "Snow" + "y".repeat(900))
+                        .with(user(this.author.getEmail()).roles("USER")).with(csrf()))
+                .andExpect(content().string(matchesPattern("(?s).*value=\"Snowy{196}\".*")));
+
         // A form without the field changes nothing, an emptied field takes the words away.
         editDescribed(edit());
         assertNotNull(description(this.travelArticlePictureId));
