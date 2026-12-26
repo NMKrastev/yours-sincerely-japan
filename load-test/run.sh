@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 
 secret() { openssl rand -hex 16; }
 cp ../deploy/Caddyfile ../deploy/docker-compose.yml "${RUNNER_TEMP:?Run this on GitHub}/"
+# Only on this computer's own address: on some of GitHub's, a program of theirs has port 443 on another one.
+sed -i -E 's/^( +- ")(80|443):/\1127.0.0.1:\2:/' "$RUNNER_TEMP/docker-compose.yml"
 cp docker-compose.yml "$RUNNER_TEMP/busy-day.yml"
 cat > "$RUNNER_TEMP/.env" <<ENV
 SITE_DOMAIN=localhost

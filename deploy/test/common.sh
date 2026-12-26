@@ -47,6 +47,9 @@ chmod +x "$HOME/bin/docker"
 PATH="$HOME/bin:$PATH"
 
 cp "$REPO"/deploy/*.sh "$REPO"/deploy/docker-compose.yml "$REPO"/deploy/Caddyfile "$SITE/"
+# Only on this computer's own address: on some of GitHub's, a program of theirs has port 443 on another one.
+own_ports() { sed -i -E 's/^( +- ")(80|443):/\1127.0.0.1:\2:/' "$1"; }
+own_ports "$SITE/docker-compose.yml"
 cat > "$SITE/.env" <<ENV
 SITE_DOMAIN=localhost
 APP_TAG=good1
@@ -62,18 +65,8 @@ export MAX_WAIT_SECONDS=60
 trap 'docker compose down -v --timeout 2 > /dev/null 2>&1 || true' EXIT
 
 start_server() {
-  # On GitHub's computer something else sometimes holds a port for a while, so it waits for them and tries three times.
-  local try
-  for try in 1 2 3; do
-    for _ in $(seq 60); do
-      [ -z "$(sudo ss -Hltn '( sport = :80 or sport = :443 )')" ] && break
-      sleep 1
-    done
-    docker compose up -d --wait --wait-timeout 180 2> "$HOME/start" && break
-    cat "$HOME/start"
-    [ "$try" = 3 ] && { docker compose logs; sudo ss -ltnp; wrong "the server didn't start"; }
-    docker compose down
-  done
+  # Once more if it fails, for example when a port is still taken for a moment.
+  docker compose up -d --wait --wait-timeout 180 2> "$HOME/start" || { sleep 20; docker compose up -d --wait --wait-timeout 180 2> "$HOME/start"; } || { cat "$HOME/start"; docker compose logs; wrong "the server didn't start"; }
   # On its very first start MySQL runs a temporary server for a moment, without a network, and then the real one.
   # shellcheck disable=SC2016
   for _ in $(seq 60); do
