@@ -12,6 +12,11 @@ on:
       # The memory each service may use is set there.
       - deploy/docker-compose.yml
 
+# A newer push makes the run for the older one useless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

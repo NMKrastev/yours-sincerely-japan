@@ -9,21 +9,40 @@ on:
       - .github/workflows/server-scripts.yml
       - .github/workflows/deploy.yml
 
+# A newer push makes the run for the older one useless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  server-scripts:
+  scripts:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.list.outputs.tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Look for mistakes in the scripts
         run: shellcheck --severity=warning deploy/*.sh deploy/test/*.sh
-      - name: Run the tests
-        run: |
-          for test in deploy/test/test-*.sh; do
-            echo "::group::$test"
-            bash "$test" || { echo "::endgroup::"; echo "::error::$test failed"; exit 1; }
-            echo "::endgroup::"
-          done
+      - name: List the tests
+        id: list
+        run: echo "tests=$(ls deploy/test/test-*.sh | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  # Each test on a machine of its own, at the same time. Not called "test": that is a required check of CI.
+  script-test:
+    needs: scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.scripts.outputs.tests) }}
+    name: ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash "$TEST"
+        env:
+          TEST: ${{ matrix.test }}
