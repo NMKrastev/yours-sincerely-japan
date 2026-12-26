@@ -110,8 +110,9 @@ class PasswordChangeFlowTest {
         change(PASSWORD, NEW_PASSWORD, "Other123#", "MISMATCH");
         change(PASSWORD, "short1!", "short1!", "TOO_WEAK");
         change(PASSWORD, "nouppercase1!", "nouppercase1!", "TOO_WEAK");
-        change(PASSWORD, "NoNumberInHere", "NoNumberInHere", "TOO_WEAK");
-        final String tooLong = "Aa1" + "x".repeat(62);
+        change(PASSWORD, "NoNumberInHere!", "NoNumberInHere!", "TOO_WEAK");
+        change(PASSWORD, "NoSymbol123", "NoSymbol123", "TOO_WEAK");
+        final String tooLong = "Aa1!" + "x".repeat(61);
         change(PASSWORD, tooLong, tooLong, "TOO_WEAK");
         change(PASSWORD, PASSWORD, PASSWORD, "SAME_AS_CURRENT");
         assertThat(passwordIs(PASSWORD)).isTrue();
@@ -130,13 +131,13 @@ class PasswordChangeFlowTest {
                 .andExpect(forwardedUrl("/users/login-error"));
     }
 
-    /** An iPhone's, a browser's and the longest one allowed: without a sign, or with one the old rules didn't know. */
+    /** A password of 21 characters, and the longest one allowed. */
     @ParameterizedTest
-    @ValueSource(strings = {"hukgeq-7dyqbo-Zivtuh", "gT5kPq9ZrW2mXa7", "aA1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"})
-    void passwordsSuggestedByPhonesAndBrowsersAreAccepted(String suggested) throws Exception {
-        change(PASSWORD, suggested, suggested, "CHANGED");
+    @ValueSource(strings = {"hukgeq#7dyqbo#Zivtuhx", "aA1!bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"})
+    void longPasswordsAreAccepted(String longOne) throws Exception {
+        change(PASSWORD, longOne, longOne, "CHANGED");
 
-        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(suggested))
+        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(longOne))
                 .andExpect(redirectedUrl("/"));
     }
 

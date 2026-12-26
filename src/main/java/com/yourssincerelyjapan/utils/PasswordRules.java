@@ -15,9 +15,8 @@ public final class PasswordRules {
     }
 
     /**
-     * 8–64 characters with a digit, a lowercase and an uppercase letter. No sign is asked for and long ones are fine, so
-     * the passwords that phones, browsers and password managers suggest are accepted. Signing in doesn't check the
-     * rules, only the password.
+     * 8–64 characters with a digit, a lowercase and an uppercase letter, and one of !@#%&$*. Signing in doesn't check
+     * the rules, only the password.
      */
     public static boolean isStrongEnough(String password) {
         return password != null

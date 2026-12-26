@@ -62,7 +62,7 @@ function validateRegistrationForm(event) {
     passwordInput.classList.remove('is-invalid');
     passwordAlert.innerHTML = '';
 
-    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,64}$/;
+    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*]).{8,64}$/;
 
     if (!passwordPattern.test(passwordValue)) {
         isValid = false;

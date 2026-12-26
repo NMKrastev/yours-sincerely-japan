@@ -140,7 +140,7 @@ function validatePassword(event) {
         return;
     }
 
-    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])/;
+    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*])/;
 
     if (!passwordPattern.test(passwordValue)) {
         isValid = false;
@@ -148,7 +148,8 @@ function validatePassword(event) {
             'Password must contain at least:<br>' +
             '- One lowercase<br>' +
             '- One uppercase<br>' +
-            '- One number';
+            '- One number<br>' +
+            '- One special symbol: !, @, #, %, &, $, *';
         passwordInput.classList.add('is-invalid');
         event.preventDefault();
     }
