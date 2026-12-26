@@ -20,7 +20,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -146,7 +145,7 @@ class PlaceAndTagFlowTest {
                 story.getTags().add(this.tag);
                 story.getPictures().add(this.pictureRepository.save(ArticlePicture.builder().name("a.jpg").type("image/jpeg").build()));
                 stories.add(this.articleRepository.save(story));
-                this.mockMvc.perform(MockMvcRequestBuilders.post("/articles/single-article/" + story.getId() + "/saved").param("on", "true")
+                this.mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/articles/single-article/" + story.getId() + "/saved").param("on", "true")
                         .with(user(this.writer.getEmail()).roles("USER")).with(csrf())).andExpect(status().is3xxRedirection());
             }
 
