@@ -27,7 +27,7 @@ class FirstLinesTest {
         final Matcher lines = Pattern.compile("<a href=\"(/articles/new\\?line=[a-z]+)\">([^<]+)</a>").matcher(page("/"));
         int found = 0;
         while (lines.find()) {
-            assertThat(page(lines.group(1))).as(lines.group(1)).contains("placeholder=\"" + lines.group(2).replace("'", "&#39;") + "\u2026\"");
+            assertThat(page(lines.group(1))).as(lines.group(1)).contains("The line you picked: &ldquo;" + lines.group(2).replace("'", "&#39;") + "&hellip;");
             found++;
         }
         assertThat(found).isEqualTo(3);
@@ -37,7 +37,7 @@ class FirstLinesTest {
     @WithMockUser(username = "first-lines@test.bg", roles = "USER")
     void anythingElseInTheAddressChangesNothing() throws Exception {
         for (final String address : new String[]{"/articles/new", "/articles/new?line=", "/articles/new?line=Buy+this"}) {
-            assertThat(page(address)).contains("placeholder=\"Where were you, and what happened?\"").doesNotContain("Buy this");
+            assertThat(page(address)).doesNotContain("The line you picked").doesNotContain("Buy this");
         }
     }
 

@@ -60,8 +60,9 @@
 
                 <div class="mb-4">
                     <label for="content" class="form-label">Story</label>
+                    <p class="editor-hint mt-0 mb-2" id="first-line" th:if="${firstLine}">The line you picked: &ldquo;<th:block th:text="${firstLine}"></th:block>&hellip;&rdquo;</p>
                     <textarea class="form-control" id="content" name="content" rows="12" maxlength="50000"
-                              th:placeholder="${firstLine == null ? 'Where were you, and what happened?' : firstLine + '…'}" aria-describedby="content-hint content-error"
+                              placeholder="Where were you, and what happened?" aria-describedby="first-line content-hint content-error"
                               th:text="*{content}"></textarea>
                     <p class="editor-hint" id="content-hint">Leave an empty line between paragraphs. No need to sign it:
                         we add &ldquo;Yours sincerely&rdquo; and the writer's name.</p>
