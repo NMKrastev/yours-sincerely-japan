@@ -10,7 +10,7 @@ import org.springframework.security.web.authentication.SavedRequestAwareAuthenti
 
 import java.io.IOException;
 
-/** After a sign-in with the password: remembers the browser (see {@link KnownBrowsers}) and opens the home page. */
+/** After a sign-in with the password: remembers the browser (see {@link KnownBrowsers}) and opens the page they came from. */
 public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
     private final UserRepository userRepository;
@@ -20,7 +20,13 @@ public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccess
         this.userRepository = userRepository;
         this.knownBrowsers = knownBrowsers;
         this.setDefaultTargetUrl("/");
-        this.setAlwaysUseDefaultTargetUrl(true);
+    }
+
+    /** Back to the page the sign-in link was on, or the home page. */
+    @Override
+    protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response) {
+
+        return SignInReturn.page(request.getParameter(SignInReturn.PARAMETER)).orElse(this.getDefaultTargetUrl());
     }
 
     @Override

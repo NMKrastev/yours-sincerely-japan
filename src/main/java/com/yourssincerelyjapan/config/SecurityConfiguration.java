@@ -68,7 +68,7 @@ public class SecurityConfiguration {
                 .addFilterBefore(new SignInLimitFilter(attemptLimits, accountEmails, knownBrowsers, paths,
                                 "/users/login", "/users/login-error"),
                         UsernamePasswordAuthenticationFilter.class)
-                // A sign-in always ends on the home page, so the page that asked for it isn't kept in the session.
+                // The sign-in link itself says where to go afterwards (SignInReturn), so nothing is kept in the session for it.
                 .requestCache(cache -> cache.disable())
                 // On top of Spring's own headers (no framing, no guessing of file types, HTTPS only)
                 .headers(headers -> headers
@@ -179,7 +179,7 @@ public class SecurityConfiguration {
                                     .passwordParameter("password")
                                     .authenticationDetailsSource((HttpServletRequest request) -> new SignInDetails(request,
                                             knownBrowsers.find(request, request.getParameter("email")).orElse(null)))
-                                    // Always to the home page
+                                    // To the page the sign-in link was on, or the home page
                                     .successHandler(new SignInSuccessHandler(userRepository, knownBrowsers))
                                     .failureForwardUrl("/users/login-error");
                         }
