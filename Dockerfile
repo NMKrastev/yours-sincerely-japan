@@ -25,7 +25,7 @@ WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
 # Pictures live here, on a Docker volume (see deploy/docker-compose.yml); the app user must be able to write.
 RUN mkdir -p /data/media && chown app:app /data/media
-# The libraries first: they change only with pom.xml, so most new versions send the server only the small app.jar.
+# The libraries first: they change only with pom.xml, so most new versions send the server only app.jar and app.jsa (below).
 COPY --from=build /workspace/unpacked/lib lib
 COPY --from=build /workspace/unpacked/app.jar app.jar
 EXPOSE 8080
@@ -38,7 +38,7 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 RUN DB_DEFAULT_ADMIN=x DB_DEFAULT_ADMIN_PASS=x RECAPTCHA_SITE_KEY=x RECAPTCHA_SECRET_KEY=x APIKEY=x EMAIL_HOST=localhost \
     EMAIL_PORT=25 EMAIL_USERNAME=x@example.com EMAIL_PASSWORD=x ADMIN_FULL_NAME=x ADMIN_EMAIL=x@example.com ADMIN_PASSWORD=x \
     MEDIA_DIR=/tmp/media \
-    java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh -jar app.jar \
+    timeout 180 java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh -jar app.jar \
         --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=none \
         --spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
         --spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect \
