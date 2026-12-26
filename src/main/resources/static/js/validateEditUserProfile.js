@@ -131,16 +131,16 @@ function validatePassword(event) {
         passwordAlert.appendChild(smallPassword);
         event.preventDefault();
         return;
-    } else if (passwordValue.length > 20) {
+    } else if (passwordValue.length > 64) {
         isValid = false;
-        smallPassword.textContent = 'Password must not be longer than 20 characters.';
+        smallPassword.textContent = 'Password must not be longer than 64 characters.';
         passwordInput.classList.add('is-invalid');
         passwordAlert.appendChild(smallPassword);
         event.preventDefault();
         return;
     }
 
-    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*])/;
+    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])/;
 
     if (!passwordPattern.test(passwordValue)) {
         isValid = false;
@@ -148,8 +148,7 @@ function validatePassword(event) {
             'Password must contain at least:<br>' +
             '- One lowercase<br>' +
             '- One uppercase<br>' +
-            '- One number<br>' +
-            '- One special symbol: !, @, #, %, &, $, *';
+            '- One number';
         passwordInput.classList.add('is-invalid');
         event.preventDefault();
     }

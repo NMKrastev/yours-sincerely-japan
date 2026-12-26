@@ -8,6 +8,8 @@ import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.ReCaptchaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -108,7 +110,9 @@ class PasswordChangeFlowTest {
         change(PASSWORD, NEW_PASSWORD, "Other123#", "MISMATCH");
         change(PASSWORD, "short1!", "short1!", "TOO_WEAK");
         change(PASSWORD, "nouppercase1!", "nouppercase1!", "TOO_WEAK");
-        change(PASSWORD, "Waytoolongpassword123!", "Waytoolongpassword123!", "TOO_WEAK");
+        change(PASSWORD, "NoNumberInHere", "NoNumberInHere", "TOO_WEAK");
+        final String tooLong = "Aa1" + "x".repeat(62);
+        change(PASSWORD, tooLong, tooLong, "TOO_WEAK");
         change(PASSWORD, PASSWORD, PASSWORD, "SAME_AS_CURRENT");
         assertThat(passwordIs(PASSWORD)).isTrue();
     }
@@ -124,6 +128,16 @@ class PasswordChangeFlowTest {
                 .andExpect(redirectedUrl("/"));
         this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(PASSWORD))
                 .andExpect(forwardedUrl("/users/login-error"));
+    }
+
+    /** An iPhone's, a browser's and the longest one allowed: without a sign, or with one the old rules didn't know. */
+    @ParameterizedTest
+    @ValueSource(strings = {"hukgeq-7dyqbo-Zivtuh", "gT5kPq9ZrW2mXa7", "aA1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"})
+    void passwordsSuggestedByPhonesAndBrowsersAreAccepted(String suggested) throws Exception {
+        change(PASSWORD, suggested, suggested, "CHANGED");
+
+        this.mockMvc.perform(formLogin("/users/login").userParameter("email").user(this.owner.getEmail()).password(suggested))
+                .andExpect(redirectedUrl("/"));
     }
 
     @Test

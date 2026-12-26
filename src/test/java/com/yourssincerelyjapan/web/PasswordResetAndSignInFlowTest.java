@@ -218,7 +218,7 @@ class PasswordResetAndSignInFlowTest {
         this.mockMvc.perform(post("/users/password/reset").param("g-recaptcha-response", "person").with(csrf())
                         .param("token", token).param("password", "weak").param("confirmPassword", "weak"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("too weak")));
+                .andExpect(content().string(containsString("follow the rules below")));
 
         assertThat(this.passwordEncoder.matches(PASSWORD, reload().getPassword())).isTrue();
         assertThat(reload().getPasswordResetTokenHash()).isNotNull();
