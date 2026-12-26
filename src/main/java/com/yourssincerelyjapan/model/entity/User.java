@@ -94,6 +94,11 @@ public class User extends BaseEntity {
     @Column(name = "about", length = MAX_ABOUT_LENGTH)
     private String about;
 
+    /** Whether they want an email when somebody comments on their story or replies to them. */
+    @Column(name = "comment_emails", nullable = false)
+    @Builder.Default
+    private boolean commentEmails = true;
+
     public boolean isBlocked() {
         return this.blockedOn != null;
     }
