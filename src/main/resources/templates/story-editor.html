@@ -75,7 +75,7 @@
                         <li th:each="picture, stat : ${pictures}">
                             <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=${picture.id})}" th:alt="${picture.description} ?: |Photo ${stat.count}|"/>
                             <input class="form-control" type="text" maxlength="200" autocomplete="off"
-                                   placeholder="What does it show?" th:aria-label="|What photo ${stat.count} shows|"
+                                   placeholder="What's in it?" th:aria-label="|What photo ${stat.count} shows|"
                                    aria-describedby="photos-describe" th:name="|pictureDescriptions[${picture.id}]|"
                                    th:value="${story.pictureDescriptions != null and story.pictureDescriptions.containsKey(picture.id)
                                        ? story.pictureDescriptions.get(picture.id) : picture.description}"/>

@@ -92,7 +92,7 @@
             description.name = `newDescriptions[${index}]`;
             description.maxLength = 200;
             description.autocomplete = 'off';
-            description.placeholder = 'What does it show?';
+            description.placeholder = "What's in it?";
             description.setAttribute('aria-label', `What ${file.name} shows`);
             description.setAttribute('aria-describedby', 'photos-describe');
             description.value = descriptions.get(file) ?? '';
