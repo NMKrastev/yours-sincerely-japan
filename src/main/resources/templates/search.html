@@ -25,7 +25,7 @@
             <th:block th:if="${stories.getTotalElements() > 0}">
                 <h2 class="search-count" th:text="|${stories.getTotalElements()} ${stories.getTotalElements() == 1 ? 'story' : 'stories'} for “${searched}”|"></h2>
                 <div class="story-grid">
-                    <th:block th:each="article : ${stories}">
+                    <th:block th:each="article, card : ${stories}" th:with="onFirstScreen=${card.first}">
                         <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
                     </th:block>
                 </div>

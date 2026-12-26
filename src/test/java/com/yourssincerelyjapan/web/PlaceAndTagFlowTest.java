@@ -1,11 +1,13 @@
 package com.yourssincerelyjapan.web;
 
 import com.yourssincerelyjapan.model.entity.Article;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import com.yourssincerelyjapan.model.entity.Category;
 import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.CategoryEnum;
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.enums.UserRoleEnum;
+import com.yourssincerelyjapan.repository.ArticlePictureRepository;
 import com.yourssincerelyjapan.repository.ArticleRepository;
 import com.yourssincerelyjapan.repository.CategoryRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
@@ -43,6 +45,7 @@ class PlaceAndTagFlowTest {
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private CategoryRepository categoryRepository;
+    @Autowired private ArticlePictureRepository pictureRepository;
 
     private User writer;
     private String tag;
@@ -93,6 +96,36 @@ class PlaceAndTagFlowTest {
         // Searching finds the tag, and the region around the place.
         assertThat(page("/search?q={q}", this.tag + " kyushu")).contains("1 story for", this.title);
         assertThat(page("/search?q={q}", this.tag + " kansai")).contains("Nothing found for");
+    }
+
+    /** The first photo of a list is on the first screen, so it doesn't wait. The others load when the reader comes near. */
+    @Test
+    void onlyTheFirstPhotoOfAListIsLoadedAtOnce() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            final Article story = Article.builder().title(this.title + i).content("Hot water and cold air, all day long.")
+                    .createdOn(LocalDateTime.now().plusDays(1)).place(Prefecture.OITA).user(this.writer)
+                    .categories(new ArrayList<>(java.util.List.of(this.categoryRepository.findByName(CategoryEnum.TRAVEL))))
+                    .pictures(new ArrayList<>()).comments(new ArrayList<>()).build();
+            story.getTags().add(this.tag);
+            story.getPictures().add(this.pictureRepository.save(ArticlePicture.builder().name("a.jpg").type("image/jpeg").build()));
+            this.articleRepository.save(story);
+        }
+
+        for (final String list : new String[]{"/tags/" + this.tag, "/places/oita", "/categories/travel", "/search?q=" + this.tag}) {
+            final String[] photos = page(list).split("<img class=\"story-card-photo\"");
+            assertThat(photos).as(list).hasSizeGreaterThanOrEqualTo(4);
+            assertThat(photos[1].substring(0, photos[1].indexOf('>'))).as(list).contains("fetchpriority=\"high\"").doesNotContain("loading");
+            for (int i = 2; i < photos.length; i++) {
+                assertThat(photos[i].substring(0, photos[i].indexOf('>'))).as(list).contains("loading=\"lazy\"").doesNotContain("fetchpriority");
+            }
+        }
+        assertThat(page("/categories/all").split("fetchpriority=\"high\"")).hasSizeLessThanOrEqualTo(2);
+        // Far down the page
+        assertThat(page("/")).doesNotContainPattern("story-card-photo\"[^>]*fetchpriority");
+
+        // They are newer than every other story, and other tests look for theirs among the newest.
+        this.articleRepository.deleteAll(this.articleRepository.findAll().stream()
+                .filter(story -> story.getTitle().startsWith(this.title)).toList());
     }
 
     @Test
