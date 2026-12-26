@@ -102,6 +102,7 @@ public class AccountExportServiceImpl implements AccountExportService {
         account.put("modifiedOn", text(user.getModifiedOn()));
         account.put("roles", user.getRoles().stream().map(role -> role.getName().name()).toList());
         account.put("about", user.getAbout());
+        account.put("emailsAboutComments", user.isCommentEmails());
         final UserProfilePicture profilePicture = user.getProfilePicture();
         account.put("profilePicture", profilePicture == null ? null : this.photo(photos, PictureKind.PROFILE,
                 profilePicture.getId(), profilePicture.getName(), site + "/media/profiles/"));

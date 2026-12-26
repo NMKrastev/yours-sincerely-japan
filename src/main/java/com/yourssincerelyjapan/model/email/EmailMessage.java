@@ -12,6 +12,7 @@ import java.util.List;
  * @param buttonText label of the call-to-action button, or {@code null} for none
  * @param buttonUrl  where the button leads, or {@code null} for none
  * @param footerNote why the recipient got this email
+ * @param offUrl     where such emails can be switched off, or {@code null} for those about the account itself
  */
 public record EmailMessage(String subject,
                            String preheader,
@@ -19,7 +20,13 @@ public record EmailMessage(String subject,
                            List<String> paragraphs,
                            String buttonText,
                            String buttonUrl,
-                           String footerNote) {
+                           String footerNote,
+                           String offUrl) {
+
+    public EmailMessage(String subject, String preheader, String name, List<String> paragraphs, String buttonText,
+                        String buttonUrl, String footerNote) {
+        this(subject, preheader, name, paragraphs, buttonText, buttonUrl, footerNote, null);
+    }
 
     public boolean hasButton() {
         return buttonText != null && buttonUrl != null;
@@ -38,6 +45,9 @@ public record EmailMessage(String subject,
         }
         text.append("— ").append(siteName).append("\n").append(siteUrl).append("\n\n");
         text.append(footerNote).append("\n");
+        if (offUrl != null) {
+            text.append("Switch these emails off: ").append(offUrl).append("\n");
+        }
         return text.toString();
     }
 }

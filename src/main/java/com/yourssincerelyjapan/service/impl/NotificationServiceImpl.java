@@ -8,7 +8,10 @@ import com.yourssincerelyjapan.model.entity.User;
 import com.yourssincerelyjapan.model.enums.NotificationKind;
 import com.yourssincerelyjapan.repository.NotificationRepository;
 import com.yourssincerelyjapan.repository.UserRepository;
+import com.yourssincerelyjapan.security.AttemptLimits;
+import com.yourssincerelyjapan.service.EmailService;
 import com.yourssincerelyjapan.service.NotificationService;
+import com.yourssincerelyjapan.utils.AfterCommit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -28,11 +31,16 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final EmailService emailService;
+    private final AttemptLimits attemptLimits;
 
-    public NotificationServiceImpl(NotificationRepository notificationRepository, UserRepository userRepository) {
+    public NotificationServiceImpl(NotificationRepository notificationRepository, UserRepository userRepository,
+                                   EmailService emailService, AttemptLimits attemptLimits) {
 
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
+        this.emailService = emailService;
+        this.attemptLimits = attemptLimits;
     }
 
     @Override
@@ -45,11 +53,11 @@ public class NotificationServiceImpl implements NotificationService {
 
         conversation.stream()
                 .filter(member -> told.add(member.getId()))
-                .forEach(member -> this.save(member, comment.getUser(), NotificationKind.REPLY, comment, null));
+                .forEach(member -> this.tell(member, NotificationKind.REPLY, comment));
 
         final User writer = comment.getArticle().getUser();
         if (writer != null && told.add(writer.getId())) {
-            this.save(writer, comment.getUser(), NotificationKind.COMMENT, comment, null);
+            this.tell(writer, NotificationKind.COMMENT, comment);
         }
     }
 
@@ -98,6 +106,31 @@ public class NotificationServiceImpl implements NotificationService {
 
         return authentication == null || authentication instanceof AnonymousAuthenticationToken ? 0
                 : this.notificationRepository.countUnread(authentication.getName());
+    }
+
+    private void tell(User member, NotificationKind kind, Comment comment) {
+
+        // Counted before this one is saved.
+        if (wantsEmail(member, comment) && this.attemptLimits.tryCommentEmail(member.getId(),
+                this.notificationRepository.countUnread(member.getEmail()) == 0)) {
+            final String name = member.getFullName();
+            final String email = member.getEmail();
+            final String title = comment.getArticle().getTitle();
+            final Long id = comment.getId();
+            AfterCommit.send(() -> this.emailService.sendCommentNotice(name, email, title, id, kind == NotificationKind.COMMENT));
+        }
+
+        this.save(member, comment.getUser(), kind, comment, null);
+    }
+
+    /** Not about what they couldn't read on the site: posts of a member whose posts are hidden. */
+    private static boolean wantsEmail(User member, Comment comment) {
+
+        final User writer = comment.getArticle().getUser();
+        return member.isCommentEmails() && member.isEnabled() && !member.isBlocked()
+                && !comment.getUser().isPostsHidden() && (writer == null || !writer.isPostsHidden())
+                && (comment.getReplyTo() == null || comment.getReplyTo().getUser() == null
+                    || !comment.getReplyTo().getUser().isPostsHidden());
     }
 
     private void save(User user, User actor, NotificationKind kind, Comment comment, Dream dream) {

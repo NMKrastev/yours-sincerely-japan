@@ -113,4 +113,13 @@ public enum EmailConstant {
             + "and readers can see your stories, comments and dreams.";
     public static final String TEXT_UNBLOCKED_RULES = "Please keep to the house rules. The link is at the bottom of every page.";
     public static final String BUTTON_SIGN_IN = "Sign in";
+
+    public static final String SUBJECT_COMMENT = "A new comment on your story";
+    public static final String SUBJECT_REPLY = "A new reply in your conversation";
+    public static final String PREHEADER_COMMENT = "Somebody wrote back.";
+    public static final String TEXT_COMMENT = "Somebody wrote a comment on your story \u201c%s\u201d.";
+    public static final String TEXT_REPLY = "Somebody wrote a reply in a conversation you take part in, under the story \u201c%s\u201d.";
+    public static final String TEXT_COMMENT_HOW_OFTEN = "While you have notifications you haven't seen, we send at most one "
+            + "of these emails a day.";
+    public static final String BUTTON_COMMENT = "Read it";
 }

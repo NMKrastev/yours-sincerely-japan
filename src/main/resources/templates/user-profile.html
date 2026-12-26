@@ -171,6 +171,22 @@
                         </th:block>
                     </section>
 
+                    <section class="profile-section" id="emails">
+                        <h2>Emails</h2>
+                        <form th:action="@{/users/profile/comment-emails}" th:method="PATCH">
+                            <div class="profile-row">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="commentEmails" name="on" value="true"
+                                           th:checked="*{commentEmails}" aria-describedby="commentEmails-hint"/>
+                                    <label class="form-check-label" for="commentEmails">Email me when somebody comments on my story or replies to me</label>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-soft">Save</button>
+                            </div>
+                            <p class="editor-hint" id="commentEmails-hint">Emails about your account itself, such as a changed password, always come.</p>
+                        </form>
+                        <div class="alert alert-success" role="status" th:if="${commentEmailsSaved}"><small>Saved.</small></div>
+                    </section>
+
                     <section class="profile-section" id="your-data">
                         <h2>Your data</h2>
                         <div class="profile-row">
