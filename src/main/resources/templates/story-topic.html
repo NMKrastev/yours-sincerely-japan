@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!--/* The stories from one place or with one tag. Model: heading, stories (a Page), path, and for a place its region. */-->
+<!--/* The stories from one place or with one tag. Model: heading, stories (a Page), path, and for a place its region.
+     Search engines are asked to leave out a tag with one or two stories: such a page says little more than the stories do. */-->
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments/head.html :: head(title=${region == null ? 'Stories tagged ' + heading : 'Stories from ' + heading}, description=${region == null ? 'Stories about Japan with the tag ' + heading + '.' : 'Stories and tips from ' + heading + ', Japan: places to see, things to eat and what to know before you go.'}, noindex=${stories.getTotalElements() == 0})}"></head>
+<head th:replace="~{fragments/head.html :: head(title=${region == null ? 'Stories tagged ' + heading : 'Stories from ' + heading}, description=${region == null ? 'Stories about Japan with the tag ' + heading + '.' : 'Stories and tips from ' + heading + ', Japan: places to see, things to eat and what to know before you go.'}, noindex=${stories.getTotalElements() < (region == null ? 3 : 1)})}"></head>
 
 <body>
 <div class="site">
