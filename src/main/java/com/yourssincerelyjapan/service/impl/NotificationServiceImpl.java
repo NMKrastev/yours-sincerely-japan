@@ -95,10 +95,10 @@ public class NotificationServiceImpl implements NotificationService {
         final List<Long> ids = shown.map(Notification::getId).getContent();
         if (!ids.isEmpty()) {
             this.notificationRepository.markRead(user.getId(), ids, LocalDateTime.now());
-            // Only here, not when a comment finds none unread: deleting a comment takes its notification away too.
-            if (this.notificationRepository.countUnread(principal.getUsername()) == 0) {
-                this.attemptLimits.notificationsSeen(user.getId());
-            }
+        }
+        // Only here, not when a comment finds none unread: deleting a comment takes its notification away too.
+        if (this.notificationRepository.countUnread(principal.getUsername()) == 0) {
+            this.attemptLimits.notificationsSeen(user.getId());
         }
 
         return notifications;
