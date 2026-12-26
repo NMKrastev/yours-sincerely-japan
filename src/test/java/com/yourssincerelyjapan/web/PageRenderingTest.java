@@ -363,7 +363,7 @@ class PageRenderingTest {
     void theSignUpFormIsSentOnce() throws Exception {
         this.mockMvc.perform(get("/users/registration"))
                 .andExpect(content().string(matchesPattern("(?s).*<form[^>]* data-send-once[\\s>].*<button type=\"submit\" class=\"g-recaptcha [^>]*>Sign up<.*")))
-                .andExpect(content().string(matchesPattern("(?s).*/js/checkedForm-.*/js/sendOnce-.*recaptcha/api.js.*")));
+                .andExpect(content().string(matchesPattern("(?s).*/js/checkedForm-.*/js/sendOnce-.*/js/recaptchaWhenNeeded-.*")));
     }
 
     @Test
