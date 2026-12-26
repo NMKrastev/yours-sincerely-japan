@@ -1,5 +1,6 @@
 package com.yourssincerelyjapan.web;
 
+import com.yourssincerelyjapan.web.view.Season;
 import org.springframework.http.HttpStatus;
 import com.yourssincerelyjapan.exception.StoryChangedMeanwhileException;
 import com.yourssincerelyjapan.exception.UnreadablePictureException;
@@ -137,14 +138,29 @@ public class ArticleController {
         return new ModelAndView("redirect:/");
     }
 
-    /** The empty editor. "Write in this category" opens it with that category ticked. */
+    /**
+     * The empty editor. "Write in this category" opens it with that category ticked, and a first line picked on the
+     * home page is shown where the story goes.
+     */
     @GetMapping("/new")
-    public ModelAndView createNewArticle(@RequestParam(value = "category", required = false) String category) {
+    public ModelAndView createNewArticle(@RequestParam(value = "category", required = false) String category,
+                                         @RequestParam(value = "line", required = false) String line) {
 
         final ArticleDTO story = new ArticleDTO();
         story.setSelected(category == null ? List.of() : List.of(category));
 
-        return new ModelAndView(EDITOR_VIEW, "story", story);
+        return new ModelAndView(EDITOR_VIEW, "story", story).addObject("firstLine", firstLine(line));
+    }
+
+    /** The first lines on the home page, by a short name, so an address can't put other words into the editor. */
+    private static String firstLine(String line) {
+
+        return switch (line == null ? "" : line) {
+            case "season" -> Season.now().getFirstLine();
+            case "surprised" -> "A place that surprised you";
+            case "known" -> "One thing you wish you'd known before going";
+            default -> null;
+        };
     }
 
     @PostMapping("/new")
