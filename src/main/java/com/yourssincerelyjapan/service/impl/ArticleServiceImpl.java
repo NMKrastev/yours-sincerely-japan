@@ -87,7 +87,7 @@ public class ArticleServiceImpl implements ArticleService {
         newArticle.setTags(new LinkedHashSet<>(Tags.parse(newArticleDTO.getTags())));
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(pictures);
+                this.articlePictureService.saveArticlePictures(pictures, newArticleDTO.getNewDescriptions());
         newArticle.setPictures(savedArticlePictures);
 
         final User articleOwner = this.userService
@@ -297,9 +297,10 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         this.removePictures(article, articleDTO.getRemovePictures());
+        this.articlePictureService.describePictures(article, articleDTO.getPictureDescriptions());
 
         final List<ArticlePicture> savedArticlePictures =
-                this.articlePictureService.saveArticlePictures(newPictures);
+                this.articlePictureService.saveArticlePictures(newPictures, articleDTO.getNewDescriptions());
         article.getPictures().addAll(savedArticlePictures);
 
         final List<Category> selectedCategories =

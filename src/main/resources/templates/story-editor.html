@@ -73,7 +73,12 @@
                     <legend class="form-label">Photos in this story</legend>
                     <ul class="photo-list">
                         <li th:each="picture, stat : ${pictures}">
-                            <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=${picture.id})}" th:alt="|Photo ${stat.count}|"/>
+                            <img loading="lazy" th:src="@{/media/articles/{id}/thumb(id=${picture.id})}" th:alt="${picture.description} ?: |Photo ${stat.count}|"/>
+                            <input class="form-control" type="text" maxlength="200" autocomplete="off"
+                                   placeholder="What's in it?" th:aria-label="|What photo ${stat.count} shows|"
+                                   aria-describedby="photos-describe" th:name="|pictureDescriptions[${picture.id}]|"
+                                   th:value="${story.pictureDescriptions != null and story.pictureDescriptions.containsKey(picture.id)
+                                       ? story.pictureDescriptions.get(picture.id) : picture.description}"/>
                             <label class="photo-remove">
                                 <input class="form-check-input" type="checkbox" name="removePictures" th:value="${picture.id}"
                                        th:checked="*{removePictures != null and removePictures.contains(__${picture.id}__L)}"/>
@@ -89,6 +94,8 @@
                            accept="image/png,image/jpeg,image/webp" aria-describedby="photos-hint photos-error"/>
                     <p class="editor-hint" id="photos-hint">Use photos you took yourself, or have permission to share.
                         Big ones are made smaller before they are sent.</p>
+                    <p class="editor-hint" id="photos-describe">You can say in a few words what each photo shows, for people
+                        who can't see it.</p>
                     <p class="field-error" id="photos-error" role="alert"
                        th:text="${#fields.hasErrors('uploadImages')} ? ${#fields.errors('uploadImages')[0]}"></p>
                     <ul class="photo-list" id="chosen-photos" aria-label="Photos you chose"></ul>

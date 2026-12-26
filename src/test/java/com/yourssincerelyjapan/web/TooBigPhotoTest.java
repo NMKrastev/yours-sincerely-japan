@@ -17,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,17 +25,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TooBigPhotoTest {
 
-    private static final String SWALLOW = "server.tomcat.max-swallow-size";
+    private static final List<String> SETTINGS = List.of("server.tomcat.max-swallow-size", "server.tomcat.max-part-count");
 
     @LocalServerPort private int port;
 
-    /** The tests have their own application.properties, so take the setting from the real one. */
+    /** The tests have their own application.properties, so take the settings from the real one. */
     @DynamicPropertySource
-    static void useTheRealSetting(DynamicPropertyRegistry registry) throws IOException {
-        final String value = PropertiesLoaderUtils
-                .loadProperties(new FileSystemResource("src/main/resources/application.properties"))
-                .getProperty(SWALLOW, "2MB");
-        registry.add(SWALLOW, () -> value);
+    static void useTheRealSettings(DynamicPropertyRegistry registry) throws IOException {
+        final Properties real = PropertiesLoaderUtils
+                .loadProperties(new FileSystemResource("src/main/resources/application.properties"));
+        SETTINGS.forEach(name -> registry.add(name, () -> real.getProperty(name)));
     }
 
     private static final String PHOTO = "name=\"profilePicture\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg";
@@ -56,6 +56,22 @@ class TooBigPhotoTest {
             assertThat(answer.headers().firstValue("Content-Security-Policy")).isPresent();
             assertThat(answer.headers().firstValue("X-Frame-Options")).contains("DENY");
         }
+    }
+
+    /** A story keeps 20 photos, takes 20 new ones instead, and says what each shows: 94 fields and photos at most. */
+    @Test
+    void aStoryWithManyDescribedPhotosIsNotTooBig() throws Exception {
+        assertThat(sendParts(94)).isNotEqualTo(413);
+        assertThat(sendParts(101)).isEqualTo(413);
+    }
+
+    private int sendParts(int count) throws Exception {
+        return HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/users/registration"))
+                        .header("Accept", "text/html").header("Content-Type", "multipart/form-data; boundary=b")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                "--b\r\nContent-Disposition: form-data; name=\"words\"\r\n\r\nx\r\n".repeat(count) + "--b--\r\n")).build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode();
     }
 
     /** The rest of a far bigger one isn't read to the end: the connection is cut. */

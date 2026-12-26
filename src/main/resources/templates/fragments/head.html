@@ -3,7 +3,7 @@
 <head th:fragment="head">
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <!--/* Pages may pass: title, description, image (a site path), imageSize (its width and height), type ('article'), noindex (true). */-->
+    <!--/* Pages may pass: title, description, image (a site path), imageSize (its width and height), imageText (what it shows), type ('article'), noindex (true). */-->
     <title th:text="${@pageMeta.title(title)}">Yours sincerely, Japan</title>
     <meta name="description" th:content="${@pageMeta.excerpt(description)}"/>
     <meta name="robots" content="noindex" th:if="${noindex}"/>
@@ -21,13 +21,13 @@
         <meta property="og:image:width" th:if="${shared}" th:content="${shared.width}"/>
         <meta property="og:image:height" th:if="${shared}" th:content="${shared.height}"/>
     </th:block>
-    <meta property="og:image:alt" th:if="${type == 'article'}" th:content="${title}"/>
+    <meta property="og:image:alt" th:if="${type == 'article'}" th:content="${imageText} ?: ${title}"/>
     <!--/* X reads its own tags first; spelling them out is safer than relying on it falling back to og:. */-->
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" th:content="${title} ?: ${@pageMeta.title(null)}"/>
     <meta name="twitter:description" th:content="${@pageMeta.excerpt(description)}"/>
     <meta name="twitter:image" th:content="${@pageMeta.absolute(image)}"/>
-    <meta name="twitter:image:alt" th:if="${type == 'article'}" th:content="${title}"/>
+    <meta name="twitter:image:alt" th:if="${type == 'article'}" th:content="${imageText} ?: ${title}"/>
     <link rel="alternate" type="application/rss+xml" title="Yours sincerely, Japan: new stories" th:href="@{/feed.xml}"/>
     <th:block th:replace="~{fragments/styles.html :: styles}"></th:block>
     <!--/* Deferred, so the page shows without waiting for it. A script that uses it needs defer too. */-->

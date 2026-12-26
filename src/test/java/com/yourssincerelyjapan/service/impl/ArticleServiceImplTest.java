@@ -122,7 +122,7 @@ class ArticleServiceImplTest {
         Article newArticle = createTestArticle();
         when(articleMapper.newArticleDtoToArticle(articleDTO)).thenReturn(newArticle);
         when(categoryService.getSelectedCategories(articleDTO.getSelected())).thenReturn(Collections.emptyList());
-        when(articlePictureService.saveArticlePictures(any())).thenReturn(Collections.emptyList());
+        when(articlePictureService.saveArticlePictures(any(), any())).thenReturn(Collections.emptyList());
         when(userService.findUserByEmail(user.getEmail())).thenReturn(Optional.of(createTestUser()));
         when(articleRepository.save(any(Article.class))).thenReturn(newArticle);
 
