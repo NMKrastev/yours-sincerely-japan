@@ -2,6 +2,7 @@ package com.yourssincerelyjapan.model.dto;
 
 import com.yourssincerelyjapan.validation.SomethingWritten;
 import com.yourssincerelyjapan.utils.FormText;
+import com.yourssincerelyjapan.utils.PasswordRules;
 import com.yourssincerelyjapan.validation.FieldMatch;
 import com.yourssincerelyjapan.validation.NoLink;
 import com.yourssincerelyjapan.validation.ValidEmail;
@@ -44,12 +45,12 @@ public class UserRegistrationDTO {
     }
 
     @NotEmpty(message = MANDATORY_FIELD)
-    @Size(min = 8, max = 20, message = PASSWORD_LENGTH)
+    @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = PASSWORD_LENGTH)
     @Pattern(regexp = PASSWORD_REGEX, message = PASSWORD_SPECIAL_SYMBOL)
     private String password;
 
     @NotEmpty(message = MANDATORY_FIELD)
-    @Size(min = 8, max = 20, message = PASSWORD_LENGTH)
+    @Size(min = PasswordRules.MIN_LENGTH, max = PasswordRules.MAX_LENGTH, message = PASSWORD_LENGTH)
     private String confirmPassword;
 
     private LocalDateTime createdOn;
