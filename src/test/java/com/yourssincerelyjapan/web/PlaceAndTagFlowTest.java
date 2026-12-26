@@ -165,4 +165,15 @@ class PlaceAndTagFlowTest {
         this.mockMvc.perform(get("/places/atlantis")).andExpect(status().isNotFound());
         assertThat(Prefecture.values()).hasSize(47);
     }
+
+    @Test
+    void searchEnginesLeaveOutATagWithFewStories() throws Exception {
+        post("OITA", this.tag);
+        assertThat(page("/places/oita")).doesNotContain("noindex");
+        assertThat(page("/tags/" + this.tag)).contains("noindex");
+        post("OITA", this.tag);
+        assertThat(page("/tags/" + this.tag)).contains("noindex");
+        post("OITA", this.tag);
+        assertThat(page("/tags/" + this.tag)).doesNotContain("noindex");
+    }
 }
