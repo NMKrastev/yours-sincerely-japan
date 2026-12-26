@@ -15,12 +15,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +46,7 @@ class PlaceAndTagFlowTest {
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private CategoryRepository categoryRepository;
+    @Autowired private TransactionTemplate inTransaction;
 
     private User writer;
     private String tag;
@@ -93,6 +97,50 @@ class PlaceAndTagFlowTest {
         // Searching finds the tag, and the region around the place.
         assertThat(page("/search?q={q}", this.tag + " kyushu")).contains("1 story for", this.title);
         assertThat(page("/search?q={q}", this.tag + " kansai")).contains("Nothing found for");
+    }
+
+    @Test
+    void moreStoriesShowsTheClosestFirst() throws Exception {
+        // From the furthest to the closest, each a day newer than the next: only the closeness puts them in order.
+        final Article story = saved("the story", 100, Prefecture.OITA, CategoryEnum.TRAVEL, "a", "b");
+        final Article twoTags = saved("two tags", 90, null, null, "a", "b");
+        final Article tagAndPlace = saved("a tag and the place", 80, Prefecture.OITA, null, "a", "c");
+        final Article oneTag = saved("one tag", 70, null, CategoryEnum.TRAVEL, "b");
+        final Article place = saved("the place", 60, Prefecture.OITA, null, "c");
+        final Article category = saved("the category", 50, null, CategoryEnum.TRAVEL);
+        final Article nothing = saved("nothing", 0, Prefecture.KYOTO, null);
+
+        assertThat(closest(story, 3)).containsExactly(twoTags.getId(), tagAndPlace.getId(), oneTag.getId());
+        assertThat(closest(story, 5000)).contains(place.getId(), nothing.getId()).doesNotContain(story.getId()).doesNotHaveDuplicates();
+        assertThat(closest(story, 5000)).containsSubsequence(place.getId(), category.getId(), nothing.getId());
+
+        assertThat(page("/articles/single-article/" + story.getId())).containsSubsequence("More stories",
+                "two tags " + this.tag, "a tag and the place " + this.tag, "one tag " + this.tag);
+
+        // One without tags, place or category still has something to show: its place in the order comes from the date.
+        assertThat(closest(nothing, 3)).hasSize(3);
+        final Article bare = saved("bare", 50, null, null);
+        assertThat(closest(bare, 3)).hasSize(3).doesNotContain(bare.getId());
+
+        this.writer.setPostsHidden(true);
+        this.userRepository.save(this.writer);
+        assertThat(closest(story, 5000)).doesNotContain(twoTags.getId(), place.getId());
+    }
+
+    private List<Long> closest(Article story, int howMany) {
+        return this.inTransaction.execute(status -> this.articleRepository.findClosestTo(
+                this.articleRepository.findById(story.getId()).orElseThrow(), Limit.of(howMany)).stream().map(Article::getId).toList());
+    }
+
+    private Article saved(String title, int daysAgo, Prefecture place, CategoryEnum category, String... tags) {
+        final Article story = Article.builder().title(title + " " + this.tag).content("Hot water and cold air, all day long.")
+                .createdOn(LocalDateTime.now().minusDays(daysAgo)).place(place).user(this.writer)
+                .categories(category == null ? new ArrayList<>() : new ArrayList<>(List.of(this.categoryRepository.findByName(category))))
+                .pictures(new ArrayList<>()).comments(new ArrayList<>()).build();
+        for (final String word : tags) {
+            story.getTags().add(word + this.tag);
+        }
+        return this.articleRepository.save(story);
     }
 
     @Test
