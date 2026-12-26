@@ -2,6 +2,7 @@
 # Starts a version of the site, and goes back to the one before if it doesn't work. The deploy workflow runs this:
 #
 #   ./update.sh <version>     a commit SHA of main, as in https://github.com/NMKrastev/yours-sincerely-japan/commits
+#                             whose Deploy ran: a change of only the instructions has no version of its own
 #
 # The deploy first copies the newest server files (this script, docker-compose.yml, Caddyfile and the others) to the
 # folder .new and runs the script from there. They are checked, then put in place, and the ones before come back too
