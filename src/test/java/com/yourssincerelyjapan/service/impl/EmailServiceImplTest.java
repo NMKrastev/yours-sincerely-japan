@@ -294,7 +294,7 @@ class EmailServiceImplTest {
         assertThat(message.getSubject()).isEqualTo("A new comment on your story");
         String off = "https://yourssincerelyjapan.com/users/profile#emails";
         assertThat(partOfType(message, "text/plain")).contains("Snow <in> Nikko", "https://yourssincerelyjapan.com/comments/7",
-                "Switch these emails off: " + off);
+                "Switch these emails off under Emails in your account settings: " + off);
         assertThat(partOfType(message, "text/html")).contains("Snow &lt;in&gt; Nikko", "href=\"" + off + "\"");
         verifyNoInteractions(emailRepository);
     }

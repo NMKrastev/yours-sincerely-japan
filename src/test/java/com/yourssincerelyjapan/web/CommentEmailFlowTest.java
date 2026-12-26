@@ -32,6 +32,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -111,6 +112,26 @@ class CommentEmailFlowTest {
         this.mockMvc.perform(get("/users/notifications").with(as(this.writer)));
         comment(this.reader);
         verifyEmails(this.writer, 2);
+    }
+
+    /** Deleting a comment takes its notification away: that must not count as seen. */
+    @Test
+    void deletingTheCommentDoesNotMakeRoomForAnotherEmail() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            comment(this.reader);
+            this.mockMvc.perform(delete("/articles/single-article/comment/delete/" + firstComment().getId())
+                    .with(as(this.reader)).with(csrf()));
+        }
+        assertThat(this.commentRepository.countVisible(this.story.getId())).isZero();
+        verifyEmails(this.writer, 1);
+    }
+
+    @Test
+    void aMemberWhoIsSwitchedOffGetsNone() throws Exception {
+        this.writer.setEnabled(false);
+        this.userRepository.save(this.writer);
+        comment(this.reader);
+        verifyEmails(this.writer, 0);
     }
 
     @Test

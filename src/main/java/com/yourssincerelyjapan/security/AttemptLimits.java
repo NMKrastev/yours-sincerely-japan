@@ -192,15 +192,13 @@ public class AttemptLimits {
         return tryOnce(this.accountExistsByEmail, email);
     }
 
-    /**
-     * Records an email about a new comment and says whether it may be sent.
-     *
-     * @param seenAll the member has seen all their earlier notifications, so this one is news again
-     */
-    public boolean tryCommentEmail(Long memberId, boolean seenAll) {
-        if (seenAll) {
-            this.commentEmailByMember.reset(String.valueOf(memberId));
-        }
+    /** The member has seen all their notifications: the next one is news again. */
+    public void notificationsSeen(Long memberId) {
+        this.commentEmailByMember.reset(String.valueOf(memberId));
+    }
+
+    /** Records an email about a new comment and says whether it may be sent. */
+    public boolean tryCommentEmail(Long memberId) {
         return tryBoth(this.commentEmailByMember, String.valueOf(memberId), this.commentEmailByEveryone, EVERYONE);
     }
 

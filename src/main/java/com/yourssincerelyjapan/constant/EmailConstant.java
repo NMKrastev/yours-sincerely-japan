@@ -116,7 +116,7 @@ public enum EmailConstant {
 
     public static final String SUBJECT_COMMENT = "A new comment on your story";
     public static final String SUBJECT_REPLY = "A new reply in your conversation";
-    public static final String PREHEADER_COMMENT = "Somebody wrote back.";
+    public static final String PREHEADER_COMMENT = "It is waiting for you on the site.";
     public static final String TEXT_COMMENT = "Somebody wrote a comment on your story \u201c%s\u201d.";
     public static final String TEXT_REPLY = "Somebody wrote a reply in a conversation you take part in, under the story \u201c%s\u201d.";
     public static final String TEXT_COMMENT_HOW_OFTEN = "While you have notifications you haven't seen, we send at most one "

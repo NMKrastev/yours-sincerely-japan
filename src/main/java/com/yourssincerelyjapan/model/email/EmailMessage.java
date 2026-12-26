@@ -46,7 +46,7 @@ public record EmailMessage(String subject,
         text.append("— ").append(siteName).append("\n").append(siteUrl).append("\n\n");
         text.append(footerNote).append("\n");
         if (offUrl != null) {
-            text.append("Switch these emails off: ").append(offUrl).append("\n");
+            text.append("Switch these emails off under Emails in your account settings: ").append(offUrl).append("\n");
         }
         return text.toString();
     }
