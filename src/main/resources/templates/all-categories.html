@@ -18,7 +18,7 @@
 
         <form th:replace="~{fragments/search-form.html :: search-form('')}"></form>
 
-        <section class="mb-5" th:each="category : ${allCategories}">
+        <section class="mb-5" th:each="category, section : ${allCategories}">
 
             <div class="section-heading align-items-center">
                 <h2><a class="text-reset text-decoration-none" th:href="@{/categories/{category}(category=${#strings.toLowerCase(category.name)})}"
@@ -34,7 +34,7 @@
             </p>
 
             <div class="story-grid">
-                <th:block th:each="article : ${category.articles}">
+                <th:block th:each="article, card : ${category.articles}" th:with="onFirstScreen=${section.first and card.first}">
                     <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
                 </th:block>
             </div>

@@ -22,7 +22,7 @@
 
         <h2 class="visually-hidden" th:unless="${#lists.isEmpty(allArticlesFromCategory.getContent())}">Stories</h2>
         <div class="story-grid">
-            <th:block th:each="article : ${allArticlesFromCategory}">
+            <th:block th:each="article, card : ${allArticlesFromCategory}" th:with="onFirstScreen=${card.first}">
                 <article th:replace="~{fragments/story-card.html :: story-card(${article})}"></article>
             </th:block>
         </div>

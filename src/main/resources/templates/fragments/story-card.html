@@ -6,12 +6,14 @@
 <span class="stamp" aria-hidden="true" th:fragment="stamp(category, size)"
       th:classappend="|${@categoryStamps.cssClass(category)} ${size}|"><span class="stamp-face" lang="ja" th:text="${@categoryStamps.word(category)}">旅</span></span>
 
-<!--/* A story in a list. Pass: article (GetArticleDTO). */-->
+<!--/* A story in a list. Pass: article (GetArticleDTO). A page that starts with its list sets onFirstScreen for the first
+     card: its photo is seen at once, so the browser fetches it before the others instead of waiting for the layout. */-->
 <article class="story-card" th:fragment="story-card(article)"
          th:with="photo=${#lists.isEmpty(article.pictures) ? null : article.pictures[0]},
                   category=${#lists.isEmpty(article.categories) ? null : article.categories[0].name}">
     <!--/* The title next to it says what this is, so the photo needs no text of its own. */-->
-    <img class="story-card-photo" loading="lazy" alt="" th:if="${photo != null}"
+    <img class="story-card-photo" alt="" th:if="${photo != null}"
+         th:attr="loading=(${onFirstScreen} ? null : 'lazy'), fetchpriority=(${onFirstScreen} ? 'high' : null)"
          th:src="@{/media/articles/{id}/thumb(id=${photo.id})}"/>
     <p class="story-card-note" th:unless="${photo != null}" th:text="${@pageMeta.excerpt(article.content)}"></p>
     <div class="story-card-body">
