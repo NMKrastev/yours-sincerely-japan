@@ -41,11 +41,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlaceAndTagFlowTest {
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private ArticlePictureRepository pictureRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private UserRoleRepository userRoleRepository;
     @Autowired private ArticleRepository articleRepository;
     @Autowired private CategoryRepository categoryRepository;
-    @Autowired private ArticlePictureRepository pictureRepository;
 
     private User writer;
     private String tag;
@@ -98,6 +98,30 @@ class PlaceAndTagFlowTest {
         assertThat(page("/search?q={q}", this.tag + " kansai")).contains("Nothing found for");
     }
 
+    @Test
+    void theWriterCanChangeThemAndLeaveThemOut() throws Exception {
+        final Article story = post("OITA", this.tag);
+        final String edit = "/articles/edit/" + story.getId();
+
+        assertThat(this.mockMvc.perform(get(edit).with(user(this.writer.getEmail()).roles("USER"))).andReturn().getResponse()
+                .getContentAsString()).contains("value=\"" + this.tag + "\"").containsPattern("value=\"OITA\"\\s+selected");
+
+        send(HttpMethod.PATCH, edit, "", "").andExpect(status().is3xxRedirection());
+
+        assertThat(this.articleRepository.findById(story.getId()).orElseThrow().getPlace()).isNull();
+        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tooManyTagsOrAnUnknownPlaceAreNotSaved() throws Exception {
+        assertThat(send(HttpMethod.POST, "/articles/new", "", "a, b, c, d, e, f").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).contains("Please use at most five tags", "a, b, c, d, e, f");
+        send(HttpMethod.POST, "/articles/new", "", "x".repeat(31)).andExpect(status().isOk());
+        send(HttpMethod.POST, "/articles/new", "ATLANTIS", "").andExpect(status().isOk());
+
+        assertThat(this.articleRepository.findAll()).noneMatch(story -> story.getTitle().equals(this.title));
+    }
+
     /** The first photo of a list is on the first screen, so it doesn't wait. The others load when the reader comes near. */
     @Test
     void onlyTheFirstPhotoOfAListIsLoadedAtOnce() throws Exception {
@@ -126,30 +150,6 @@ class PlaceAndTagFlowTest {
         // They are newer than every other story, and other tests look for theirs among the newest.
         this.articleRepository.deleteAll(this.articleRepository.findAll().stream()
                 .filter(story -> story.getTitle().startsWith(this.title)).toList());
-    }
-
-    @Test
-    void theWriterCanChangeThemAndLeaveThemOut() throws Exception {
-        final Article story = post("OITA", this.tag);
-        final String edit = "/articles/edit/" + story.getId();
-
-        assertThat(this.mockMvc.perform(get(edit).with(user(this.writer.getEmail()).roles("USER"))).andReturn().getResponse()
-                .getContentAsString()).contains("value=\"" + this.tag + "\"").containsPattern("value=\"OITA\"\\s+selected");
-
-        send(HttpMethod.PATCH, edit, "", "").andExpect(status().is3xxRedirection());
-
-        assertThat(this.articleRepository.findById(story.getId()).orElseThrow().getPlace()).isNull();
-        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void tooManyTagsOrAnUnknownPlaceAreNotSaved() throws Exception {
-        assertThat(send(HttpMethod.POST, "/articles/new", "", "a, b, c, d, e, f").andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString()).contains("Please use at most five tags", "a, b, c, d, e, f");
-        send(HttpMethod.POST, "/articles/new", "", "x".repeat(31)).andExpect(status().isOk());
-        send(HttpMethod.POST, "/articles/new", "ATLANTIS", "").andExpect(status().isOk());
-
-        assertThat(this.articleRepository.findAll()).noneMatch(story -> story.getTitle().equals(this.title));
     }
 
     @Test
