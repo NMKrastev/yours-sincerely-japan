@@ -913,6 +913,7 @@ class PageRenderingTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
+        assertThat(html).contains("or <a href=\"/feed.xml\">RSS</a>").contains("<li><a href=\"/feed.xml\">RSS</a></li>");
         final String more = html.substring(html.indexOf("more-stories-heading"));
         assertThat(more).contains(another.getTitle()).doesNotContain(this.travelTitle);
         assertThat(more.split("class=\"story-card\"", -1).length - 1).isBetween(1, 3);
