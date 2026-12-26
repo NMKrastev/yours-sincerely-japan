@@ -31,8 +31,8 @@ jobs:
         id: list
         run: echo "tests=$(ls deploy/test/test-*.sh | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
 
-  # Each test on a machine of its own, at the same time.
-  test:
+  # Each test on a machine of its own, at the same time. Not called "test": that is a required check of CI.
+  script-test:
     needs: scripts
     runs-on: ubuntu-latest
     timeout-minutes: 15
