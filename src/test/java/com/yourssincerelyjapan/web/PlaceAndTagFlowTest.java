@@ -95,6 +95,20 @@ class PlaceAndTagFlowTest {
         assertThat(page("/search?q={q}", this.tag + " kansai")).contains("Nothing found for");
     }
 
+    @Test
+    void theWriterCanChangeThemAndLeaveThemOut() throws Exception {
+        final Article story = post("OITA", this.tag);
+        final String edit = "/articles/edit/" + story.getId();
+
+        assertThat(this.mockMvc.perform(get(edit).with(user(this.writer.getEmail()).roles("USER"))).andReturn().getResponse()
+                .getContentAsString()).contains("value=\"" + this.tag + "\"").containsPattern("value=\"OITA\"\\s+selected");
+
+        send(HttpMethod.PATCH, edit, "", "").andExpect(status().is3xxRedirection());
+
+        assertThat(this.articleRepository.findById(story.getId()).orElseThrow().getPlace()).isNull();
+        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
+    }
+
     /** "eat" finds "eating" and "(eat", not "weather": the word has to begin there, wherever in the text it is. */
     @Test
     void aWordIsFoundWhereItBegins() throws Exception {
@@ -111,20 +125,6 @@ class PlaceAndTagFlowTest {
             this.articleRepository.save(story);
             assertThat(page("/search?q={q}", "q" + this.tag)).as(text).contains("Nothing found for");
         }
-    }
-
-    @Test
-    void theWriterCanChangeThemAndLeaveThemOut() throws Exception {
-        final Article story = post("OITA", this.tag);
-        final String edit = "/articles/edit/" + story.getId();
-
-        assertThat(this.mockMvc.perform(get(edit).with(user(this.writer.getEmail()).roles("USER"))).andReturn().getResponse()
-                .getContentAsString()).contains("value=\"" + this.tag + "\"").containsPattern("value=\"OITA\"\\s+selected");
-
-        send(HttpMethod.PATCH, edit, "", "").andExpect(status().is3xxRedirection());
-
-        assertThat(this.articleRepository.findById(story.getId()).orElseThrow().getPlace()).isNull();
-        this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
     }
 
     @Test
