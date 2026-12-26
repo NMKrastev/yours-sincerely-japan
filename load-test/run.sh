@@ -30,6 +30,10 @@ ENV
 site() { docker compose --project-directory "$RUNNER_TEMP" -f "$RUNNER_TEMP/docker-compose.yml" -f "$RUNNER_TEMP/busy-day.yml" "$@"; }
 site up -d --wait --wait-timeout 180
 
+# The file that makes the start faster (see the Dockerfile). Java ignores one that doesn't fit, so ask it to insist.
+site exec -T app java -Xshare:on -XX:SharedArchiveFile=/app/app.jsa -cp /app/app.jar -version < /dev/null
+site logs --no-color app | grep -o 'Started .* seconds'
+
 # The stories are made up, so GitHub may show these to everyone.
 errors() { site logs --no-color app | grep -A3 ' ERROR ' | head -40 || true; }
 say() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }

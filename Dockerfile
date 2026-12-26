@@ -28,9 +28,20 @@ RUN mkdir -p /data/media && chown app:app /data/media
 # The libraries first: they change only with pom.xml, so most new versions send the server only the small app.jar.
 COPY --from=build /workspace/unpacked/lib lib
 COPY --from=build /workspace/unpacked/app.jar app.jar
-USER app
 EXPOSE 8080
 # Use most of the container's memory limit for the Java heap. If memory still runs out, exit
 # instead of limping on, so Docker restarts the app (restart: unless-stopped).
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# Start the app once here, up to where it would open its door, and keep what Java learned about its classes (app.jsa). Each
+# start on the server then reads that instead of doing the same work again. It needs no database and no real settings:
+# every value below is made up. If the file ever doesn't fit the app, Java starts the slower way by itself.
+RUN DB_DEFAULT_ADMIN=x DB_DEFAULT_ADMIN_PASS=x RECAPTCHA_SITE_KEY=x RECAPTCHA_SECRET_KEY=x APIKEY=x EMAIL_HOST=localhost \
+    EMAIL_PORT=25 EMAIL_USERNAME=x@example.com EMAIL_PASSWORD=x ADMIN_FULL_NAME=x ADMIN_EMAIL=x@example.com ADMIN_PASSWORD=x \
+    MEDIA_DIR=/tmp/media \
+    java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh -jar app.jar \
+        --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=none \
+        --spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
+        --spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect \
+    && test -s app.jsa && rm -rf /tmp/*
+USER app
+ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/app.jsa", "-jar", "/app/app.jar"]
