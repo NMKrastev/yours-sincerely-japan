@@ -45,17 +45,17 @@
     </div>
 </section>
 
-<!--/* First lines to start from. */-->
+<!--/* First lines to start from. The editor shows the chosen one (ArticleController.firstLine). */-->
 <section class="band band-paper first-lines" th:fragment="first-lines">
     <div class="band-inner">
         <div class="first-lines-text">
             <h2>Not sure what to write?</h2>
             <p>Pick a first line and keep going. A few sentences and a photo are plenty.</p>
         </div>
-        <ul th:with="start=${#authorization.expression('hasRole(''USER'')') ? '/articles/new' : '/users/registration'}">
-            <li><a th:href="@{${start}}" th:text="${season.firstLine}"></a></li>
-            <li><a th:href="@{${start}}">A place that surprised you</a></li>
-            <li><a th:href="@{${start}}">One thing you wish you'd known before going</a></li>
+        <ul th:with="member=${#authorization.expression('hasRole(''USER'')')}">
+            <li><a th:href="${member} ? @{/articles/new(line='season')} : @{/users/registration}" th:text="${season.firstLine}"></a></li>
+            <li><a th:href="${member} ? @{/articles/new(line='surprised')} : @{/users/registration}">A place that surprised you</a></li>
+            <li><a th:href="${member} ? @{/articles/new(line='known')} : @{/users/registration}">One thing you wish you'd known before going</a></li>
             <li><a th:href="@{/dreams}">The place you dream of seeing</a></li>
         </ul>
     </div>
