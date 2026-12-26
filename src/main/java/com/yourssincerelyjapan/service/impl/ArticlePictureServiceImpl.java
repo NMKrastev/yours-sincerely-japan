@@ -58,6 +58,16 @@ public class ArticlePictureServiceImpl implements ArticlePictureService {
     }
 
     @Override
+    public void describePictures(Article article, Map<Long, String> descriptions) {
+
+        if (descriptions != null) {
+            article.getPictures().stream()
+                    .filter(picture -> descriptions.containsKey(picture.getId()))
+                    .forEach(picture -> picture.describe(descriptions.get(picture.getId())));
+        }
+    }
+
+    @Override
     public void deleteArticlePictures(Article article) {
 
         this.deletePictures(article.getPictures());

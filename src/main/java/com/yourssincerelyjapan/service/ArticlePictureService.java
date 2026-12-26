@@ -22,6 +22,9 @@ public interface ArticlePictureService {
     /** @param descriptions what they show, by their place in the list from 0; may be null */
     List<ArticlePicture> saveArticlePictures(List<PreparedPicture> pictures, Map<Integer, String> descriptions);
 
+    /** @param descriptions by the photos' ids; may be null. Only this story's own photos, and only those that are in it. */
+    void describePictures(Article article, Map<Long, String> descriptions);
+
     void deleteArticlePictures(Article article);
 
     void deletePictures(List<ArticlePicture> pictures);

@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
@@ -287,16 +286,6 @@ public class ArticleServiceImpl implements ArticleService {
         this.articlePictureService.deletePictures(removed);
     }
 
-    /** Only this story's own photos, and only those the form had a field for. */
-    private static void describePictures(Article article, Map<Long, String> descriptions) {
-
-        if (descriptions != null) {
-            article.getPictures().stream()
-                    .filter(picture -> descriptions.containsKey(picture.getId()))
-                    .forEach(picture -> picture.describe(descriptions.get(picture.getId())));
-        }
-    }
-
     private Article mapToEditedArticle(Article article, ArticleDTO articleDTO, List<PreparedPicture> newPictures) {
 
         if (!article.getTitle().equals(articleDTO.getTitle())) {
@@ -308,7 +297,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         this.removePictures(article, articleDTO.getRemovePictures());
-        describePictures(article, articleDTO.getPictureDescriptions());
+        this.articlePictureService.describePictures(article, articleDTO.getPictureDescriptions());
 
         final List<ArticlePicture> savedArticlePictures =
                 this.articlePictureService.saveArticlePictures(newPictures, articleDTO.getNewDescriptions());
