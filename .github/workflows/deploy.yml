@@ -73,6 +73,7 @@ jobs:
     needs: [test, test-mysql]
     # Same CPU type as the OVHcloud server (Intel/AMD, x86-64).
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
