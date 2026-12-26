@@ -168,6 +168,15 @@ class SecurityRulesTest {
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"from\" value=\"" + page + "\"")));
             signIn(page).andExpect(redirectedUrl(page));
         }
+        // The number of the page in a long list belongs to it; anything else in the address doesn't
+        assertThat(this.mockMvc.perform(get("/members/" + this.owner.getId() + "?page=0&x=y")).andReturn().getResponse().getContentAsString())
+                .contains("href=\"/users/login?from=" + member + "?page=0\"");
+        assertThat(this.mockMvc.perform(get(member + "?page=0x")).andReturn().getResponse().getContentAsString())
+                .doesNotContain("?page=0x\"");
+        signIn(story + "?page=2").andExpect(redirectedUrl(story + "?page=2"));
+        // The menu's link on the sign-in page keeps the page too
+        assertThat(this.mockMvc.perform(get("/users/login").param("from", story)).andReturn().getResponse().getContentAsString())
+                .contains("href=\"/users/login?from=" + story + "\"");
         assertThat(this.mockMvc.perform(get("/about")).andReturn().getResponse().getContentAsString())
                 .contains("href=\"/users/login\"");
     }
@@ -175,7 +184,7 @@ class SecurityRulesTest {
     /** Anybody can write a sign-in link; it must not lead to another site, or to anything but the pages above. */
     @ParameterizedTest
     @ValueSource(strings = {"https://evil.example", "//evil.example", "/\\evil.example", "/dreams@evil.example", "/dreams//evil.example",
-            "/dreams\n", "/dreams/1\r\nX: y", "/dreams?x=//evil.example", "/users/logout", "/admin/users/all", "/articles/single-article/1/../../..",
+            "/dreams\n", "/dreams/1\r\nX: y", "/dreams?x=//evil.example", "/dreams?page=1&x=//evil.example", "/dreams?page=", "/users/login", "/users/logout", "/admin/users/all", "/articles/single-article/1/../../..",
             "/articles/single-article/\u0661", " /dreams", ""})
     void signingInNeverLeadsAnywhereElse(String from) throws Exception {
         this.mockMvc.perform(get("/users/login").param("from", from))

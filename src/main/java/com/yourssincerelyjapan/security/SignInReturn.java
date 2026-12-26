@@ -21,7 +21,8 @@ public class SignInReturn {
     public static final String PARAMETER = "from";
 
     private static final Pattern PAGES = Pattern.compile(
-            "/articles/single-article/[0-9]{1,18}|/dreams(/[0-9]{1,18})?|/members/[0-9]{1,18}(/stamps)?");
+            "(/articles/single-article/[0-9]{1,18}|/dreams(/[0-9]{1,18})?|/members/[0-9]{1,18})([?]page=[0-9]{1,6})?"
+                    + "|/members/[0-9]{1,18}/stamps");
 
     /** The page, if it is one a sign-in may lead to. */
     public static Optional<String> page(String from) {
@@ -33,12 +34,18 @@ public class SignInReturn {
     public String link() {
 
         final String here = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
-                ? pathOf(attributes.getRequest()) : null;
+                ? addressOf(attributes.getRequest()) : null;
         return "/users/login" + page(here).map(page -> "?" + PARAMETER + "=" + page).orElse("");
     }
 
-    private static String pathOf(HttpServletRequest request) {
+    /** With the page number of a long list. On the sign-in page itself: the page it already leads back to. */
+    private static String addressOf(HttpServletRequest request) {
 
-        return request.getRequestURI().substring(request.getContextPath().length());
+        final String path = request.getRequestURI().substring(request.getContextPath().length());
+        if (path.equals("/users/login") || path.equals("/users/login-error")) {
+            return request.getParameter(PARAMETER);
+        }
+        final String withNumber = path + "?page=" + request.getParameter("page");
+        return page(withNumber).orElse(path);
     }
 }

@@ -10,7 +10,7 @@ import org.springframework.security.web.authentication.SavedRequestAwareAuthenti
 
 import java.io.IOException;
 
-/** After a sign-in with the password: remembers the browser (see {@link KnownBrowsers}) and opens the home page. */
+/** After a sign-in with the password: remembers the browser (see {@link KnownBrowsers}) and opens the page they came from. */
 public class SignInSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
     private final UserRepository userRepository;
