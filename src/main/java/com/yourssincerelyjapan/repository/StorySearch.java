@@ -94,9 +94,12 @@ public final class StorySearch {
             return builder.like(small, "%" + word + "%");
         }
 
-        return builder.or(builder.like(small, word + "%"),
-                builder.or(BEFORE_A_WORD.stream()
-                        .map(before -> builder.like(small, "%" + before + word + "%")).toArray(Predicate[]::new)));
+        // First whether the word is there at all. Most stories don't have it, and then the other twelve questions, each
+        // of which reads the whole text, aren't asked.
+        return builder.and(builder.like(small, "%" + word + "%"),
+                builder.or(builder.like(small, word + "%"),
+                        builder.or(BEFORE_A_WORD.stream()
+                                .map(before -> builder.like(small, "%" + before + word + "%")).toArray(Predicate[]::new))));
     }
 
     private static Predicate inCategory(CriteriaBuilder builder, Root<Article> story, String word) {

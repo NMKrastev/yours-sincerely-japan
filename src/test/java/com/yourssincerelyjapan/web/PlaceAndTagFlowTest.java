@@ -109,6 +109,24 @@ class PlaceAndTagFlowTest {
         this.mockMvc.perform(get("/tags/" + this.tag)).andExpect(status().isNotFound());
     }
 
+    /** "eat" finds "eating" and "(eat", not "weather": the word has to begin there, wherever in the text it is. */
+    @Test
+    void aWordIsFoundWhereItBegins() throws Exception {
+        post("OITA", "a" + this.tag);
+        final Article story = this.articleRepository.findAll().stream().filter(one -> one.getTitle().equals(this.title)).findFirst().orElseThrow();
+        for (final String text : new String[]{"%s first", "in the %s", "a line\n%s", "(%s)", "\"%s\"", "'%s'", "\u201c%s\u201d", "\u2018%s\u2019",
+                "slow-%s", "a\u2013%s", "a\u2014%s", "on/%s", "the %sing", "THE %S"}) {
+            story.setContent(String.format(text, "q" + this.tag) + ", and more of the story after it.");
+            this.articleRepository.save(story);
+            assertThat(page("/search?q={q}", "q" + this.tag)).as(text).contains(this.title);
+        }
+        for (final String text : new String[]{"w%s", "1%s", "nothing"}) {
+            story.setContent(String.format(text, "q" + this.tag) + ", and more of the story after it.");
+            this.articleRepository.save(story);
+            assertThat(page("/search?q={q}", "q" + this.tag)).as(text).contains("Nothing found for");
+        }
+    }
+
     @Test
     void tooManyTagsOrAnUnknownPlaceAreNotSaved() throws Exception {
         assertThat(send(HttpMethod.POST, "/articles/new", "", "a, b, c, d, e, f").andExpect(status().isOk())
