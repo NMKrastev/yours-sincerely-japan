@@ -223,7 +223,7 @@ Every ten minutes `./check.sh site` looks only whether the site answers. After t
 - `https://yourssincerelyjapan.com/`
 - `https://yourssincerelyjapan.com/actuator/health` (also fails when the database can't be reached)
 
-The **Uptime** workflow on GitHub does the same every 10 minutes when GitHub starts it, which it doesn't promise.
+The **Uptime** workflow on GitHub does the same, but don't rely on it. It asks to run three times an hour, and GitHub starts it when it has time: in December 2026 that was about every six hours, once after 21.
 
 ## How busy can it get?
 
