@@ -33,6 +33,6 @@ public class RegistrationListener {
 
         // Once the account is really saved: otherwise the link in the email could lead nowhere.
         AfterCommit.send(() -> this.emailService.sendHtmlVerificationEmail(
-                user.getFullName(), user.getEmail(), confirmation.getToken()));
+                user.getFullName(), user.getEmail(), confirmation.getSecret()));
     }
 }
