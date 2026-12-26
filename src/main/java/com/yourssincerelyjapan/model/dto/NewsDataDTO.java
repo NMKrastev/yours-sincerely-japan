@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 public class NewsDataDTO {
 
     private static final Pattern SITE = Pattern.compile(
-            "^https?://(?:[^/?#@\\\\]*@)?(?:www\\.)?([^/?#:@\\\\]+)", Pattern.CASE_INSENSITIVE);
+            "^https?://(?:[^/?#\\\\]*@)?(?:www\\.)?([^/?#:@\\\\]+)", Pattern.CASE_INSENSITIVE);
 
     private Long id;
 

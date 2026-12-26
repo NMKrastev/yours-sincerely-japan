@@ -52,7 +52,7 @@ class NewsPageTest {
     @Test
     void theNewsSiteAndTheNewsServiceAreNamed() throws Exception {
         save("Snow", "https://WWW.News.example:443/snow?from=other.example", null, null);
-        save("Two names", "https://good.example@real.example/x", null, null);
+        save("Two names", "https://a@good.example@real.example/x", null, null);
         save("No link", "nowhere", null, null);
 
         final String page = page();
