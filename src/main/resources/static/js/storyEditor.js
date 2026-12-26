@@ -88,7 +88,7 @@
             image.alt = file.name;
             const description = document.createElement('input');
             description.type = 'text';
-            description.className = 'form-control form-control-sm';
+            description.className = 'form-control';
             description.name = `newDescriptions[${index}]`;
             description.maxLength = 200;
             description.autocomplete = 'off';
