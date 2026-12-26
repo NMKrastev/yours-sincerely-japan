@@ -20,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -125,31 +126,49 @@ class PlaceAndTagFlowTest {
     /** The first photo of a list is on the first screen, so it doesn't wait. The others load when the reader comes near. */
     @Test
     void onlyTheFirstPhotoOfAListIsLoadedAtOnce() throws Exception {
-        for (int i = 0; i < 3; i++) {
-            final Article story = Article.builder().title(this.title + i).content("Hot water and cold air, all day long.")
-                    .createdOn(LocalDateTime.now().plusDays(1)).place(Prefecture.OITA).user(this.writer)
-                    .categories(new ArrayList<>(java.util.List.of(this.categoryRepository.findByName(CategoryEnum.TRAVEL))))
-                    .pictures(new ArrayList<>()).comments(new ArrayList<>()).build();
-            story.getTags().add(this.tag);
-            story.getPictures().add(this.pictureRepository.save(ArticlePicture.builder().name("a.jpg").type("image/jpeg").build()));
-            this.articleRepository.save(story);
+        final ArrayList<Category> categories = new ArrayList<>();
+        for (final CategoryEnum name : new CategoryEnum[]{CategoryEnum.TRAVEL, CategoryEnum.CARS, CategoryEnum.FOOD}) {
+            Category category = this.categoryRepository.findByName(name);
+            if (category == null) {
+                category = new Category();
+                category.setName(name);
+                category = this.categoryRepository.save(category);
+            }
+            categories.add(category);
         }
+        // Newer than every other story, so they are deleted again: other tests look for theirs among the newest.
+        final ArrayList<Article> stories = new ArrayList<>();
+        try {
+            for (int i = 0; i < 3; i++) {
+                final Article story = Article.builder().title(this.title + i).content("Hot water and cold air, all day long.")
+                        .createdOn(LocalDateTime.now().plusDays(1)).place(Prefecture.OITA).user(this.writer)
+                        .categories(new ArrayList<>(categories)).pictures(new ArrayList<>()).comments(new ArrayList<>()).build();
+                story.getTags().add(this.tag);
+                story.getPictures().add(this.pictureRepository.save(ArticlePicture.builder().name("a.jpg").type("image/jpeg").build()));
+                stories.add(this.articleRepository.save(story));
+                this.mockMvc.perform(MockMvcRequestBuilders.post("/articles/single-article/" + story.getId() + "/saved").param("on", "true")
+                        .with(user(this.writer.getEmail()).roles("USER")).with(csrf())).andExpect(status().is3xxRedirection());
+            }
 
-        for (final String list : new String[]{"/tags/" + this.tag, "/places/oita", "/categories/travel", "/search?q=" + this.tag}) {
-            final String[] photos = page(list).split("<img class=\"story-card-photo\"");
-            assertThat(photos).as(list).hasSizeGreaterThanOrEqualTo(4);
-            assertThat(photos[1].substring(0, photos[1].indexOf('>'))).as(list).contains("fetchpriority=\"high\"").doesNotContain("loading");
-            for (int i = 2; i < photos.length; i++) {
-                assertThat(photos[i].substring(0, photos[i].indexOf('>'))).as(list).contains("loading=\"lazy\"").doesNotContain("fetchpriority");
+            for (final String list : new String[]{"/tags/" + this.tag, "/places/oita", "/categories/travel", "/search?q=" + this.tag,
+                    "/categories/all", "/users/saved"}) {
+                final String html = this.mockMvc.perform(get(list).with(user(this.writer.getEmail()).roles("USER")))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                final String[] photos = html.split("<img class=\"story-card-photo\"");
+                assertThat(photos).as(list).hasSizeGreaterThanOrEqualTo(4);
+                assertThat(photos[1].substring(0, photos[1].indexOf('>'))).as(list).contains("fetchpriority=\"high\"").doesNotContain("loading");
+                for (int i = 2; i < photos.length; i++) {
+                    assertThat(photos[i].substring(0, photos[i].indexOf('>'))).as(list).contains("loading=\"lazy\"").doesNotContain("fetchpriority");
+                }
+            }
+            // Far down the page
+            assertThat(page("/")).doesNotContainPattern("story-card-photo\"[^>]*fetchpriority");
+        } finally {
+            for (final Article story : stories) {
+                this.mockMvc.perform(delete("/articles/delete/" + story.getId()).with(user(this.writer.getEmail()).roles("USER")).with(csrf()))
+                        .andExpect(status().is3xxRedirection());
             }
         }
-        assertThat(page("/categories/all").split("fetchpriority=\"high\"")).hasSizeLessThanOrEqualTo(2);
-        // Far down the page
-        assertThat(page("/")).doesNotContainPattern("story-card-photo\"[^>]*fetchpriority");
-
-        // They are newer than every other story, and other tests look for theirs among the newest.
-        this.articleRepository.deleteAll(this.articleRepository.findAll().stream()
-                .filter(story -> story.getTitle().startsWith(this.title)).toList());
     }
 
     @Test
