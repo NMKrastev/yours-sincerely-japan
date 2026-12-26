@@ -1,5 +1,5 @@
 # How many visitors at once can the site take? Runs a separate copy with made-up stories, never the live site.
-# Start it by hand (Actions, Busy day, Run workflow); it also runs when a pull request changes the test itself
+# Start it by hand (Actions, Busy day, Run workflow); it also runs when a pull request changes the test itself,
 # the way the app is packed (Dockerfile) or the server's docker-compose.yml.
 name: Busy day
 
