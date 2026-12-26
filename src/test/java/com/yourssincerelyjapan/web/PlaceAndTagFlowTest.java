@@ -107,11 +107,12 @@ class PlaceAndTagFlowTest {
         final Article tagAndPlace = saved("a tag and the place", 80, Prefecture.OITA, null, "a", "c");
         final Article oneTag = saved("one tag", 70, null, CategoryEnum.TRAVEL, "b");
         final Article place = saved("the place", 60, Prefecture.OITA, null, "c");
+        final Article category = saved("the category", 50, null, CategoryEnum.TRAVEL);
         final Article nothing = saved("nothing", 0, Prefecture.KYOTO, null);
 
         assertThat(closest(story, 3)).containsExactly(twoTags.getId(), tagAndPlace.getId(), oneTag.getId());
         assertThat(closest(story, 5000)).contains(place.getId(), nothing.getId()).doesNotContain(story.getId()).doesNotHaveDuplicates();
-        assertThat(closest(story, 5000).indexOf(place.getId())).isLessThan(closest(story, 5000).indexOf(nothing.getId()));
+        assertThat(closest(story, 5000)).containsSubsequence(place.getId(), category.getId(), nothing.getId());
 
         assertThat(page("/articles/single-article/" + story.getId())).containsSubsequence("More stories",
                 "two tags " + this.tag, "a tag and the place " + this.tag, "one tag " + this.tag);
