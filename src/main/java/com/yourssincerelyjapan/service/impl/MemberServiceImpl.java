@@ -148,6 +148,13 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
+    public void updateCommentEmails(boolean on, UserDetails principal) {
+
+        this.findUser(principal).setCommentEmails(on);
+    }
+
+    @Override
+    @Transactional
     public void clearAbout(Long id) {
 
         this.userRepository.findById(id).orElseThrow(() -> notFound(id)).setAbout(null);

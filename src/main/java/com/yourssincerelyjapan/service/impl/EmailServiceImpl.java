@@ -307,6 +307,25 @@ public class EmailServiceImpl implements EmailService {
                 String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl))));
     }
 
+    @Override
+    @Async
+    public void sendCommentNotice(String name, String email, String storyTitle, Long commentId, boolean ownStory) {
+
+        final String baseUrl = this.siteConfiguration.getBaseUrl();
+        final String site = EmailUtils.siteUrl(baseUrl);
+
+        // No copy: the title may be somebody else's, and deleting their account couldn't find it.
+        this.send(email, new EmailMessage(
+                ownStory ? SUBJECT_COMMENT : SUBJECT_REPLY,
+                PREHEADER_COMMENT,
+                name,
+                List.of(String.format(ownStory ? TEXT_COMMENT : TEXT_REPLY, storyTitle), TEXT_COMMENT_HOW_OFTEN),
+                BUTTON_COMMENT,
+                site + "/comments/" + commentId,
+                String.format(FOOTER_REMOVED, EmailUtils.siteHost(baseUrl)),
+                site + "/users/profile#emails"), false);
+    }
+
     /**
      * Sends a templated email as HTML with a plain-text alternative, and records it.
      */

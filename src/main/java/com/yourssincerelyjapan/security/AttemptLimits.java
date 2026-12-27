@@ -27,7 +27,9 @@ import java.util.concurrent.TimeUnit;
  *     <li>new accounts: 10 from one IP address per hour, because each one sends an email;</li>
  *     <li>forms that Google checks for programs: 60 from one IP address per hour, before Google is asked. More than
  *     all the limits above that count such forms by address together, so people hardly ever meet it first;</li>
- *     <li>emails that say "you already have an account": 3 to one address per day.</li>
+ *     <li>emails that say "you already have an account": 3 to one address per day;</li>
+ *     <li>emails about new comments: 1 to one member per day while they have notifications they haven't seen, and 100
+ *     to everyone together per day, for the same reason as the contact messages.</li>
  * </ul>
  */
 @Component
@@ -53,6 +55,8 @@ public class AttemptLimits {
     private final AttemptLimiter signUpByIp;
     private final AttemptLimiter accountExistsByEmail;
     private final AttemptLimiter personCheckByIp;
+    private final AttemptLimiter commentEmailByMember;
+    private final AttemptLimiter commentEmailByEveryone;
 
     public AttemptLimits(@Value("${yours.sincerely.japan.limits.sign-in-per-email:5}") int signInPerEmail,
                          @Value("${yours.sincerely.japan.limits.sign-in-per-ip:20}") int signInPerIp,
@@ -87,6 +91,8 @@ public class AttemptLimits {
         this.photoChangeByMember = new AttemptLimiter(photoChangePerMember, Duration.ofDays(1));
         this.accountExistsByEmail = new AttemptLimiter(3, Duration.ofDays(1));
         this.personCheckByIp = new AttemptLimiter(60, Duration.ofHours(1));
+        this.commentEmailByMember = new AttemptLimiter(1, Duration.ofDays(1));
+        this.commentEmailByEveryone = new AttemptLimiter(100, Duration.ofDays(1));
     }
 
     /** IP addresses and emails are kept no longer than the limits need them, as the privacy policy says. */
@@ -100,7 +106,8 @@ public class AttemptLimits {
                 this.resetByEmail, this.resetByIp, this.reportByIp,
                 this.contactByIp, this.contactByEveryone, this.commentByMember, this.storyByMember, this.dreamByMember,
                 this.emailChangeByMember, this.ownPasswordByMember, this.signUpByIp, this.photoChangeByMember,
-                this.passwordChangeByMember, this.accountExistsByEmail, this.personCheckByIp);
+                this.passwordChangeByMember, this.accountExistsByEmail, this.personCheckByIp,
+                this.commentEmailByMember, this.commentEmailByEveryone);
     }
 
     /**
@@ -183,6 +190,16 @@ public class AttemptLimits {
     /** Records an "you already have an account" email and says whether it may be sent. */
     public boolean tryAccountExistsNotice(String email) {
         return tryOnce(this.accountExistsByEmail, email);
+    }
+
+    /** The member has seen all their notifications: the next one is news again. */
+    public void notificationsSeen(Long memberId) {
+        this.commentEmailByMember.reset(String.valueOf(memberId));
+    }
+
+    /** Records an email about a new comment and says whether it may be sent. */
+    public boolean tryCommentEmail(Long memberId) {
+        return tryBoth(this.commentEmailByMember, String.valueOf(memberId), this.commentEmailByEveryone, EVERYONE);
     }
 
     /** Counts a form that Google would check for programs, and says whether it may be asked. */

@@ -61,6 +61,7 @@
                 <tr>
                     <td align="center" style="padding:20px 32px; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; font-size:12px; line-height:1.5; color:#6b6661;">
                         <span th:text="${message.footerNote()}">Why you got this email.</span><br>
+                        <th:block th:if="${message.offUrl()}"><a th:href="${message.offUrl()}" href="#" style="color:#6b6661;">Switch these emails off</a> under Emails in your account settings<br></th:block>
                         Questions? <a th:href="${siteUrl + '/contacts'}" href="#" style="color:#6b6661;">Contact us</a>
                         &middot; <a th:href="${siteUrl}" th:text="${siteHost}" href="#" style="color:#6b6661;">site</a>
                     </td>

@@ -284,4 +284,27 @@ class EmailServiceImplTest {
         assertThat(partOfType(message, "text/plain"))
                 .contains("Hi Ana,", "has been deleted", "always welcome back", "last email");
     }
+
+    @Test
+    void theCommentNoticeCanBeSwitchedOffAndIsNotKept() throws Exception {
+
+        emailService.sendCommentNotice("Hanako", "hanako@example.com", "Snow <in> Nikko", 7L, true);
+
+        MimeMessage message = greenMail.getReceivedMessages()[0];
+        assertThat(message.getSubject()).isEqualTo("A new comment on your story");
+        String off = "https://yourssincerelyjapan.com/users/profile#emails";
+        assertThat(partOfType(message, "text/plain")).contains("Snow <in> Nikko", "https://yourssincerelyjapan.com/comments/7",
+                "Switch these emails off under Emails in your account settings: " + off);
+        assertThat(partOfType(message, "text/html")).contains("Snow &lt;in&gt; Nikko", "href=\"" + off + "\"");
+        verifyNoInteractions(emailRepository);
+    }
+
+    @Test
+    void emailsAboutTheAccountHaveNoSwitch() throws Exception {
+
+        emailService.sendPasswordChangedNotice("Hanako", "hanako@example.com");
+
+        assertThat(partOfType(greenMail.getReceivedMessages()[0], "text/html")).doesNotContain("Switch these emails off");
+        assertThat(partOfType(greenMail.getReceivedMessages()[0], "text/plain")).doesNotContain("Switch these emails off");
+    }
 }

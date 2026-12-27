@@ -65,6 +65,19 @@ class AttemptLimitsTest {
     }
 
     @Test
+    void emailsAboutCommentsAreOnePerMemberUntilSeenAndAHundredForEverybody() throws Exception {
+        final AttemptLimits limits = limits();
+
+        assertThat(atTheSameMoment(i -> limits.tryCommentEmail(1L))).isEqualTo(1);
+        limits.notificationsSeen(1L);
+        assertThat(limits.tryCommentEmail(1L)).isTrue();
+        assertThat(limits.tryCommentEmail(1L)).isFalse();
+
+        assertThat(atTheSameMoment(i -> limits.tryCommentEmail(100L + i))).isEqualTo(64);
+        assertThat(atTheSameMoment(i -> limits.tryCommentEmail(200L + i))).isEqualTo(34);
+    }
+
+    @Test
     void aRefusedTryUsesUpNothing() {
         final AttemptLimits limits = limits();
         for (int i = 0; i < 5; i++) {

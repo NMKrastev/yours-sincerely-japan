@@ -30,6 +30,9 @@ public interface MemberService {
     /** Returns false when the text is too long. Empty text removes it. */
     boolean updateAbout(String about, UserDetails principal);
 
+    /** Whether the member gets an email when somebody comments on their story or replies to them. */
+    void updateCommentEmails(boolean on, UserDetails principal);
+
     /** For admins: takes away a text that goes against the house rules. */
     void clearAbout(Long id);
 }

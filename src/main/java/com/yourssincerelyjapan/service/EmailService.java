@@ -38,4 +38,10 @@ public interface EmailService {
 
     void sendUnblockedNotice(String name, String email);
 
+    /**
+     * To a member who hasn't switched these off: somebody commented on their story, or replied in a conversation they
+     * take part in. It says neither who nor what: that is on the site, where it can still be edited or removed.
+     */
+    void sendCommentNotice(String name, String email, String storyTitle, Long commentId, boolean ownStory);
+
 }

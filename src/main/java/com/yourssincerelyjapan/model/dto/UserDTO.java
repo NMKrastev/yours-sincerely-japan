@@ -46,6 +46,8 @@ public class UserDTO {
 
     private String about;
 
+    private boolean commentEmails;
+
     /** Spaces around them are dropped: a pasted email often has one. */
     public void setFullName(String fullName) {
         this.fullName = fullName == null ? null : fullName.strip();

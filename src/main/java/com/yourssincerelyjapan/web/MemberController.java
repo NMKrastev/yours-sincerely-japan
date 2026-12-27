@@ -104,4 +104,15 @@ public class MemberController {
 
         return new ModelAndView("redirect:/users/profile#about");
     }
+
+    @PatchMapping("/users/profile/comment-emails")
+    public ModelAndView updateCommentEmails(@RequestParam(value = "on", defaultValue = "false") boolean on,
+                                            @AuthenticationPrincipal UserDetails principal,
+                                            RedirectAttributes redirectAttributes) {
+
+        this.memberService.updateCommentEmails(on, principal);
+        redirectAttributes.addFlashAttribute("commentEmailsSaved", true);
+
+        return new ModelAndView("redirect:/users/profile#emails");
+    }
 }
