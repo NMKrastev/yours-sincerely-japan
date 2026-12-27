@@ -29,10 +29,11 @@
                     <div class="modal-body">
                         <input type="text"
                                class="form-control"
-                               id="fullName" aria-labelledby="editUserFullNameLabel"
+                               id="fullName" aria-labelledby="editUserFullNameLabel" aria-describedby="name-note"
                                name="fullName"
                                maxlength="30"
                                th:value="*{fullName}"/>
+                        <p class="editor-hint" id="name-note">Shown with what you post. A first name or nickname is fine.</p>
                         <div class="invalid-feedback alert alert-danger" id="full-name-alert"></div>
                     </div>
                     <div class="modal-footer">

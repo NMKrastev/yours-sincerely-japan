@@ -17,7 +17,7 @@ function validateRegistrationForm(event) {
 
     if (fullNameValue.length < 1 || fullNameValue.length > 30) {
         isValid = false;
-        smallFullName.textContent = 'Full name must be between 1 and 30 characters.';
+        smallFullName.textContent = 'The name must be between 1 and 30 characters.';
         fullNameInput.classList.add('is-invalid');
         fullNameAlert.appendChild(smallFullName);
     } else if (/\/\/|[@:]|[.。](?:\p{N}|[\p{L}\p{M}]{2})|\p{N}(?:[^\p{L}\p{N}]*\p{N}){4}/u.test(fullNameValue.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, ''))) {

@@ -109,7 +109,8 @@ class PageRenderingTest {
     void registrationPageShowsReCaptchaSiteKey() throws Exception {
         this.mockMvc.perform(get("/users/registration"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-sitekey=\"secret\"")));
+                .andExpect(content().string(containsString("data-sitekey=\"secret\"")))
+                .andExpect(content().string(containsString("Shown with what you post. A first name or nickname is fine.")));
     }
 
     @Test
