@@ -15,14 +15,19 @@ RUN mkdir -p src/main/java \
     && rm -rf src target
 COPY src src
 # Offline: everything is stored above, so a change to the code downloads nothing.
-RUN ./mvnw -B -q -o -DskipTests package && cp target/*.jar app.jar
+# The app is then unpacked: its libraries as files next to it (unpacked/lib), not inside one big file. The app looks for
+# files such as styles many times for each page, and inside the big file every look is slow.
+RUN ./mvnw -B -q -o -DskipTests package && cp target/*.jar app.jar \
+    && java -Djarmode=tools -jar app.jar extract --destination unpacked
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
 # Pictures live here, on a Docker volume (see deploy/docker-compose.yml); the app user must be able to write.
 RUN mkdir -p /data/media && chown app:app /data/media
-COPY --from=build /workspace/app.jar app.jar
+# The libraries first: they change only with pom.xml, so most new versions send the server only the small app.jar.
+COPY --from=build /workspace/unpacked/lib lib
+COPY --from=build /workspace/unpacked/app.jar app.jar
 USER app
 EXPOSE 8080
 # Use most of the container's memory limit for the Java heap. If memory still runs out, exit
