@@ -131,9 +131,9 @@ function validatePassword(event) {
         passwordAlert.appendChild(smallPassword);
         event.preventDefault();
         return;
-    } else if (passwordValue.length > 20) {
+    } else if (passwordValue.length > 64) {
         isValid = false;
-        smallPassword.textContent = 'Password must not be longer than 20 characters.';
+        smallPassword.textContent = 'Password must not be longer than 64 characters.';
         passwordInput.classList.add('is-invalid');
         passwordAlert.appendChild(smallPassword);
         event.preventDefault();

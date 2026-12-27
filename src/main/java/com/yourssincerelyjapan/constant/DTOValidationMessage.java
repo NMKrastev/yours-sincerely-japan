@@ -10,7 +10,7 @@ public enum DTOValidationMessage {
     public static final String NAME_WITHOUT_LINK = "Please write your name without a web address, email address or phone number. After a dot, leave a space.";
     public static final String VALID_EMAIL = "Enter a valid email address.";
     public static final String EMAIL_REGEX = "(?:[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*|\"(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21\\x23-\\x5b\\x5d-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])*\")@(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?|\\[(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?|[a-zA-Z0-9-]*[a-zA-Z0-9]:(?:[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x21-\\x5a\\x53-\\x7f]|\\\\[\\x01-\\x09\\x0b\\x0c\\x0e-\\x7f])+)\\])";
-    public static final String PASSWORD_LENGTH = "Password must be between 8 and 20 characters long.";
+    public static final String PASSWORD_LENGTH = "Password must be between 8 and 64 characters long.";
     public static final String PASSWORD_SPECIAL_SYMBOL = "Password does not meet the requirements.";
     public static final String PASSWORD_REGEX = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*]).*$";
     public static final String PASSWORD_DOES_NOT_MATCH = "Password does not match!";

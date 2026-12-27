@@ -37,34 +37,12 @@ function validateLoginForm(event) {
     passwordInput.classList.remove('is-invalid');
     passwordAlert.innerHTML = '';
 
-    if (passwordValue.length < 8) {
+    // Only whether there is one. The rules are for choosing a password.
+    if (passwordValue === '') {
         isValid = false;
-        smallPassword.textContent = 'Password must be at least 8 characters long.';
+        smallPassword.textContent = 'Enter your password.';
         passwordInput.classList.add('is-invalid');
         passwordAlert.appendChild(smallPassword);
-        event.preventDefault();
-        return;
-    } else if (passwordValue.length > 20) {
-        isValid = false;
-        smallPassword.textContent = 'Password must not be longer than 20 characters.';
-        passwordInput.classList.add('is-invalid');
-        passwordAlert.appendChild(smallPassword);
-        event.preventDefault();
-        return;
-    }
-
-    let passwordPattern = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#%&$*])/;
-
-    if (!passwordPattern.test(passwordValue)) {
-        isValid = false;
-        passwordAlert.innerHTML =
-            'Password must contain at least:<br>' +
-            '- One lowercase<br>' +
-            '- One uppercase<br>' +
-            '- One number<br>' +
-            '- One special symbol: !, @, #, %, &, $, *';
-        passwordInput.classList.add('is-invalid');
-        event.preventDefault();
     }
 
     if (isValid) {
