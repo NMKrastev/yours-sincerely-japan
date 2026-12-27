@@ -50,6 +50,18 @@ class NewsPageTest {
     }
 
     @Test
+    void theNewsSiteAndTheNewsServiceAreNamed() throws Exception {
+        save("Snow", "https://WWW.News.example:443/snow?from=other.example", null, null);
+        save("Two names", "https://a@good.example@real.example/x", null, null);
+        save("No link", "nowhere", null, null);
+
+        final String page = page();
+        assertThat(page).contains("<p class=\"news-site\">news.example</p>", "<p class=\"news-site\">real.example</p>",
+                "<a href=\"https://www.newsdata.io\" target=\"_blank\" rel=\"noopener noreferrer\">Powered by NewsData.io API</a>");
+        assertThat(page.split("<p class=\"news-site\">", -1)).as("none for the one without a link").hasSize(3);
+    }
+
+    @Test
     void aSpaceInAnAddressIsWrittenAsBrowsersDo() throws Exception {
         save("Spaces", "https://news.example/a story", "https://news.example/photo 1.jpg ", null);
 

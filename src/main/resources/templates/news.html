@@ -21,9 +21,12 @@
                 <div class="story-card-text">
                     <h2 class="story-card-title fs-5"><a target="_blank" rel="noopener noreferrer" th:href="${item.newsUrl}" th:text="${item.title}"></a></h2>
                     <p class="story-card-excerpt" th:unless="${#strings.isEmpty(item.description)}" th:text="|${item.description}…|"></p>
+                    <p class="news-site" th:if="${item.site}" th:text="${item.site}"></p>
                 </div>
             </article>
         </div>
+        <!--/* Their terms ask for this link. */-->
+        <p class="mt-4"><a href="https://www.newsdata.io" target="_blank" rel="noopener noreferrer">Powered by NewsData.io API</a></p>
     </main>
 
     <footer th:replace="~{fragments/footer.html :: footer}"></footer>

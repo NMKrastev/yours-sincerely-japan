@@ -1,4 +1,16 @@
-/* The cards have the same shape as the story cards. */
+/* The pictures belong to the news sites, so they are only shown small. */
+.news-list .story-card {
+    flex-direction: row;
+}
+
 .news-list .story-card-photo {
-    height: 11rem;
+    flex: none;
+    width: 6rem;
+    height: 6rem;
+}
+
+.news-site {
+    margin: auto 0 0;
+    font-size: 0.95rem;
+    font-weight: 500;
 }
