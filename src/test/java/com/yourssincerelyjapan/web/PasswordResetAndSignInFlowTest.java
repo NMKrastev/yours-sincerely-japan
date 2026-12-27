@@ -165,7 +165,7 @@ class PasswordResetAndSignInFlowTest {
         assertThat(page).contains("data-action=\"" + ReCaptchaService.PASSWORD_RESET_ACTION + "\"")
                 .contains("protected by reCAPTCHA").contains("data-send-once").contains("/js/checkedForm");
         assertThat(page.indexOf("/js/hideLinkSecret")).isPositive()
-                .isLessThan(page.indexOf("https://www.google.com/recaptcha/api.js"));
+                .isLessThan(page.indexOf("/js/recaptchaWhenNeeded-"));
     }
 
     @Test
