@@ -1,11 +1,12 @@
-# Asks every 10 minutes whether the live site answers and reaches its database. A failed run makes GitHub email
-# the repository owner. GitHub doesn't promise to start scheduled runs, and at first never did here, so this is
-# only a second pair of eyes: see "Monitoring" in deploy/README.md for what to rely on.
+# Asks whether the live site answers and reaches its database: three times an hour, away from the full hour, when
+# GitHub has the most to do. A failed run makes GitHub email the repository owner. GitHub doesn't promise to start
+# scheduled runs (in December 2026: about every six hours), so this is only a second pair of eyes: see "Monitoring"
+# in deploy/README.md for what to rely on.
 name: Uptime
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
 
 permissions:
