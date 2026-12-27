@@ -1,5 +1,5 @@
 # Once a month Dependabot looks for newer versions of what the site is built with, and opens one pull request for the
-# GitHub actions and one for the Java libraries, if there are any. Nothing merges by itself.
+# GitHub actions, one for the Java libraries and one for the images in the Dockerfile, if there are any. Nothing merges by itself.
 # The workflows use GitHub actions by their exact version (a commit, not a tag somebody could move).
 version: 2
 updates:
@@ -19,3 +19,15 @@ updates:
       libraries:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # The two Java images belong together.
+      java-images:
+        patterns: ["*"]
+    ignore:
+      # A new main version of Java is a decision of its own, together with pom.xml and the workflows.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

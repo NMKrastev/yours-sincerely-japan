@@ -1,7 +1,9 @@
 # Builds the app into a small image for the server (the workflows build it for Intel/AMD, x86-64).
 # Tests are not run here: the GitHub Actions workflow runs them before building the image.
 
-FROM eclipse-temurin:21-jdk AS build
+# The exact images (Java 21 on Ubuntu). Dependabot offers newer ones once a month, so Java and the system stay up to date
+# also when nothing else changes.
+FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
 WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
@@ -20,7 +22,7 @@ COPY src src
 RUN ./mvnw -B -q -o -DskipTests package && cp target/*.jar app.jar \
     && java -Djarmode=tools -jar app.jar extract --destination unpacked
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
 # Pictures live here, on a Docker volume (see deploy/docker-compose.yml); the app user must be able to write.
