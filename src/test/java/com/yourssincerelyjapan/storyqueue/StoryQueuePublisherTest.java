@@ -99,6 +99,27 @@ class StoryQueuePublisherTest {
     }
 
     @Test
+    void readsWhatThePhotosShow() throws IOException {
+        story("01-two", "Title: Steam\nCategory: Travel\nPhoto 2: Steam over a river, at dawn\n\nThis story is long enough.");
+        Files.write(this.queue.resolve("waiting/01-two/photo-1.jpg"), new byte[]{1});
+        Files.write(this.queue.resolve("waiting/01-two/photo-2.jpg"), new byte[]{2});
+        story("02-none", "Title: Steam\nCategory: Travel\nPhoto 1: A river\n\nThis story is long enough.");
+        story("03-long", "Title: Steam\nCategory: Travel\nPhoto 1: " + "x".repeat(201) + "\n\nThis story is long enough.");
+        Files.write(this.queue.resolve("waiting/03-long/photo-1.jpg"), new byte[]{1});
+
+        assertThat(this.publisher.publishNext()).isTrue();
+
+        final ArgumentCaptor<ArticleDTO> posted = ArgumentCaptor.forClass(ArticleDTO.class);
+        verify(this.articleService).createArticle(posted.capture(), eq(AUTHOR));
+        assertThat(posted.getValue().getNewDescriptions()).isEqualTo(java.util.Map.of(1, "Steam over a river, at dawn"));
+
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.publisher.publishNext()).isFalse();
+        assertThat(this.queue.resolve("failed/02-none")).isDirectory();
+        assertThat(this.queue.resolve("failed/03-long")).isDirectory();
+    }
+
+    @Test
     void setsAsideAStoryThatBreaksTheSiteRulesAndGoesOnWithTheNext() throws IOException {
         story("01-long-title", "Title: " + "x".repeat(51) + "\nCategory: Food\n\nThis story is long enough.");
         story("02-no-category", "Title: Fine\n\nThis story is long enough.");

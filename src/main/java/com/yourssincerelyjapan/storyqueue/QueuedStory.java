@@ -3,20 +3,24 @@ package com.yourssincerelyjapan.storyqueue;
 import java.util.Optional;
 import com.yourssincerelyjapan.model.enums.Prefecture;
 import com.yourssincerelyjapan.model.dto.ArticleDTO;
+import com.yourssincerelyjapan.model.entity.ArticlePicture;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
  * Reads a prepared story from its folder: {@code story.txt}, and its photos in name order (the first is the
  * cover). The text file starts with {@code Title:} and {@code Category:} lines, then an empty line, then the story.
- * {@code Place:} (a prefecture) and {@code Tags:} lines may stand there as well.
+ * {@code Place:} (a prefecture) and {@code Tags:} lines may stand there as well, and {@code Photo 1:}, {@code Photo 2:}...
+ * lines that say what the photos show.
  */
 final class QueuedStory {
 
@@ -34,6 +38,7 @@ final class QueuedStory {
         }
 
         final String head = text.substring(0, headEnd);
+        final List<MultipartFile> photos = photos(folder);
         return ArticleDTO
                 .builder()
                 .title(value(head, "Title"))
@@ -43,7 +48,8 @@ final class QueuedStory {
                 .place(place(head))
                 .tags(line(head, "Tags").orElse(null))
                 .content(text.substring(headEnd).strip())
-                .uploadImages(photos(folder))
+                .uploadImages(photos)
+                .newDescriptions(descriptions(head, photos.size()))
                 .build();
     }
 
@@ -56,6 +62,25 @@ final class QueuedStory {
 
         return Prefecture.find(name.get())
                 .orElseThrow(() -> new IOException(TEXT_FILE + " names a Place that is not a prefecture: " + name.get()));
+    }
+
+    /** A mistake in one of these lines stops the story, so it doesn't go out with a photo described wrongly. */
+    private static Map<Integer, String> descriptions(String head, int photos) throws IOException {
+
+        final Map<Integer, String> descriptions = new HashMap<>();
+        for (int photo = 1; photo <= photos; photo++) {
+            final Optional<String> description = line(head, "Photo " + photo);
+            if (description.isPresent()) {
+                descriptions.put(photo - 1, description.get());
+            }
+        }
+        if (head.lines().filter(line -> line.startsWith("Photo ")).count() != descriptions.size()) {
+            throw new IOException(TEXT_FILE + " describes a photo twice, with nothing, or one that isn't there");
+        }
+        if (descriptions.values().stream().anyMatch(text -> text.length() > ArticlePicture.MAX_DESCRIPTION_LENGTH)) {
+            throw new IOException(TEXT_FILE + " describes a photo in more than " + ArticlePicture.MAX_DESCRIPTION_LENGTH + " characters");
+        }
+        return descriptions;
     }
 
     private static String value(String head, String name) throws IOException {

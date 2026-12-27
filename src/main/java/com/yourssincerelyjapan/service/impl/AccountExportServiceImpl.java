@@ -237,7 +237,10 @@ public class AccountExportServiceImpl implements AccountExportService {
     }
 
     private Map<String, Object> photo(Map<String, Path> photos, String site, ArticlePicture picture) {
-        return this.photo(photos, PictureKind.ARTICLE, picture.getId(), picture.getName(), site + "/media/articles/");
+        final Map<String, Object> entry =
+                this.photo(photos, PictureKind.ARTICLE, picture.getId(), picture.getName(), site + "/media/articles/");
+        entry.put("description", picture.getDescription());
+        return entry;
     }
 
     /** Describes a photo, and adds its file to those that go in the zip. */

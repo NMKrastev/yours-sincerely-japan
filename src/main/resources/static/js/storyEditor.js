@@ -67,6 +67,7 @@
     const MOST = 9.5 * MB; // the server takes 10 MB in all
     const list = document.getElementById('chosen-photos');
     let chosen = [];
+    const descriptions = new Map(); // of the chosen photos: they stay when another one is added or removed
     let preparing = 0;
 
     const size = () => chosen.reduce((sum, file) => sum + file.size, 0);
@@ -85,6 +86,17 @@
             const image = document.createElement('img');
             image.src = URL.createObjectURL(file);
             image.alt = file.name;
+            const description = document.createElement('input');
+            description.type = 'text';
+            description.className = 'form-control';
+            description.name = `newDescriptions[${index}]`;
+            description.maxLength = 200;
+            description.autocomplete = 'off';
+            description.placeholder = "What's in it?";
+            description.setAttribute('aria-label', `What ${file.name} shows`);
+            description.setAttribute('aria-describedby', 'photos-describe');
+            description.value = descriptions.get(file) ?? '';
+            description.addEventListener('input', () => descriptions.set(file, description.value));
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'btn btn-sm btn-soft';
@@ -96,7 +108,7 @@
                 say('photos', tooMuch());
                 picker.focus();
             });
-            item.append(image, remove);
+            item.append(image, description, remove);
             return item;
         }));
     };
