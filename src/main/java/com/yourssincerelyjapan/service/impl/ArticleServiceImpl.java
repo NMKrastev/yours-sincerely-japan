@@ -33,11 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static com.yourssincerelyjapan.constant.AppConstants.*;
 
@@ -157,21 +154,7 @@ public class ArticleServiceImpl implements ArticleService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(String.format(ARTICLE_WITH_ID_NOT_FOUND, id)));
 
-        final List<Article> stories = new ArrayList<>();
-
-        if (!article.getCategories().isEmpty()) {
-            stories.addAll(this.articleRepository.findNewestInCategory(
-                    article.getCategories().get(0), Set.of(id), Limit.of(MORE_STORIES)));
-        }
-
-        // Not enough in its own category: the newest of all fill the row.
-        if (stories.size() < MORE_STORIES) {
-            final Set<Long> leftOut = new HashSet<>(Set.of(id));
-            stories.forEach(story -> leftOut.add(story.getId()));
-            stories.addAll(this.articleRepository.findNewest(leftOut, Limit.of(MORE_STORIES - stories.size())));
-        }
-
-        return stories
+        return this.articleRepository.findClosestTo(article, Limit.of(MORE_STORIES))
                 .stream()
                 .map(this.articleMapper::articleToGetArticleDto)
                 .toList();

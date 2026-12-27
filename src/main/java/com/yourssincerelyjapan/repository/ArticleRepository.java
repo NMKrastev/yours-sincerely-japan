@@ -130,16 +130,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "where c = :category and (u is null or u.postsHidden = false) order by a.createdOn desc limit 10")
     List<Article> findTop10ByCategoriesOrderByCreatedOnDesc(@Param("category") Category category);
 
-    /** The newest stories in the category, without the given ones (at least one id). */
-    @Query("select a from Article a left join a.user u where :category member of a.categories and a.id not in :leftOut "
-            + "and (u is null or u.postsHidden = false) order by a.createdOn desc")
-    List<Article> findNewestInCategory(@Param("category") Category category,
-                                       @Param("leftOut") Collection<Long> leftOut, Limit limit);
-
-    /** The newest stories of all, without the given ones (at least one id). */
-    @Query("select a from Article a left join a.user u where a.id not in :leftOut "
-            + "and (u is null or u.postsHidden = false) order by a.createdOn desc")
-    List<Article> findNewest(@Param("leftOut") Collection<Long> leftOut, Limit limit);
+    /**
+     * The stories closest to one: those that share the most tags with it, then those from the same place, then those in one
+     * of its categories, then the newest.
+     */
+    @Query("select a from Article a left join a.user u where a.id <> :#{#story.id} "
+            + "and (u is null or u.postsHidden = false) "
+            + "order by (select count(t) from Article b join b.tags t where b = a and t in :#{#story.tags}) desc, "
+            + "case when a.place = :#{#story.place} then 0 else 1 end, "
+            + "case when exists (select c.id from Article d join d.categories c where d = a and c in :#{#story.categories}) then 0 else 1 end, "
+            + "a.createdOn desc, a.id desc")
+    List<Article> findClosestTo(@Param("story") Article story, Limit limit);
 
     /** The three newest stories in any of these categories; a story in two of them comes once. */
     @Query("select a from Article a left join a.user u where (u is null or u.postsHidden = false) "

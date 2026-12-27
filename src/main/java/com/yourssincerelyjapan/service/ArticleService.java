@@ -27,7 +27,7 @@ public interface ArticleService {
     /** The 20 newest stories readers may see, for the RSS feed. */
     List<GetArticleDTO> findFeedStories();
 
-    /** Up to three other stories to read next: from the story's first category, then the newest ones. */
+    /** Up to three other stories to read next, the closest first: shared tags, then the place, a category, the date. */
     List<GetArticleDTO> findMoreStories(Long id);
 
     /** The three newest stories in any of these categories. */

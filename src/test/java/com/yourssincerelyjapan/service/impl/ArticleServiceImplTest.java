@@ -88,23 +88,12 @@ class ArticleServiceImplTest {
     @Test
     void moreStoriesAsksOnlyForWhatItShows() {
 
-        final Category food = new Category();
         final Article article = storyWithId(1L);
-        article.setCategories(List.of(food));
-        final Article sameCategory = storyWithId(2L);
         when(articleRepository.findById(1L)).thenReturn(Optional.of(article));
         when(articleMapper.articleToGetArticleDto(any(Article.class))).thenReturn(createTestGetArticleDTO());
+        when(articleRepository.findClosestTo(article, Limit.of(3))).thenReturn(List.of(storyWithId(2L), storyWithId(3L)));
 
-        when(articleRepository.findNewestInCategory(food, Set.of(1L), Limit.of(3))).thenReturn(List.of(sameCategory));
-        when(articleRepository.findNewest(Set.of(1L, 2L), Limit.of(2))).thenReturn(List.of(storyWithId(3L), storyWithId(4L)));
-        assertEquals(3, articleService.findMoreStories(1L).size());
-
-        // Enough in its own category: the others aren't asked for.
-        clearInvocations(articleRepository);
-        when(articleRepository.findNewestInCategory(food, Set.of(1L), Limit.of(3)))
-                .thenReturn(List.of(sameCategory, storyWithId(3L), storyWithId(4L)));
-        assertEquals(3, articleService.findMoreStories(1L).size());
-        verify(articleRepository, never()).findNewest(any(), any());
+        assertEquals(2, articleService.findMoreStories(1L).size());
     }
 
     private static Article storyWithId(Long id) {
