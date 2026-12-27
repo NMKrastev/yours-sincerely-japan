@@ -54,12 +54,11 @@ class StaleDataCleanupTest {
                 .build());
     }
 
-    private void confirmationSent(User user, int daysAgo) {
-        final UserAccountConfirmation confirmation = new UserAccountConfirmation();
-        confirmation.setToken(UUID.randomUUID().toString());
-        confirmation.setUser(user);
+    private String confirmationSent(User user, int daysAgo) {
+        final UserAccountConfirmation confirmation = new UserAccountConfirmation(user);
         confirmation.setCreatedOn(LocalDateTime.now().minusDays(daysAgo));
         this.confirmationRepository.save(confirmation);
+        return confirmation.getSecret();
     }
 
     @Test
@@ -179,8 +178,7 @@ class StaleDataCleanupTest {
     @Test
     void anAdminCorrectingTheEmailEndsTheOldSignUpLink() {
         final User member = saveUser(false);
-        confirmationSent(member, 2);
-        final String token = this.confirmationRepository.findByUser(member).orElseThrow().getToken();
+        final String token = confirmationSent(member, 2);
         final com.yourssincerelyjapan.model.dto.UserDTO corrected = new com.yourssincerelyjapan.model.dto.UserDTO();
         corrected.setId(member.getId());
         corrected.setFullName("Clean User");

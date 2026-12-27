@@ -7,6 +7,7 @@ import com.yourssincerelyjapan.model.entity.UserAccountConfirmation;
 import com.yourssincerelyjapan.repository.ConfirmationRepository;
 import com.yourssincerelyjapan.service.UserAccountConfirmationService;
 import com.yourssincerelyjapan.service.UserService;
+import com.yourssincerelyjapan.utils.SecretTokens;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,7 +34,7 @@ public class UserAccountConfirmationServiceImpl implements UserAccountConfirmati
     @Override
     public UserAccountConfirmation getVerificationToken(String token) {
 
-        return this.confirmationRepository.findByToken(token);
+        return this.confirmationRepository.findByToken(SecretTokens.hash(token));
     }
 
     @Override

@@ -42,7 +42,7 @@ class RegistrationListenerTest {
         final ArgumentCaptor<UserAccountConfirmation> saved = ArgumentCaptor.forClass(UserAccountConfirmation.class);
         verify(this.confirmationService).saveVerificationToken(saved.capture());
         assertThat(saved.getValue().getUser()).isSameAs(user);
-        assertThat(saved.getValue().getToken()).isNotBlank();
-        verify(this.emailService).sendHtmlVerificationEmail(eq("John Doe"), eq("john.doe@example.com"), eq(saved.getValue().getToken()));
+        assertThat(saved.getValue().getToken()).isEqualTo(com.yourssincerelyjapan.utils.SecretTokens.hash(saved.getValue().getSecret()));
+        verify(this.emailService).sendHtmlVerificationEmail(eq("John Doe"), eq("john.doe@example.com"), eq(saved.getValue().getSecret()));
     }
 }

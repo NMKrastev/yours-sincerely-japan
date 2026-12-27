@@ -429,7 +429,7 @@ class SecurityGapsTest {
         old.setCreatedOn(LocalDateTime.now().minusDays(8));
         this.confirmationRepository.save(old);
 
-        for (final String token : java.util.List.of(old.getToken(), "no-such-token")) {
+        for (final String token : java.util.List.of(old.getSecret(), "no-such-token")) {
             this.mockMvc.perform(get("/users/account-verification").param("token", token))
                     .andExpect(redirectedUrl("/users/login?isInvalidToken=true"));
         }
@@ -442,7 +442,7 @@ class SecurityGapsTest {
         final UserAccountConfirmation confirmation =
                 this.confirmationRepository.save(new UserAccountConfirmation(this.userRepository.save(this.owner)));
 
-        this.mockMvc.perform(get("/users/account-verification").param("token", confirmation.getToken()))
+        this.mockMvc.perform(get("/users/account-verification").param("token", confirmation.getSecret()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("action=\"/users/account-verification\"")))
                 .andExpect(content().string(containsString("Confirm email</button>")));
@@ -454,7 +454,7 @@ class SecurityGapsTest {
         final UserAccountConfirmation confirmation = new UserAccountConfirmation(this.userRepository.save(member));
         confirmation.setCreatedOn(sentOn);
         this.confirmationRepository.save(confirmation);
-        return this.mockMvc.perform(post("/users/account-verification").param("token", confirmation.getToken()).with(csrf()));
+        return this.mockMvc.perform(post("/users/account-verification").param("token", confirmation.getSecret()).with(csrf()));
     }
 
     // --- Odd requests that used to be error pages ---
