@@ -29,6 +29,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
@@ -88,6 +89,24 @@ class SecurityRulesTest {
     void publicPagesOpenWithoutSigningIn(String url) throws Exception {
         this.mockMvc.perform(get(url))
                 .andExpect(status().isOk());
+    }
+
+    /** Link checkers and preview tools ask with HEAD first. */
+    @Test
+    void pagesAnyoneCanReadAnswerHeadAsTheyAnswerGet() throws Exception {
+        final String member = "/members/" + this.owner.getId();
+        for (final String url : new String[]{"/", "/about", "/dreams", "/search", "/places", "/places/kyoto", "/tags", member,
+                "/favicon/android-chrome-512x512.png", "/actuator/health",
+                member + "/stamps", "/articles/single-article/" + this.article.getId()}) {
+            this.mockMvc.perform(head(url)).andExpect(status().isOk());
+        }
+        for (final String url : new String[]{"/dreams/999999999", "/tags/no-such-tag", "/comments/999999999"}) {
+            this.mockMvc.perform(head(url)).andExpect(status().isNotFound());
+        }
+        this.mockMvc.perform(head("/search?q=nothing-like-this&page=99")).andExpect(redirectedUrl("/search?q=nothing-like-this"));
+        for (final String url : new String[]{"/dreams/new", "/users/profile", "/admin/users/all"}) {
+            this.mockMvc.perform(head(url)).andExpect(redirectedUrl("/users/login"));
+        }
     }
 
     @ParameterizedTest

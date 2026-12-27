@@ -30,7 +30,8 @@ public class PastTheLastPage implements WebMvcConfigurer, HandlerInterceptor {
     public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler, ModelAndView page) {
 
         // Only an ordinary page: a "busy, try again" page stays as it is, so the browser doesn't search again at once.
-        if (page == null || !"GET".equals(request.getMethod()) || request.getParameter("page") == null
+        if (page == null || !("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                || request.getParameter("page") == null
                 || (page.getStatus() != null && !page.getStatus().is2xxSuccessful())
                 || page.getViewName() == null || page.getViewName().startsWith("redirect:")) {
             return;
