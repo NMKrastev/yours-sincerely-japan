@@ -26,7 +26,7 @@
             <th:block th:replace="~{fragments/dream.html :: words(${dream})}"></th:block>
             <div th:replace="~{fragments/dream.html :: me-too(${dream}, ${allNames})}"></div>
             <p><a th:href="@{/members/{id}(id=${dream.writerId()})}" th:text="|More from ${dream.writer()}|"></a></p>
-            <p sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> or
+            <p sec:authorize="!isAuthenticated()"><a th:with="signIn=${@signInReturn.link()}" th:href="@{${signIn}}">Sign in</a> or
                 <a th:href="@{/users/registration}">join</a> to say &ldquo;Me too&rdquo;.</p>
 
             <section class="dream-own" aria-labelledby="own-heading" th:if="${dream.mine()}">

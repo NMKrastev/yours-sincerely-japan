@@ -18,7 +18,7 @@
         <div class="dreams-intro">
             <p>Trips our members long for, in a few words each.
                 <th:block sec:authorize="isAuthenticated()">When you press Me too, your name appears under the dream.</th:block>
-                <th:block sec:authorize="!isAuthenticated()"><a th:href="@{/users/login}">Sign in</a> to add yours, or to say &ldquo;Me too&rdquo;.</th:block></p>
+                <th:block sec:authorize="!isAuthenticated()"><a th:with="signIn=${@signInReturn.link()}" th:href="@{${signIn}}">Sign in</a> to add yours, or to say &ldquo;Me too&rdquo;.</th:block></p>
             <a class="btn btn-primary" sec:authorize="hasRole('USER')" th:href="@{/dreams/new}">Share a dream</a>
             <a class="btn btn-primary" sec:authorize="!isAuthenticated()" th:href="@{/users/registration}">Join and share a dream</a>
         </div>
