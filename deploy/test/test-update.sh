@@ -9,7 +9,7 @@ app_reaches_db() { docker compose exec -T app nc -z -w 5 db 3306 < /dev/null || 
 db=$(container db); caddy=$(container caddy)
 
 # As the deploy does it: the files go to .new, and update.sh runs from there.
-deploy() { rm -rf .new; mkdir .new; cp "$REPO"/deploy/*.sh "$REPO"/deploy/docker-compose.yml "$REPO"/deploy/Caddyfile .new/; }
+deploy() { rm -rf .new; mkdir .new; cp "$REPO"/deploy/*.sh "$REPO"/deploy/docker-compose.yml "$REPO"/deploy/Caddyfile .new/; own_ports .new/docker-compose.yml; }
 runs() { docker inspect -f '{{.Config.Image}}' "$(container app)" | grep -q ":$1$" || wrong "the app isn't $1"; site_answers || wrong "the site doesn't answer"; }
 untouched() { [ "$(container db)" = "$db" ] && [ "$(container caddy)" = "$caddy" ] || wrong "the database or Caddy was replaced"; }
 

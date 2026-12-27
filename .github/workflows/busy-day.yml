@@ -14,6 +14,11 @@ on:
       # How the app is packed and started decides how fast it is, and this starts the real image.
       - Dockerfile
 
+# A newer push makes the run for the older one useless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
